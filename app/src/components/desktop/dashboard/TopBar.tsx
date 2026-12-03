@@ -36,7 +36,7 @@ import { stopControlShortcuts, useTopBarController } from './useTopBarController
 const toolbarIcon = 'h-3.5 w-3.5';
 const menuIcon = `${toolbarIcon} text-app-text-secondary`;
 const filterField = 'search-filter-field text-xs font-medium text-app-text-secondary';
-const filterPill = (active: boolean) => `quiet-control min-h-8 border px-3 text-badge font-medium ${active ? 'border-app-accent/25 bg-app-selected text-app-accent' : 'border-app-border text-app-text-secondary hover:text-app-text'}`;
+const filterPill = (active: boolean) => `quiet-control min-h-8 border px-3 text-badge font-medium ${active ? 'border-transparent bg-app-selected text-app-accent' : 'border-transparent bg-app-surface-sunken text-app-text-secondary hover:text-app-text'}`;
 
 interface TopBarProps {
     currentFolderName: string;
@@ -191,7 +191,7 @@ export function TopBar({
                 </div>
             </header>
 
-            <section className="space-y-3 border-b border-app-border-subtle px-4 pb-3 pt-4 md:px-6" aria-label={t('common.files')} onKeyDown={stopControlShortcuts}>
+            <section className="space-y-3 px-4 pb-3 pt-4 md:px-6" aria-label={t('common.files')} onKeyDown={stopControlShortcuts}>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <h1 className="truncate text-xl font-semibold tracking-[-0.01em] text-app-text" title={currentFolderName}>{currentFolderName}</h1>
@@ -210,7 +210,7 @@ export function TopBar({
                             ['size', true, searchFilters.size !== 'any' && t(`workspace.sizes.${searchFilters.size}`)],
                             ['scope', true, searchFilters.scope === 'all' && t('workspace.all_folders')],
                         ] as const).map(([key, active, label]) => label && <button key={key} type="button" data-file-filter-trigger onClick={toggleSearchFilters} className={filterPill(active)} aria-expanded={showSearchFilters}>{label}</button>)}
-                        <div className="ms-1 flex items-center rounded-control border border-app-border bg-app-surface-sunken/45 p-0.5" role="group" aria-label={`${t('files.switch_list')} / ${t('files.switch_grid')}`}>
+                        <div className="ms-1 flex items-center rounded-control bg-app-surface-sunken p-0.5" role="group" aria-label={`${t('files.switch_list')} / ${t('files.switch_grid')}`}>
                             <IconButton label={t('files.switch_list')} aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'bg-app-surface-raised text-app-text shadow-sm' : ''} onClick={() => setViewMode('list')}><List className={toolbarIcon} /></IconButton>
                             <IconButton label={t('files.switch_grid')} aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'bg-app-surface-raised text-app-text shadow-sm' : ''} onClick={() => setViewMode('grid')}><LayoutGrid className={toolbarIcon} /></IconButton>
                         </div>

@@ -270,6 +270,18 @@ select:is(.app-select, .settings-select):focus-visible {
   -webkit-backdrop-filter: blur(18px) saturate(120%);
 }
 
+/* File-type tiles: hue per type, mixed with the surface so it works in light and dark. */
+.type-tile { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tone) 16%, var(--color-app-surface)); }
+.type-tile > svg { color: color-mix(in srgb, var(--tone) 78%, var(--color-app-text)); }
+.type-tile[data-tone="image"] { --tone: #e0457b; }
+.type-tile[data-tone="video"] { --tone: #8b5cf6; }
+.type-tile[data-tone="audio"] { --tone: #16a34a; }
+.type-tile[data-tone="doc"] { --tone: #2f7de1; }
+.type-tile[data-tone="archive"] { --tone: #d9921a; }
+.type-tile[data-tone="code"] { --tone: #0e9aa7; }
+.type-tile[data-tone="other"] { --tone: #6b7280; }
+.type-tile[data-tone="folder"] { --tone: var(--color-app-accent); }
+
 .quiet-control {
   border-radius: var(--radius-control);
   transition-property: color, background-color, border-color, box-shadow, filter, opacity;
@@ -284,11 +296,15 @@ select:is(.app-select, .settings-select):focus-visible {
   --color-app-success: #0f6b3f;
 }
 
+/* Styles separate the toolbar by background, not a line. */
+:root[data-style] .quiet-toolbar { border-bottom-color: transparent; }
+
 /* Pastel style: pill buttons and search fields. */
 :root[data-style="pastel"] button.quiet-control,
 :root[data-style="pastel"] label.quiet-control {
   border-radius: 999px;
 }
+button.quiet-control.upload-tile, :root[data-style="pastel"] button.quiet-control.upload-tile { border-radius: var(--radius-container); }
 
 .quiet-control:hover:not(:disabled) {
   background: var(--color-app-hover);

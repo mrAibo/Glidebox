@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Folder, MoreVertical, Check } from 'lucide-react';
+import { MoreVertical, Check } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { TelegramFile } from '../../../types';
-import { FileTypeIcon } from '../../shared/FileTypeIcon';
+import { FileTypeTile } from '../../shared/FileTypeIcon';
 import { useVideoMetadata } from '../../../hooks/useVideoMetadata';
 import { useCachedVariants } from '../../../hooks/useCachedVariants';
 import { VideoMetaBadge } from '../../shared/VideoMetaBadge';
@@ -80,13 +80,13 @@ export function FileListItem({
             aria-disabled={undefined}
             role="group"
             aria-label={file.name}
-            className={`group grid h-[var(--metric-list-row)] cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_2rem] items-center gap-3 border-b border-app-border-subtle px-3 transition-colors hover:bg-app-hover sm:grid-cols-[1.75rem_minmax(0,2fr)_6rem_8rem_2rem]
+            className={`group grid h-[var(--metric-list-row)] cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_2rem] items-center gap-3 rounded-control px-3 transition-colors hover:bg-app-hover sm:grid-cols-[1.75rem_minmax(0,2fr)_6rem_8rem_2rem]
                 ${selectedIds.includes(file.id) ? 'bg-app-selected' : ''}
                 ${isFileDragOver ? 'bg-app-selected ring-2 ring-inset ring-app-accent' : ''}
             `}
         >
             <div className="flex justify-center">
-                {isFolder ? <Folder className="h-4 w-4 text-app-accent" /> : <FileTypeIcon filename={file.name} className="h-4 w-4" />}
+                <FileTypeTile filename={file.name} isFolder={isFolder} className="h-7 w-7 rounded-control" iconClassName="h-3.5 w-3.5" />
             </div>
             <div className="min-w-0 truncate text-ui font-medium text-app-text">
                 <span>{file.name}</span>

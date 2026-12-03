@@ -268,7 +268,7 @@ export function FileExplorer({
                                                 <button
                                                     key="upload"
                                                     onClick={(e) => { e.stopPropagation(); onManualUpload(); }}
-                                                    className="quiet-control group flex min-w-0 flex-col items-center justify-center overflow-hidden border border-dashed border-app-border-subtle bg-app-surface/25 text-app-text-secondary hover:border-app-accent/45 hover:bg-app-surface/50 hover:text-app-accent"
+                                                    className="quiet-control upload-tile group flex min-w-0 flex-col items-center justify-center overflow-hidden bg-app-surface/60 text-app-text-secondary hover:bg-app-surface hover:text-app-accent"
                                                     style={{ height: `${cardHeight}px` }}
                                                 >
                                                     <Plus className="mb-1.5 h-6 w-6" />
@@ -281,7 +281,7 @@ export function FileExplorer({
                                                 <button
                                                     key="upload-folder"
                                                     onClick={(e) => { e.stopPropagation(); onFolderUpload(); }}
-                                                    className="quiet-control group flex min-w-0 flex-col items-center justify-center overflow-hidden border border-dashed border-app-border-subtle bg-app-surface/25 text-app-text-secondary hover:border-app-accent/45 hover:bg-app-surface/50 hover:text-app-accent"
+                                                    className="quiet-control upload-tile group flex min-w-0 flex-col items-center justify-center overflow-hidden bg-app-surface/60 text-app-text-secondary hover:bg-app-surface hover:text-app-accent"
                                                     style={{ height: `${cardHeight}px` }}
                                                 >
                                                     <FolderUp className="mb-1.5 h-6 w-6" />
@@ -315,7 +315,7 @@ export function FileExplorer({
                     </div>
                 </>
             ) : (
-                <div className="flex w-full flex-col overflow-hidden border-y border-app-border-subtle">
+                <div className="flex w-full flex-col overflow-hidden">
                     {/* List Header */}
                     <div className="grid h-8 grid-cols-[1.75rem_minmax(0,1fr)_2rem] sm:grid-cols-[1.75rem_minmax(0,2fr)_6rem_8rem_2rem] items-center gap-3 border-b border-app-border-subtle bg-app-surface-sunken/20 px-3 text-metadata font-medium text-app-text-secondary select-none">
                         <div aria-hidden="true" />
@@ -346,7 +346,7 @@ export function FileExplorer({
                                     >
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onManualUpload(); }}
-                                        className="flex h-10 w-full cursor-pointer items-center gap-3 border-b border-dashed border-app-border-subtle px-3 text-app-text-secondary hover:bg-app-hover hover:text-app-text"
+                                        className="flex h-10 w-full cursor-pointer items-center gap-3 px-3 text-app-text-secondary hover:bg-app-hover hover:text-app-text"
                                         >
                                             <div className="flex h-5 w-5 items-center justify-center"><Plus className="h-3.5 w-3.5" /></div>
                                             <span className="text-ui font-medium">{t('common.upload_file')}...</span>
@@ -363,7 +363,7 @@ export function FileExplorer({
                                     >
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onFolderUpload(); }}
-                                        className="flex h-10 w-full cursor-pointer items-center gap-3 border-b border-dashed border-app-border-subtle px-3 text-app-text-secondary hover:bg-app-hover hover:text-app-text"
+                                        className="flex h-10 w-full cursor-pointer items-center gap-3 px-3 text-app-text-secondary hover:bg-app-hover hover:text-app-text"
                                         >
                                             <div className="flex h-5 w-5 items-center justify-center"><FolderUp className="h-3.5 w-3.5" /></div>
                                             <span className="text-ui font-medium">{t('common.upload_folder')}...</span>

@@ -108,3 +108,10 @@ test('the style default view applies only until the user picks a view', async ({
   await page.reload();
   await expect(grid).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('a first-run Warm user sees the grid', async ({ page }) => {
+  await desktopFixture(page, { settings: { viewMode: 'grid' } }); await page.goto('/');
+  await expect(html(page)).toHaveAttribute('data-style', 'warm');
+  await expect(page.getByRole('button', { name: 'Switch to Grid', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.file-card-container').first()).toBeVisible();
+});

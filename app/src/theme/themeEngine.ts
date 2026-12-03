@@ -103,6 +103,8 @@ export function applyTheme(theme: CustomTheme): void {
 
   // Build CSS variable overrides
   const p = ensureAccessiblePalette(theme.palette);
+  // Curated styles use quiet hairline borders; focus rings carry the 3:1 non-text contrast.
+  if (theme.id.startsWith('style-')) p.border = theme.palette.border;
   root.dataset.themeContrastAdjusted = p.text !== theme.palette.text || p.subtext !== theme.palette.subtext || p.border !== theme.palette.border ? 'true' : 'false';
   const accentContrast = contrastText(p.primary);
   const css = `:root.custom-theme {

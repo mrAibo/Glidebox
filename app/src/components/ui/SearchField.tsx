@@ -12,7 +12,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
 ) {
   return (
     <label className={cx(
-      'quiet-control flex h-8 items-center gap-2 border border-app-border bg-app-surface-sunken/45 px-2.5 text-app-text-secondary focus-within:border-app-accent/60 focus-within:bg-app-surface-sunken/60 focus-within:text-app-text',
+      'quiet-control flex h-8 items-center gap-2 border border-app-border bg-app-surface-sunken/45 px-2.5 text-app-text-secondary focus-within:border-app-accent focus-within:ring-2 focus-within:ring-app-accent/30 focus-within:bg-app-surface-sunken/60 focus-within:text-app-text',
       containerClassName,
     )}>
       <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

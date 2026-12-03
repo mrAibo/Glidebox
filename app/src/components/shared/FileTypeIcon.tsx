@@ -1,5 +1,5 @@
 import {
-    File, FileText, FileImage, FileVideo, FileAudio,
+    Folder, File, FileText, FileImage, FileVideo, FileAudio,
     FileArchive, FileCode, FileSpreadsheet, Presentation,
     FileType
 } from 'lucide-react';
@@ -89,4 +89,17 @@ export function FileTypeIcon({ filename, className, size = 'md' }: FileTypeIconP
     const { icon: Icon, color } = getFileTypeInfo(filename);
     const sizeClass = className ?? sizeMap[size];
     return <Icon className={`${sizeClass} ${color} pointer-events-none select-none`} />;
+}
+
+const toneOf = new Map<unknown, string>([[FileImage, 'image'], [FileVideo, 'video'], [FileAudio, 'audio'], [FileText, 'doc'], [FileType, 'doc'], [FileSpreadsheet, 'doc'], [Presentation, 'doc'], [FileArchive, 'archive']]);
+
+/** Rounded tile tinted by file type (hues defined by .type-tile in App.css). */
+export function FileTypeTile({ filename, isFolder, className, iconClassName }: { filename: string; isFolder?: boolean; className: string; iconClassName: string }) {
+    const { icon } = getFileTypeInfo(filename);
+    const Icon = isFolder ? Folder : icon;
+    return (
+        <span className={`type-tile ${className}`} data-tone={isFolder ? 'folder' : toneOf.get(icon) ?? (icon === File ? 'other' : 'code')}>
+            <Icon className={`${iconClassName} pointer-events-none select-none`} strokeWidth={1.7} />
+        </span>
+    );
 }

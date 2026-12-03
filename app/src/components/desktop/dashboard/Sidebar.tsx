@@ -71,8 +71,8 @@ function GroupTab({ id, groupId, label, colorHex, active, onClick, onEdit, isSor
             onClick={onClick}
             className={`quiet-control flex h-7 flex-shrink-0 cursor-pointer select-none items-center gap-1.5 border px-2 text-badge font-medium ${
                 active
-                    ? 'border-app-accent/30 bg-app-selected text-app-accent'
-                    : 'border-app-border bg-app-surface text-app-text-secondary hover:border-app-border-strong hover:text-app-text'
+                    ? 'border-transparent bg-app-selected text-app-accent'
+                    : 'border-transparent bg-app-surface-sunken text-app-text-secondary hover:text-app-text'
             }`}
         >
             {colorHex && (
@@ -394,7 +394,7 @@ export function Sidebar({
                         ['old', CalendarClock, t('common.old_files')],
                         ['duplicates', Copy, t('common.duplicates')],
                     ] as const).map(item => <div key={item[0]} className={settings.sidebarCollapsed ? '' : 'ms-4'}>{renderSmartViewButton(item)}</div>)}
-                    {!settings.sidebarCollapsed && <div className="my-2 h-px bg-app-border-subtle" />}
+                    {!settings.sidebarCollapsed && <div className="my-2" />}
                     <SidebarItem
                         icon={HardDrive}
                         label={t('common.saved_messages')}
@@ -429,10 +429,10 @@ export function Sidebar({
                 </nav>
             {/* Sticky Create Folder section — always visible above the footer */}
             {!settings.sidebarCollapsed && (
-                <div className="shrink-0 overflow-y-auto border-t border-app-border-subtle px-2 py-2" style={{ maxHeight: '40%' }}>
+                <div className="shrink-0 overflow-y-auto px-2 py-2" style={{ maxHeight: '40%' }}>
                     <button
                         onClick={() => setShowNewFolderInput(true)}
-                        className="quiet-control flex h-9 w-full items-center gap-2 border border-dashed border-app-border px-3 text-ui font-medium text-app-text-secondary hover:border-app-border-strong hover:text-app-text"
+                        className="quiet-control flex h-9 w-full items-center gap-2 bg-app-surface-sunken px-3 text-ui font-medium text-app-text-secondary hover:bg-app-hover hover:text-app-text"
                     >
                         <Plus className="w-4 h-4" />
                         {t('common.create_folder')}
