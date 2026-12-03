@@ -30,8 +30,6 @@ export interface Settings {
   crashReportingConsentSeen: boolean;
   crashReportingConsentId?: string;
   telegramSettingsSyncEnabled: boolean;
-  supporterMode: boolean;
-  supporterPromptLastShownAt: number;
   driveTourSeen: boolean;
   showExistingFolderTip: boolean;
   vaultRecoveryDrillCompleted: boolean;

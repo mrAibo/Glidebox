@@ -11,7 +11,7 @@ test('Android visitors can find the signed APK release when desktop release meta
   await page.goto('http://product-page.test/');
   await expect(page.getByText('GitHub release details are temporarily unavailable')).toBeVisible();
   const link = page.locator('[data-platform="android"] a').first();
-  await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/caamer20\/Telegram-Drive\/releases\/tag\/Androidv\d+\.\d+\.\d+$/);
+  await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/mrAibo\/Telegram-Drive\/releases\/tag\/Androidv\d+\.\d+\.\d+$/);
   const releaseUrl = new URL((await link.getAttribute('href'))!);
   await expect(page.locator('#heroDownload')).toHaveAttribute('href', releaseUrl.href);
 

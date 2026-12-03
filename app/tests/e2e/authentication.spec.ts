@@ -19,6 +19,9 @@ test('a new desktop session completes phone, code and two-factor recovery and su
   await password.fill('correct-fixture-password');
   await page.getByRole('button', { name: 'Unlock', exact: true }).click();
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible();
+  // Login goes straight to the dashboard: no sponsor or ad interstitial.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('iframe')).toHaveCount(0);
   expect(await nativeCalls(page, 'cmd_store_api_hash')).toHaveLength(1);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('desktop-e2e-stores')!)['config.json']);
   expect(stored.api_id).toBe('12345');

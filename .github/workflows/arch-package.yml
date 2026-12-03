@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           mkdir -p fixture
           curl --fail --location --retry 3 \
-            'https://github.com/caamer20/Telegram-Drive/releases/download/v3.7.0/Telegram.Drive_3.7.0_amd64.deb' \
+            'https://github.com/mrAibo/Telegram-Drive/releases/download/v3.7.0/Telegram.Drive_3.7.0_amd64.deb' \
             --output fixture/Telegram.Drive_3.7.0_amd64.deb
           echo 'd229a414025650d44211521ca350298d67c7d8136001f8300636bb3ea2ecc35f  fixture/Telegram.Drive_3.7.0_amd64.deb' | sha256sum -c -
 

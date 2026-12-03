@@ -1,18 +1,18 @@
+## [Unreleased]
+
+- Removed all advertising and the paid supporter license; the app is fully free. Project now maintained at mrAibo/Telegram-Drive.
+
 ## [4.2.1] - 2026-11-29
 
 ### Upload order
 
 - Files selected together or dropped into Drive now follow their saved queue order when their timestamps match. Oldest first and Newest first both respect that order.
 - With **Strict upload order** enabled, retrying a newly queued upload reuses its Telegram send ID after a disconnect or restart. Later uploads wait for the earlier channel post to be confirmed, including videos that Telegram is still processing.
-- If an upload was already interrupted in v4.2.0, check the destination channel before resuming it. That version did not save the send ID. The reported Windows 10 disconnect scenario was exercised with controlled Telegram responses and still awaits a live-channel check. [Issue #251](https://github.com/caamer20/Telegram-Drive/issues/251)
+- If an upload was already interrupted in v4.2.0, check the destination channel before resuming it. That version did not save the send ID. The reported Windows 10 disconnect scenario was exercised with controlled Telegram responses and still awaits a live-channel check. (Issue #251)
 
 ### Folder tip
 
 - Open **Settings → General → Folders** and turn off **Show tip for adding an existing folder** to hide the sidebar instructions for the `[TD]` channel suffix. The tip starts enabled, and Drive remembers your choice on this device. Create Folder and Sync work with either setting.
-
-### Supporter compatibility
-
-- Updated the desktop Ed25519 library to address a new dependency advisory. Existing device keys and entitlement signatures remain compatible. The optional $5 lifetime license keeps its recovery and three-device allowance. [Release verification](https://github.com/caamer20/Telegram-Drive/blob/v4.2.1/Docs/DESKTOP_4.2.1_RELEASE_VERIFICATION.md)
 
 ## [4.2.0] - 2026-11-25
 
@@ -25,7 +25,6 @@
 ### Network and recovery
 
 - Improve proxy credential handling and preserve the previous working proxy when a replacement configuration cannot be saved. SOCKS5 authentication handles usernames and passwords containing spaces, reserved characters and Unicode.
-- A recovery-code receipt stays available in lifetime supporter settings after activation until you confirm you have saved it. The one-time price remains **$5.00 USD**, with existing activations and recovery rights preserved.
 
 ## [4.1.7] - 2026-11-17
 
@@ -49,7 +48,6 @@
 ### Compatibility and verification
 
 - Fix a preview-cache cleanup race after canceled background validation. Release legacy/source usage markers before allowing cache deletion to proceed, including the HEIC path.
-- Preserve existing Telegram sessions, vaults, settings, transfer behavior and lifetime supporter activations. The optional $5.00 USD one-time lifetime ad-free license and recovery rights remain unchanged.
 - Add native HTTP/decoder regressions for cache expiry, folder identity changes, stale publication, VP9/HEVC/AV1 preparation, decoder fallback and process cleanup. Automated Telegram boundaries use controlled fixtures; the reporter's exact Windows 10 file and manual installed-platform acceptance remain unrun.
 - The optional application npm audit reports [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) in Picomatch 4.0.7, a Vite build-only dependency absent from the application runtime. No patched npm release is available at release preparation; the finding remains unresolved and the existing dependency policy is unchanged.
 - Retain desktop platform builds, packaged startup, dependency, E2E, signing, checksum, SBOM and provenance gates. This release updates desktop only; Android remains on its separate release line.
@@ -69,7 +67,6 @@
 
 ### Compatibility and verification
 
-- Preserve existing Telegram sessions, vaults, settings, and lifetime supporter activations. The optional $5.00 USD one-time lifetime ad-free license and recovery rights remain unchanged.
 - Retain the desktop platform builds, packaged startup, dependency, E2E, signing, checksum, SBOM, and provenance gates. Automated Telegram boundaries use controlled fixtures; live-service and manual installed-platform acceptance remain separate.
 - This release updates desktop only. Android remains on its separate release line.
 
@@ -89,7 +86,6 @@
 
 ### Compatibility and verification
 
-- Preserve existing Telegram sessions, vaults, settings, transfer behavior, and lifetime supporter activations. The optional $5.00 USD one-time lifetime ad-free license and recovery rights remain unchanged.
 - Keep desktop platform builds, packaged startup, dependency, E2E, signing, checksum, SBOM, and provenance gates. Automated Telegram boundaries use controlled fixtures; live-service and manual installed-platform acceptance are separate.
 - This release updates desktop only. Android remains on its separate release line.
 
@@ -113,7 +109,6 @@
 
 ### Compatibility and verification
 
-- Preserve existing Telegram sessions, vaults, settings, transfer behavior and lifetime supporter activations. The optional $5.00 USD one-time lifetime ad-free license and recovery rights remain unchanged.
 - Keep the existing desktop platform builds, packaged startup, dependency, E2E, signing, checksum, SBOM and provenance gates. Automated Telegram boundaries use controlled fixtures; live-service and manual installed-platform acceptance are separate.
 - This release updates desktop only. Android remains on its separate release line.
 
@@ -134,12 +129,9 @@
 ### Dependency security
 
 - Update TLS, Tokio, Zstd and ZIP dependencies to patched versions. Align the native and JavaScript Tauri updater packages while preserving the existing signing configuration and application identity.
-- Update the local supporter-service HTTP tooling dependency without changing payment or entitlement behavior.
 
 ### Compatibility and verification
 
-- Preserve the upload and streaming fixes shipped in 4.1.2, existing sessions, vaults, settings and lifetime supporter activations. The optional $5.00 USD one-time lifetime ad-free license and recovery rights are unchanged.
-- Browser, native process/storage, service, dependency, security, localization, packaged startup and provenance checks remain release gates. Automated Telegram and PayPal boundaries use controlled fixtures; live-service and manual installed-platform acceptance are separate.
 - Android remains a separate binary release. Android source and project changes are excluded.
 
 ## [4.1.2] - 2026-10-14
@@ -148,7 +140,6 @@
 
 - Correct the overly restrictive MP4 streaming-eligibility check introduced in 4.1.1. Valid trailing-metadata layouts accepted by Telegram Desktop now receive the matching streaming flag for local and URL Media uploads.
 - Preserve the original video bytes, JPEG previews, dimensions, duration and filename captions. File mode, protected uploads, resumable transfers, cancellation, account isolation and quota checks retain their existing paths.
-- Existing sessions, vaults, settings and lifetime supporter activations remain compatible. The optional $5.00 USD one-time lifetime ad-free license and recovery rights are unchanged.
 
 ### Desktop media controls and dropdowns
 
@@ -176,7 +167,6 @@
 
 ### Compatibility and verification
 
-- Existing vaults, sessions, queues, settings and lifetime supporter activations remain compatible. Every feature remains available without payment; the optional $5.00 USD one-time lifetime ad-free license, recovery codes and three-device allowance are unchanged.
 - Desktop native and browser regressions passed, including synthetic H.264 MP4 containers over 200 MiB and Windows native decoding. Automated Telegram boundaries use controlled fixtures; the reporter's exact file/codec, live Telegram Desktop playback and rotated-video acceptance remain unrun.
 - Android 4.1.0 remains a separate APK release. The product page deploys from the protected main branch after stable Desktop publication.
 
@@ -191,8 +181,6 @@
 ### Compatibility and verification
 
 - Preserve the account isolation, transfer recovery, vault recovery drills, protected media handling, search, HEIC previews and release protections shipped in 4.0.0.
-- TDENC2 remains a frozen-format beta with independent cryptographic review pending. Existing vaults, settings, queues, sessions and lifetime supporter activations remain compatible.
-- Every feature remains available without payment. The optional $5.00 USD one-time lifetime ad-free license, recovery codes and three-device allowance are unchanged.
 - Android is compiled locally and published independently as a separate binary release. Android project and source changes are excluded from this desktop release.
 - Automated browser, native, Worker, localization, security, dependency, packaging and provenance checks remain release gates. Live Telegram, physical-device and manual installed-platform acceptance remain separate from controlled-fixture results.
 
@@ -209,9 +197,7 @@
 
 - **REST API changes for scripts:** timestamps use RFC 3339, identifiers support 64-bit values, listings include complete results and explicit partial coverage, and the API publishes an OpenAPI document. Update clients that depend on the older shapes.
 - **Open externally** permits only files the app produced or recorded plain caches from earlier releases. Account and protection checks remain active. Arbitrary paths, symlinks and modified contents are refused; recorded 3.9.x previews, thumbnails and ready offline copies remain available after upgrade.
-- **Sponsor placements return every 15 minutes.** Active and offline-grace supporter entitlements continue to suppress every sponsor advertisement.
 - **TDENC2 encryption is a frozen-format beta.** Passphrases use masked dialogs, and recovery drills verify bundles without replacing the active vault. Independent cryptographic review remains pending.
-- Every Telegram Drive feature is available to non-paying users. Supported desktop and Android builds offer an optional **$5.00 USD Lifetime Ad-Free Supporter License** that removes sponsor placements on up to three supported Windows, macOS, Linux, or Android devices in total after one verified PayPal payment. It is a one-time purchase, **not a subscription**. Normal app updates preserve activation; existing purchasers do not need to buy again, and recovery codes remain supported.
 - **Android and Google TV are not part of this release.** Desktop 4.0.0 and the Android/Google TV 4.1.0 preview use independent version lines.
 
 ### Workspace, reliability and localization
@@ -231,7 +217,7 @@ Download the installer and `SHA256SUMS.txt` from this release. On Linux use `sha
 Verify provenance with the expected repository and inspect the reported workflow and tag:
 
 ```sh
-gh attestation verify ./DOWNLOADED_ARTIFACT --repo caamer20/Telegram-Drive
+gh attestation verify ./DOWNLOADED_ARTIFACT --repo mrAibo/Telegram-Drive
 ```
 
 Do not install if verification fails or identifies an unexpected producer. Source and Arch runtime SBOMs and Sigstore bundles accompany the release. See [download verification](Docs/RELEASE_NOTES_TEMPLATE.md).
@@ -242,14 +228,11 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 
 - Share update checks and installation progress between Settings and the update banner, with recovery from unavailable local release-note storage.
 - Correct proxy/VPN settings requests and preserve saved settings when startup reads fail.
-- Improve search-filter presentation, supporter license explanations, and translated desktop messaging.
-- Correct local streaming/share route coexistence and remove unused internal code while preserving account, encryption, transfer, and lifetime supporter compatibility.
 
 ### Release verification
 
 - Replace retired unit runners with browser, native process/HTTP/storage, Worker HTTP/local-D1, and release-tool E2E journeys.
 - Retain dependency assurance, security/configuration checks, formatting, localization, bundle budgets, and platform build gates.
-- External Telegram/PayPal boundaries use controlled fixtures in automated suites; these do not replace live-service or installed-device acceptance.
 
 ## [3.9.5] - 2026-09-22
 
@@ -269,7 +252,6 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 
 ### Compatibility
 
-- Preserved Telegram sessions, existing data, account isolation, and the $5.00 USD one-time lifetime ad-free license, recovery codes, and three-device allowance.
 - This desktop release remains compatible with the database format introduced in 3.9.0. Older 3.8.x applications cannot open that newer format; downgrading the executable does not downgrade saved data.
 - Added regression coverage for concurrent session activity, fresh sign-in, stale authentication replies, folder recovery, sign-out confirmation, and theme contrast.
 
@@ -287,7 +269,6 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 
 - Isolated local metadata, transfers, shares, and sync operations by the signed-in account.
 - Improved download collision choices, file refresh, offline previews, media navigation, and recovery from interrupted operations.
-- Preserved existing sessions, settings, and the one-time $5.00 USD lifetime ad-free supporter license.
 
 ## [3.8.5] - 2026-08-30
 
@@ -297,11 +278,9 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 - Hardened external navigation so only validated, user-initiated HTTP or HTTPS destinations can open outside the application.
 - Improved network fallback behavior while keeping application data and local credentials isolated.
 - Expanded privacy disclosure and regression coverage for startup gating, network fallbacks, and cross-frame messaging.
-- Preserved existing Telegram sessions, settings, transfer queues, secure credentials, and the protected one-time $5.00 USD lifetime supporter entitlement.
 
 ### Verification
 
-- Frontend, native, supporter-service, localization, release-version, and production bundle checks pass.
 - Cloudflare Worker packaging was verified with a deployment dry run; no production service or payment state was changed.
 
 ## [3.8.0] - 2026-08-30
@@ -333,14 +312,10 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 
 - Added pinned dependency, license, advisory, bundle, accessibility, packaging, checksum, SBOM, and provenance gates before a draft desktop release can be published.
 - Enforced exact parity between the release tag, npm package, Cargo package, Tauri configuration, Android version contract, and first changelog entry.
-- Standardized the optional supporter wording across application, service, privacy, terms, README, and website surfaces without changing the protected one-time $5.00 USD lifetime ad-free entitlement or three-device allowance.
-- Existing Telegram sessions, secure credentials, supporter tokens and recovery codes, settings, encrypted-file records, transfer queues, folder mappings, shares, and synchronized preferences remain compatible with this update.
 
 ### Verification
 
 - Frontend unit and coverage tests, production compilation, bundle ceilings, locale validation, and visual accessibility checks pass.
-- Rust library tests, formatting, Clippy with warnings denied, supporter-service tests, Worker type checking, and the deployment dry-run pass.
-- Release contract tests verify signed-artifact integrity, package-manager updater ownership, Arch packaging, SBOM generation, and protected supporter invariants.
 
 ## [3.7.0] - 2026-08-27
 
@@ -366,14 +341,12 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 ### Release Engineering and Compatibility
 
 - Expanded Android CI with protected behavior tests, Android 7.0 minimum-version instrumentation, current Android phone coverage, Google TV coverage, R8/JNI checks, 16 KB page-size verification, and ABI validation.
-- Existing Telegram sessions, supporter entitlements, recovery codes, settings, encrypted-file records, transfer queues, folder mappings, and synchronized preferences remain compatible with this update.
 - The v3.7.0 tag publishes signed Windows, Linux, macOS Intel, and macOS Apple Silicon desktop artifacts through the existing verified release pipeline.
 
 ### Verification
 
 - All 125 frontend tests passed across 35 test files, along with the production frontend build and localization no-regression checks for all 24 language bundles.
 - All 142 Rust library tests passed; Rust formatting and Clippy with warnings denied also passed.
-- All 36 supporter-service tests, TypeScript validation, and the production Worker bundle dry-run passed.
 
 ## [3.6.0] - 2026-08-25
 
@@ -398,7 +371,6 @@ Do not install if verification fails or identifies an unexpected producer. Sourc
 
 ### Compatibility and Verification
 
-- Existing Telegram sessions, supporter entitlements, encrypted-file records, folder mappings, and synchronization settings remain compatible.
 - All 114 frontend tests and all 139 Rust library tests passed.
 - Production frontend compilation, Rust formatting, and release diff validation passed.
 
@@ -470,7 +442,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 
 - All 108 frontend tests passed across 32 test files.
 - All 137 Rust library tests passed.
-- All 36 supporter-service tests, TypeScript validation, and the production Worker bundle dry-run passed.
 - All 6 Playwright visual-regression scenarios passed.
 - Production TypeScript and frontend builds passed.
 - Rust formatting, Clippy with warnings denied, and release-route validation passed.
@@ -485,12 +456,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 - Added explicit conflict resolution, a greater-than-50-percent mass-deletion guard, duplicate-path protection, cross-platform path validation, and mapping overlap checks.
 - Added atomic temporary-file downloads, an exact 2,000,000,000-byte upload cap, vault-aware queue pausing, and Telegram `FLOOD_WAIT` retry handling.
 
-### Transfer and Supporter Reliability
-
-- Hardened desktop transfer, preview, network-state, and encrypted upload handling around the new synchronization pipeline.
-- Improved durable transfer-queue recovery across network interruptions and application restarts.
-- Clarified supporter entitlement recovery and device-limit terms without changing feature access or pricing.
-
 ### Language Support
 
 - Added the Folder Sync interface and status messages to all 24 shipped locale bundles, including right-to-left languages and regional variants.
@@ -504,16 +469,9 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 
 - Production frontend build and all 66 frontend unit tests passed.
 - All 88 Rust library tests passed, including synchronization persistence, deletion protection, portable paths, transfer limits, and atomic replacement coverage.
-- All 24 locale bundles passed structural and type validation; the supporter service passed TypeScript validation and all 16 tests.
 - The product website passed responsive desktop/mobile, light/dark, internal-link, accessibility-attribute, and browser-console checks.
 
 ## [2.5.5] - 2026-08-20
-
-### Sponsor Display
-
-- Restored the live 300 × 250 sponsor creative through an isolated loopback frame with a validated, cached loader relay for desktop environments where the provider script cannot load directly.
-- Starts the 10-second countdown only after the creative loads or the bounded fallback appears, preventing the sponsor placement from disappearing while it is still loading.
-- Removed manual dismissal from the desktop placement while retaining automatic dismissal, the 45-minute return interval, secure external-link handling, and ad-free supporter suppression.
 
 ### Language Support
 
@@ -533,12 +491,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 
 ## [2.5.4] - 2026-08-18
 
-### Sponsor Experience
-
-- Replaced the unreliable embedded desktop creative with a consistent in-app sponsor card that retains the 10-second countdown and 45-minute return interval.
-- Standardized desktop sponsor actions on the configured EffectiveCPMNetwork destination and kept browser fallbacks isolated with `noopener,noreferrer`.
-- Removed the obsolete local advertisement relay and its external creative-loading dependencies.
-
 ### Language Support
 
 - Added Bengali (Bangladesh), Thai (Thailand), Filipino (Philippines), and Traditional Chinese translations.
@@ -552,7 +504,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 
 - Applied maintenance hotfixes and stability improvements.
 - Refined the user interface for a clearer, more polished experience.
-- Streamlined the donation and lifetime ad-free supporter activation path.
 
 ## [2.5.2] - 2026-08-15
 
@@ -571,22 +522,14 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 ### Verification
 
 - Production frontend build and all 37 frontend tests passed.
-- All 69 desktop Rust tests passed; the live advertisement network test remains intentionally ignored.
 - Added route-level coverage for authenticated HLS playlist and segment delivery.
 
 ## [2.5.1] - 2026-08-14
-
-### Sponsor Banner Reliability
-
-- Restored sponsor artwork in the desktop banner when an embedded WebView does not reliably paint the provider’s nested frame.
-- Confirms the 300 × 250 creative image has loaded before displaying it, while retaining the isolated sandbox, popup blocking, and `unsafe-eval` protection.
-- Keeps the existing 10-second countdown, manual dismissal, and 45-minute return interval unchanged.
 
 ### Encrypted Settings Sync
 
 - Added opt-in, manual cross-device settings sync through the user’s own Telegram Saved Messages with no Telegram Drive sync server.
 - Protects synced preferences with Argon2id and authenticated XChaCha20-Poly1305 encryption using a user-provided passphrase that is never stored or uploaded.
-- Restricts sync to an explicit allowlist of portable preferences. Credentials, API and WebDAV keys, proxy details, supporter activation, crash consent, and file data are never included.
 - Added confirmation before replacing a backup from another device or applying downloaded preferences.
 
 ### Offline Files and Windows Cache Reliability
@@ -600,47 +543,20 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 - Completed the Japanese application translation and added Japanese locale registration, resolution, fallback, and CJK visual regression coverage.
 - Strengthened localization validation with locale-specific invariant handling and zero copied-English baseline debt for Japanese, Italian, and Vietnamese.
 
-### Supporter Experience
-
-- Ensures verified ad-free users never begin loading sponsor content while entitlement status is being checked.
-- Licensed users skip supporter promotion pages. Unlicensed desktop users receive a clear optional $5 lifetime ad-free offer at most once on app launch every 24 hours.
-- Clarified throughout the application and supporter terms that every feature remains free and the supporter license only removes sponsor placements.
-- Preserves the existing activation, recovery-code, device-limit, update, and refund/reversal safeguards.
-
 ### Verification
 
 - Production frontend build and complete frontend regression suite passed.
-- Complete desktop Rust test suite passed with only the existing live advertisement network test ignored.
 - Localization structure, variables, invariant, and type validation passed.
 
 ## [2.4.0] - 2026-08-11
 
-### Sponsor Display
-
-- Restored the desktop sponsor creative and its visible 10-second countdown.
-- Pauses the countdown while the pointer is over the sponsor, supports manual dismissal, and brings the placement back after 45 minutes.
-- Keeps sponsor content inside an opaque-origin local sandbox, blocks popups and access to other localhost routes, and falls back to a clear sponsor link when the network or provider blocks the image.
-
-### Verified Ad-Free Supporter Access
-
-- Replaced the self-declared ad-free switch with a verified $5 USD one-time PayPal checkout for up to three desktop devices.
-- Added payment-status polling, recovery-code restoration, signed device-bound entitlements, 30-day verification tokens, and a seven-day offline grace period.
-- Stores the device key and recovery code in macOS Keychain, Windows Credential Manager, or Linux Secret Service using a stable credential name, so normal application updates do not require reactivation.
-- Added automatic verification refresh on startup. Confirmed PayPal refunds and reversals revoke the matching ad-free entitlement when the app reconnects.
-- Added a first-run introduction to the optional supporter feature and a complete activation/recovery surface in Settings → Privacy.
-
 ### Payment Privacy and Terms
 
-- Added a minimal Cloudflare Worker and D1 verification service that stores PayPal transaction IDs, entitlement state, terms acceptance, and cryptographic device identifiers without requesting or storing purchaser email addresses.
-- Added versioned Supporter Terms with clear activation, device-limit, recovery, availability, refund, reversal, chargeback, and dispute disclosures.
 - Requires the purchaser to accept the current terms before checkout or recovery activation. Refunds are not described as automatic or guaranteed except where applicable law requires otherwise.
-- Clarified that direct tips and cryptocurrency donations do not activate ad-free access.
 
 ### Verification
 
 - Cloudflare Worker TypeScript checks, unit tests, and the Wrangler production-bundle dry run passed.
-- PayPal sandbox checkout, immediate return verification, signed activation, second-device recovery, entitlement refresh, refund webhook, and post-refund denial passed end to end.
-- Production frontend build, frontend regression tests, the live ad-loader check, and the complete desktop Rust test suite passed.
 
 ## [2.3.0] - 2026-08-10
 
@@ -701,11 +617,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 - Added release-time checks for the redistributable's Microsoft Authenticode signature, its presence inside the finished NSIS installer, and the built executable's PE dependencies.
 - Restricted Windows release artifacts to the verified NSIS installer so an installer without the prerequisite cannot be published accidentally.
 
-### Desktop Advertising
-
-- Fixed blank desktop advertisement panels by relaying and validating the configured advertisement loader through the local desktop server.
-- Added resilient DNS recovery, short-term loader caching, and a clear sponsored-content fallback when the service is blocked or unavailable.
-
 ### Windows Folder Sidebar
 
 - Fixed folder option and right-click menus opening without allowing actions to be selected in Windows WebView2.
@@ -730,10 +641,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 - Fixed Telegram photos being reported as `0 KB` in folder listings, REST responses, storage statistics, streaming headers, and Windows clients by consistently using the largest available photo representation size.
 - Aligned file-size metadata across the application, downloads, previews, public sharing, and WebDAV while safely handling invalid negative values from remote metadata.
 
-### Security
-
-- Hardened ad-link fallback windows with `noopener,noreferrer` to prevent opened ad pages from accessing the application window through `window.opener`.
-
 ## [2.2.5] - 2026-08-03
 
 ### Highlights
@@ -747,10 +654,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 - Fixed photos being displayed as `0 KB` in folder listings, REST responses, storage statistics, streaming headers, downloads, previews, and WebDAV clients.
 - Standardized file-size metadata using Telegram’s largest available photo representation.
 - Improved handling of invalid remote size metadata.
-
-### Security
-
-- Added `noopener,noreferrer` to ad-link `window.open` fallbacks to prevent tabnabbing through `window.opener`.
 
 ### Verification
 
@@ -796,7 +699,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 ### Quiet Utility Redesign
 
 - **New application-wide visual language**
-  - Implemented the Path B “Quiet Utility” redesign across the desktop shell, mobile shell, authentication, sponsored surfaces, file workspace, settings, transfers, dialogs, menus, viewers, and empty/loading states.
   - Added semantic canvas, surface, border, text, accent, status, radius, elevation, typography, density, and motion tokens instead of relying on scattered component-specific styling.
   - Rebalanced the interface toward neutral graphite and warm-light surfaces, restrained depth, thinner borders, reduced decorative blur, and content-first hierarchy.
   - Reduced desktop typography and control dimensions to a denser modern scale inspired by current productivity applications while retaining 44–48px touch targets on mobile.
@@ -843,14 +745,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
   - Coalesced concurrent initial folder sync requests and cleared image memory caches on account/logout transitions.
 - Added skeleton layouts for grid/list loading states and refined empty, error, search, selection, and drag-target presentation.
 
-### Buttons, Actions & Sponsored Content
-
-- Added restrained color-matched gradients to Sync and Log Out actions.
-- Updated Upload buttons to use the same compact gradient treatment and Quiet Utility sizing.
-- Preserved the desktop 300×250 advertisement’s original in-flow placement so it no longer cuts into or displaces the top application banner/toolbar.
-- Retained desktop ad launch timing, recurrence, countdown, hover pause, auto-dismiss, sandboxing, and external click-through behavior.
-- Restyled the post-authentication sponsor gateway and Android sponsored banner with clearer disclosure, calmer presentation, safe-area handling, and preserved dismissal/click-through behavior.
-
 ### Encryption — Opt-In Alpha
 
 - **TDENC2 encrypted Telegram transfers**
@@ -893,7 +787,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 
 - Added encryption-aware REST, local streaming, sharing, preview, and file-operation safety checks while preserving existing plaintext API behavior.
 - Added stable encryption registry records, protected metadata state, plaintext/ciphertext sizes, header hashes, protection modes, and reconciliation state to SQLite.
-- Preserved advertisements, Telegram authentication, folder/group navigation, sync, uploads/downloads, sharing, proxy/VPN settings, REST API, archives, viewers, updates, light/dark themes, and custom theme editing throughout the redesign.
 - Added the Quiet Utility design handoff and implementation plan, comprehensive language plan, encryption architecture/remediation plans, TDENC2 format ADR, and encryption execution report.
 - Verified the current work with a production frontend build, Rust compilation, 23 passing Rust library tests, localization validation/scanning, and whitespace validation.
 
@@ -944,12 +837,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 ## [1.9.6] - 2026-06-30
 
 ### Features & Ad System Refinement
-
-- **Ad system link updates**
-  - Updated the desktop ad banner to load the hosted HTML page directly in the sandboxed iframe.
-  - Set the clickable outer wrapper button to route to the actual Adsterra destination URL, ensuring correct navigation flow.
-  - Reverted to using inline srcDoc for the desktop ad banner to ensure ads render reliably across all platforms, while preserving the user's custom click destination.
-  - Updated the Mobile ad banner to route clicks to the custom ad landing page.
 
 ---
 
@@ -1035,7 +922,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 ### Bug Fixes & Windows Enhancements
 
 - **Windows Filename Sanitization**
-  - Added filename sanitization to strip colons (`:`) and other invalid OS characters from target filenames, preventing Windows OS from refusing to save downloads or writing streams to NTFS Alternate Data Streams (ADS).
 - **Cache Download Integrity**
   - Added strict file size verification in backend caching logic to detect interrupted downloads or server connection drop-offs. Prevents truncated files from being cached and causing FFmpeg remux parsing errors (like `Invalid data found while parsing box`).
 
@@ -1079,13 +965,11 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 - **User Interface Enhancements**
   - Optimized the media player controls by standardizing close and fullscreen overlay buttons.
   - Refined layout geometries for player circle buttons and balanced spacing gaps.
-  - Integrated a new periodic interstitial ad flow, featuring timed countdowns and automated clicks/focus dismissal logic.
 
 - **Storage & Backend Stability Fixes**
   - Recreated missing mobile capability rules to support compilation of Tauri configuration context.
   - Corrected progress field mappings (`downloadedBytes`) in UI progress bars and download queues.
   - Resolved dynamic import resolution behavior for local builds.
-  - Expanded Content Security Policy (CSP) rules to permit ad network script invocations.
 
 - **Improved Accessibility Support**
   - Auto-enabled performance and reduced-motion modes using platform media queries.
@@ -1232,8 +1116,6 @@ Telegram Drive 3.5 is a major desktop reliability, security, and media release. 
 ## [1.1.7] - 2026-05-01
 
 ### Feature
-
-- Added a donation button and popup modal to the main login screen to support the project via PayPal, Litecoin, and Bitcoin.
 
 ---
 

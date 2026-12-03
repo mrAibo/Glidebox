@@ -45,7 +45,7 @@ test('manual Performance Mode can stay off while the OS reduces motion and after
 
 test('startup stays still while saved preferences are loading and retains the original logo', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await desktopFixture(page, { holdSettings: true, holdSupporter: true, settings: { performanceMode: true } });
+  await desktopFixture(page, { holdSettings: true, settings: { performanceMode: true } });
   await page.goto('/');
   const logo = page.getByRole('img', { name: 'Telegram Drive', exact: true });
   await expect(logo).toBeVisible();
@@ -53,7 +53,6 @@ test('startup stays still while saved preferences are loading and retains the or
   await expect.poll(() => logo.evaluate(element => element.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0);
   await page.evaluate(() => (window as any).__desktopTest.releaseSettings());
   await expect(page.locator('body')).toHaveClass(/performance-mode/);
-  await page.evaluate(() => (window as any).__desktopTest.releaseSupporter());
   await openSettings(page);
   await expect(page.getByRole('switch', { name: 'Performance Mode', exact: true })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');

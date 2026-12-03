@@ -8,7 +8,9 @@
 use keyring::Entry;
 
 #[cfg(not(target_os = "android"))]
-const KEYRING_SERVICE: &str = "com.cameronamer.telegramdrive.telegram-api";
+const KEYRING_SERVICE: &str = "com.mraibo.telegramdrive.telegram-api";
+#[cfg(not(target_os = "android"))]
+const LEGACY_KEYRING_SERVICE: &str = "com.cameronamer.telegramdrive.telegram-api";
 const API_HASH_ACCOUNT: &str = "api-hash-v1";
 
 #[cfg(not(target_os = "android"))]
@@ -17,9 +19,24 @@ fn entry() -> Result<Entry, String> {
         .map_err(|error| format!("Secure Telegram credential storage is unavailable: {error}"))
 }
 
+/// Falls back to the legacy-identifier entry; it is deleted only after the copy succeeded.
+#[cfg(not(target_os = "android"))]
+fn read_with_legacy_migration(entry: &Entry, account: &str) -> keyring::Result<String> {
+    match entry.get_password() {
+        Err(keyring::Error::NoEntry) => {}
+        other => return other,
+    }
+    let legacy = Entry::new(LEGACY_KEYRING_SERVICE, account)?;
+    let value = legacy.get_password()?;
+    if entry.set_password(&value).is_ok() {
+        let _ = legacy.delete_credential();
+    }
+    Ok(value)
+}
+
 #[cfg(not(target_os = "android"))]
 pub fn load_api_hash() -> Result<Option<String>, String> {
-    match entry()?.get_password() {
+    match read_with_legacy_migration(&entry()?, API_HASH_ACCOUNT) {
         Ok(value) if !value.is_empty() => Ok(Some(value)),
         Ok(_) | Err(keyring::Error::NoEntry) => Ok(None),
         Err(error) => Err(format!(

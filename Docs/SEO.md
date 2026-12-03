@@ -1,6 +1,6 @@
 # Product website SEO
 
-The canonical product website is **https://telegram-drive.com/**. GitHub Pages
+The canonical product website is **https://mraibo.github.io/Telegram-Drive/**. GitHub Pages
 publishes `Docs/Telegram-Drive.html` as `/index.html` through
 `.github/workflows/pages.yml`, along with `Docs/assets/`, `Docs/robots.txt`, and
 `Docs/sitemap.xml`. Markdown documentation in `Docs/` is not published by this
@@ -16,8 +16,7 @@ workflow.
 - The canonical link, Open Graph URL, and structured data all use the HTTPS custom
   domain. Keep the title and descriptions consistent with the visible product copy.
 - `WebSite` structured data supplies the site name. `SoftwareApplication` describes
-  the free application; the optional supporter license does not change the app's
-  zero purchase price. Do not invent ratings or reviews to satisfy rich-result checks.
+  the free application, which has a zero purchase price. Do not invent ratings or reviews to satisfy rich-result checks.
   Google's software-app rich result requires a qualifying rating or review, which
   this page does not currently provide.
 - All main text, FAQ answers, and download fallback links are present in the static
@@ -28,13 +27,13 @@ workflow.
 ## Verify after an authorized deployment
 
 1. Confirm these URLs return HTTP 200 and the expected file contents:
-   - https://telegram-drive.com/
-   - https://telegram-drive.com/robots.txt
-   - https://telegram-drive.com/sitemap.xml
-2. Confirm `https://caamer20.github.io/Telegram-Drive/` still redirects permanently
-   to `https://telegram-drive.com/`, and GitHub Pages still enforces HTTPS.
+   - https://mraibo.github.io/Telegram-Drive/
+   - https://mraibo.github.io/Telegram-Drive/robots.txt
+   - https://mraibo.github.io/Telegram-Drive/sitemap.xml
+2. Confirm `https://mrAibo.github.io/Telegram-Drive/` still redirects permanently
+   to `https://mraibo.github.io/Telegram-Drive/`, and GitHub Pages still enforces HTTPS.
 3. In the verified [Google Search Console](https://search.google.com/search-console)
-   property for this domain, submit `https://telegram-drive.com/sitemap.xml` in
+   property for this domain, submit `https://mraibo.github.io/Telegram-Drive/sitemap.xml` in
    **Sitemaps**. Use **URL inspection → Test live URL** for the homepage, then
    **Request indexing**. Domain verification requires the owner's Google account
    and DNS access if the property has not already been verified.

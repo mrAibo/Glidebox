@@ -16,7 +16,6 @@ import { useUploadChoice } from '../context/UploadChoiceContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { triggerHaptic } from '../services/feedback';
 import { isTransientNetworkError, restoreUploadQueue, serializeUploadQueue } from '../services/transferQueuePolicy';
-import { announceSupporterValueMoment } from '../services/supporterVisibility';
 import { userFacingError } from '../services/userFacingError';
 import { invalidateFolderFileQueries } from '../services/fileListRefresh';
 import { effectiveVideoUploadMode } from '../services/videoUploadMode';
@@ -199,7 +198,6 @@ export function useFileUpload(
                     }
                 } else if (job.status === 'completed') {
                     triggerHaptic('success');
-                    announceSupporterValueMoment('upload_completed');
                     void invalidateFolderFileQueries(queryClient, job.folderId, job.ownerId);
                 } else if (job.status === 'failed') {
                     toast.error(t('transfer_copy.upload_failed', { name: job.filename, error: transferError(job, t) }));
@@ -461,7 +459,6 @@ export function useFileUpload(
             } else {
                 setUploadQueue(q => q.map(i => i.id === item.id ? { ...i, status: 'success', progress: 100 } : i));
                 triggerHaptic('success');
-                announceSupporterValueMoment('upload_completed');
                 void invalidateFolderFileQueries(queryClient, item.folderId, item.ownerId);
             }
             if (!keepTemporaryFileForResume) await cleanupResumableSource(item);
