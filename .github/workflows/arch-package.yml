@@ -60,14 +60,11 @@ jobs:
             xorg-server-xvfb \
             xorg-xauth
 
-      - name: Download and verify the immutable packaging fixture
+      - name: Build the synthetic packaging fixture
         run: |
           set -euo pipefail
-          mkdir -p fixture
-          curl --fail --location --retry 3 \
-            'https://github.com/mrAibo/Telegram-Drive/releases/download/v3.7.0/Telegram.Drive_3.7.0_amd64.deb' \
-            --output fixture/Telegram.Drive_3.7.0_amd64.deb
-          echo 'd229a414025650d44211521ca350298d67c7d8136001f8300636bb3ea2ecc35f  fixture/Telegram.Drive_3.7.0_amd64.deb' | sha256sum -c -
+          pacman -S --noconfirm --needed dpkg python
+          bash scripts/e2e/fixtures/build-synthetic-deb.sh 3.7.0 fixture
 
       - name: Build and inspect the fixture package as an unprivileged user
         run: |
