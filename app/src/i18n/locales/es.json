@@ -1508,5 +1508,43 @@
     "verify_bundle": "Comprueba la frase de contraseña y la copia del paquete.",
     "replace_keys": "Faltan claves en este paquete. Si sustituyes la bóveda, los archivos que usan esas claves podrían quedar ilegibles. ¿Continuar?",
     "file_limit": "El archivo supera el límite de tamaño de Telegram. Divídelo antes de subirlo."
+  },
+  "backups": {
+    "title": "Copias de seguridad",
+    "free_up_space": "Liberar espacio",
+    "add": "Añadir copia",
+    "empty": "Una copia de seguridad guarda de forma segura en Telegram una copia de una carpeta de tu ordenador y la mantiene al día.",
+    "step_of": "Paso {{current}} de 3",
+    "step_folder": "Elige una carpeta de tu ordenador",
+    "step_destination": "Elige dónde guardarla en Telegram",
+    "step_mode": "Elige cómo funciona",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "start": "Iniciar copia",
+    "mode_upload": "Solo subir (copia de seguridad)",
+    "mode_upload_desc": "Copia los archivos nuevos y modificados de tu ordenador a Telegram y nunca cambia tu ordenador.",
+    "mode_download": "Solo descargar",
+    "mode_download_desc": "Copia archivos de Telegram a tu ordenador y nunca cambia Telegram.",
+    "mode_both": "En ambos sentidos",
+    "mode_both_desc": "Mantiene ambos lugares iguales: un cambio en un lado se copia al otro.",
+    "deletions_hint": "Los archivos eliminados no se borran del otro lado a menos que lo actives.",
+    "more_options": "Más opciones",
+    "started": "Copia iniciada"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Te damos la bienvenida a Telegram Drive",
+      "welcome_desc": "Iniciar sesión se hace en dos pasos rápidos.",
+      "step_1": "Paso 1 de 2 · Tus credenciales de la API de Telegram",
+      "step_1_desc": "Telegram pide a cada app su propio ID y hash de API gratuitos. Los introduces una sola vez y se quedan en este dispositivo.",
+      "step_2": "Paso 2 de 2 · Escanea un código QR",
+      "guide_title": "Cómo conseguirlas",
+      "guide_1": "Abre <portal>my.telegram.org</portal> e inicia sesión con tu número de teléfono.",
+      "guide_2": "Elige «API development tools» y crea una aplicación con el nombre que quieras.",
+      "guide_3": "Copia el ID y el hash de API que aparecen allí en los campos de arriba."
+    },
+    "settings": {
+      "group_appearance": "Apariencia"
+    }
   }
 }

@@ -1501,5 +1501,43 @@
     "verify_bundle": "암호 문구와 보관한 번들 사본을 확인하세요.",
     "replace_keys": "이 번들에는 일부 키가 없습니다. 보관함을 교체하면 해당 키를 사용하는 파일을 읽지 못할 수 있습니다. 계속할까요?",
     "file_limit": "파일이 Telegram의 크기 제한을 초과합니다. 업로드하기 전에 분할하세요."
+  },
+  "backups": {
+    "title": "백업",
+    "free_up_space": "공간 확보",
+    "add": "백업 추가",
+    "empty": "백업은 컴퓨터 폴더의 사본을 Telegram에 안전하게 보관하고 자동으로 최신 상태로 유지합니다.",
+    "step_of": "{{current}}/3단계",
+    "step_folder": "컴퓨터에서 폴더 선택",
+    "step_destination": "Telegram에서 보관할 위치 선택",
+    "step_mode": "작동 방식 선택",
+    "next": "다음",
+    "back": "뒤로",
+    "start": "백업 시작",
+    "mode_upload": "업로드 전용(백업)",
+    "mode_upload_desc": "새 파일과 변경된 파일을 컴퓨터에서 Telegram으로 복사하며 컴퓨터는 변경하지 않습니다.",
+    "mode_download": "다운로드 전용",
+    "mode_download_desc": "Telegram의 파일을 컴퓨터로 복사하며 Telegram은 변경하지 않습니다.",
+    "mode_both": "양방향",
+    "mode_both_desc": "두 곳을 같게 유지하여 한쪽의 변경 사항을 다른 쪽에도 복사합니다.",
+    "deletions_hint": "켜지 않는 한 삭제한 파일은 반대편에서 삭제되지 않습니다.",
+    "more_options": "추가 옵션",
+    "started": "백업을 시작했습니다"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Telegram Drive에 오신 것을 환영합니다",
+      "welcome_desc": "로그인은 간단한 두 단계로 끝납니다.",
+      "step_1": "1/2단계 · Telegram API 자격 증명",
+      "step_1_desc": "Telegram은 앱마다 무료 API ID와 해시를 따로 사용하도록 요구합니다. 한 번만 입력하면 이 기기에 저장됩니다.",
+      "step_2": "2/2단계 · QR 코드 스캔",
+      "guide_title": "발급 방법",
+      "guide_1": "<portal>my.telegram.org</portal>를 열고 전화번호로 로그인하세요.",
+      "guide_2": "“API development tools”를 선택하고 원하는 이름으로 애플리케이션을 만드세요.",
+      "guide_3": "그곳에 표시된 API ID와 API hash를 위 입력란에 복사하세요."
+    },
+    "settings": {
+      "group_appearance": "화면 스타일"
+    }
   }
 }

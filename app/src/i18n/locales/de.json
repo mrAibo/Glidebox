@@ -1501,5 +1501,43 @@
     "verify_bundle": "Passphrase und Kopie des Pakets prüfen.",
     "replace_keys": "Im Paket fehlen Schlüssel. Beim Ersetzen des Tresors können Dateien, die diese Schlüssel verwenden, unlesbar werden. Fortfahren?",
     "file_limit": "Die Datei überschreitet das Größenlimit von Telegram. Teile sie vor dem Hochladen auf."
+  },
+  "backups": {
+    "title": "Datensicherungen",
+    "free_up_space": "Speicher freigeben",
+    "add": "Backup hinzufügen",
+    "empty": "Ein Backup bewahrt eine Kopie eines Ordners von Ihrem Computer sicher in Telegram auf und hält sie aktuell.",
+    "step_of": "Schritt {{current}} von 3",
+    "step_folder": "Ordner auf Ihrem Computer wählen",
+    "step_destination": "Wählen Sie, wo er in Telegram liegen soll",
+    "step_mode": "Wählen Sie die Arbeitsweise",
+    "next": "Weiter",
+    "back": "Zurück",
+    "start": "Backup starten",
+    "mode_upload": "Nur hochladen (Backup)",
+    "mode_upload_desc": "Kopiert neue und geänderte Dateien vom Computer zu Telegram und ändert Ihren Computer nie.",
+    "mode_download": "Nur herunterladen",
+    "mode_download_desc": "Kopiert Dateien von Telegram auf Ihren Computer und ändert Telegram nie.",
+    "mode_both": "In beide Richtungen",
+    "mode_both_desc": "Hält beide Seiten gleich, sodass eine Änderung auf einer Seite auf die andere übertragen wird.",
+    "deletions_hint": "Gelöschte Dateien werden auf der anderen Seite nur entfernt, wenn Sie dies einschalten.",
+    "more_options": "Weitere Optionen",
+    "started": "Backup gestartet"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Willkommen bei Telegram Drive",
+      "welcome_desc": "Die Anmeldung besteht aus zwei kurzen Schritten.",
+      "step_1": "Schritt 1 von 2 · Deine Telegram-API-Zugangsdaten",
+      "step_1_desc": "Telegram verlangt von jeder App eine eigene kostenlose API-ID und einen API-Hash. Du gibst sie nur einmal ein, sie bleiben auf diesem Gerät.",
+      "step_2": "Schritt 2 von 2 · QR-Code scannen",
+      "guide_title": "So bekommst du sie",
+      "guide_1": "Öffne <portal>my.telegram.org</portal> und melde dich mit deiner Telefonnummer an.",
+      "guide_2": "Wähle „API development tools“ und erstelle eine Anwendung mit beliebigem Namen.",
+      "guide_3": "Kopiere die dort angezeigte API-ID und den API-Hash in die Felder oben."
+    },
+    "settings": {
+      "group_appearance": "Darstellung"
+    }
   }
 }

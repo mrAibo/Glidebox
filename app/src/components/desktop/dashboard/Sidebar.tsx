@@ -16,7 +16,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { quietMetrics } from '../../../design/contracts';
 import { CreateFolderDialog } from './CreateFolderDialog';
 import { SyncStatusBadge } from '../sync/SyncStatusBadge';
-import { BackupsDialog } from '../sync/BackupsDialog';
+const BackupsDialog = lazy(() => import('../sync/BackupsDialog').then(module => ({ default: module.BackupsDialog })));
 
 const ExistingChannelHelp = lazy(() => import('./ExistingChannelHelp'));
 
@@ -445,7 +445,7 @@ export function Sidebar({
                 </div>
             )}
 
-            {showBackups && <BackupsDialog folders={folders} onCreateFolder={onCreate} onClose={() => setShowBackups(false)} />}
+            {showBackups && <Suspense fallback={null}><BackupsDialog folders={folders} onCreateFolder={onCreate} onClose={() => setShowBackups(false)} /></Suspense>}
 
             {showNewFolderInput && (
                 <CreateFolderDialog onClose={() => setShowNewFolderInput(false)} onCreate={onCreate} />

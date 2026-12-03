@@ -1501,5 +1501,43 @@
     "verify_bundle": "Parola ifadesini ve paketin elinizdeki kopyasını kontrol edin.",
     "replace_keys": "Pakette bazı anahtarlar eksik. Kasayı değiştirirseniz bu anahtarları kullanan dosyalar okunamayabilir. Devam edilsin mi?",
     "file_limit": "Dosya Telegram boyut sınırını aşıyor. Yüklemeden önce bölün."
+  },
+  "backups": {
+    "title": "Yedekler",
+    "free_up_space": "Yer aç",
+    "add": "Yedek ekle",
+    "empty": "Yedek, bilgisayarınızdaki bir klasörün kopyasını Telegram'da güvenle saklar ve sizin için güncel tutar.",
+    "step_of": "Adım {{current}} / 3",
+    "step_folder": "Bilgisayarınızda bir klasör seçin",
+    "step_destination": "Telegram'da nerede saklanacağını seçin",
+    "step_mode": "Nasıl çalışacağını seçin",
+    "next": "İleri",
+    "back": "Geri",
+    "start": "Yedeklemeyi başlat",
+    "mode_upload": "Yalnızca yükle (yedek)",
+    "mode_upload_desc": "Yeni ve değişen dosyaları bilgisayarınızdan Telegram'a kopyalar, bilgisayarınızı asla değiştirmez.",
+    "mode_download": "Yalnızca indir",
+    "mode_download_desc": "Dosyaları Telegram'dan bilgisayarınıza kopyalar, Telegram'ı asla değiştirmez.",
+    "mode_both": "İki yönlü",
+    "mode_both_desc": "İki yeri de aynı tutar; bir tarafta yapılan değişiklik diğerine kopyalanır.",
+    "deletions_hint": "Silinen dosyalar, bunu açmadıkça diğer taraftan kaldırılmaz.",
+    "more_options": "Diğer seçenekler",
+    "started": "Yedekleme başladı"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Telegram Drive’a hoş geldiniz",
+      "welcome_desc": "Giriş yapmak iki kısa adımdan oluşur.",
+      "step_1": "Adım 1 / 2 · Telegram API bilgileriniz",
+      "step_1_desc": "Telegram her uygulamadan kendi ücretsiz API kimliğini ve karmasını kullanmasını ister. Bunları yalnızca bir kez girersiniz ve bu cihazda kalırlar.",
+      "step_2": "Adım 2 / 2 · QR kodu tarayın",
+      "guide_title": "Nasıl alınır",
+      "guide_1": "<portal>my.telegram.org</portal> adresini açın ve telefon numaranızla giriş yapın.",
+      "guide_2": "“API development tools” seçeneğini seçin ve istediğiniz adla bir uygulama oluşturun.",
+      "guide_3": "Orada görünen API kimliğini ve API karmasını yukarıdaki alanlara kopyalayın."
+    },
+    "settings": {
+      "group_appearance": "Görünüm"
+    }
   }
 }
