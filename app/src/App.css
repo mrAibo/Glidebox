@@ -1195,3 +1195,11 @@ button.quiet-control.upload-tile, :root[data-style="pastel"] button.quiet-contro
     transform: none;
   }
 }
+
+/* Light and Graphite cards sit on a surface of the same colour, so a hairline keeps their edges visible. */
+:root[data-style="light"] .file-card-container > .border-transparent,
+:root[data-style="graphite"] .file-card-container > .border-transparent { border-color: var(--color-app-border); }
+:root[data-style="light"] button.upload-tile, :root[data-style="graphite"] button.upload-tile {
+  outline: 1px solid var(--color-app-border);
+  outline-offset: -1px;
+}
