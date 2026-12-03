@@ -1,0 +1,18 @@
+{
+  "shell": {
+    "auth": {
+      "welcome": "歡迎使用 Telegram Drive",
+      "welcome_desc": "登入只需簡單兩步。",
+      "step_1": "第 1 步（共 2 步）· 你的 Telegram API 憑證",
+      "step_1_desc": "Telegram 要求每個應用程式使用自己的免費 API ID 和雜湊值。你只需輸入一次，它們會保留在此裝置上。",
+      "step_2": "第 2 步（共 2 步）· 掃描 QR 碼",
+      "guide_title": "如何取得",
+      "guide_1": "開啟 <portal>my.telegram.org</portal>，以手機號碼登入。",
+      "guide_2": "選擇「API development tools」，用任意名稱建立應用程式。",
+      "guide_3": "將那裡顯示的 API ID 和 API hash 複製到上方欄位。"
+    },
+    "settings": {
+      "group_appearance": "外觀"
+    }
+  }
+}

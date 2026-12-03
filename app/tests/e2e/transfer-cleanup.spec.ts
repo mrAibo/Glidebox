@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { desktopFixture, nativeCalls } from './desktop-fixture';
+import { desktopFixture, expandTransfers, nativeCalls } from './desktop-fixture';
 
 for (const direction of ['upload', 'download'] as const) {
   test(`Clear finished removes completed, failed and cancelled ${direction}s without clearing live work`, async ({ page }) => {
     await desktopFixture(page, { populatedTransfers: true });
     await page.goto('/');
+    await expandTransfers(page);
     const center = page.getByRole('complementary', { name: 'Transfer activity', exact: true });
     const original = `Fixture ${direction}.bin`;
     await expect(center.getByText(original, { exact: true })).toBeVisible();

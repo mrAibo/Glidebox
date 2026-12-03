@@ -122,7 +122,8 @@ export function TopBar({
     return (
         <>
             <header
-                className="desktop-chrome-row quiet-toolbar sticky top-0 z-20 gap-2.5 px-3"
+                className="desktop-chrome-row quiet-toolbar sticky top-0 z-20 flex-wrap gap-x-2.5 gap-y-1.5 px-3 py-1.5"
+                style={{ height: 'auto' }}
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={stopControlShortcuts}
             >
@@ -131,7 +132,7 @@ export function TopBar({
                     <span className="shrink-0 text-app-text-tertiary" aria-hidden="true">/</span>
                     <span className="truncate font-medium text-app-text" title={currentFolderName}>{currentFolderName}</span>
                 </div>
-                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <div className="flex min-w-[min(100%,14rem)] flex-1 items-center gap-1.5">
                     <SearchField
                         data-file-search
                         aria-label={searchLabel}
@@ -158,7 +159,7 @@ export function TopBar({
 
                     </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="ms-auto flex shrink-0 items-center gap-1.5">
                     {settings.proxyEnabled && settings.proxyLiveStateEnabled && (
                         <div className="quiet-control hidden h-7 items-center gap-1.5 px-2 text-badge text-app-text-secondary xl:flex" title={!proxyStatus ? 'Proxy status: checking…' : proxyStatus.reachable ? `Proxy active: ${proxyStatus.latency_ms}ms latency` : 'Proxy status: unreachable'}>
                             <span className={`h-1.5 w-1.5 rounded-full ${!proxyStatus ? 'bg-app-warning animate-pulse' : proxyStatus.reachable ? 'bg-app-success' : 'bg-app-danger'}`} />

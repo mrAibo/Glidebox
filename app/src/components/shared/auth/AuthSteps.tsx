@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { useMotionPolicy } from '../../../context/MotionContext';
 import { ArrowRight, ExternalLink, HelpCircle, Key, Lock, Phone, QrCode } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { open } from '@tauri-apps/plugin-shell';
 import i18n from '../../../i18n';
 
 export type AuthStep = 'setup' | 'phone' | 'code' | 'password';
@@ -57,13 +58,15 @@ export function AuthSetupStep({
   const { reducedMotion, transition } = useMotionPolicy();
   return (
     <motion.form key="setup" data-ui-motion initial={reducedMotion ? false : { x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={transition(160)} onSubmit={onSubmit} className="space-y-4">
-      <div className="rounded-container border border-app-accent/20 bg-app-accent/5 p-4 text-center">
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-app-selected text-app-accent"><QrCode className="h-5 w-5" /></div>
-        <h2 className="mt-3 text-sm font-semibold text-app-text">{t('auth_copy.qr_title')}</h2>
-        <p className="mt-1 text-xs leading-5 text-app-text-secondary">{t('auth_copy.qr_description')}</p>
+      <div className="text-center">
+        <h2 className="text-sm font-semibold text-app-text">{t('shell.auth.welcome')}</h2>
+        <p className="mt-1 text-xs leading-5 text-app-text-secondary">{t('shell.auth.welcome_desc')}</p>
       </div>
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-app-text-tertiary"><span className="h-px flex-1 bg-app-border-subtle" />{t('auth_copy.advanced')}<span className="h-px flex-1 bg-app-border-subtle" /></div>
-      <div className="space-y-3">
+      <section data-testid="auth-step-credentials" className="space-y-3 rounded-container border border-app-border-subtle p-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">{t('shell.auth.step_1')}</p>
+          <p className="mt-1 text-xs leading-5 text-app-text-secondary">{t('shell.auth.step_1_desc')}</p>
+        </div>
         <div>
           <label htmlFor="telegram-api-id" className="auth-label">{i18n.t("auth.api_id")}</label>
           <div className="relative">
@@ -78,7 +81,21 @@ export function AuthSetupStep({
             <input type="text" id="telegram-api-hash" value={apiHash} onChange={event => onApiHashChange(event.target.value)} placeholder={t('auth_copy.hash_example')} className="auth-input font-mono" />
           </div>
         </div>
-      </div>
+        <div data-testid="auth-credentials-guide" className="rounded-control bg-app-surface-sunken/40 p-3">
+          <p className="text-xs font-semibold text-app-text">{t('shell.auth.guide_title')}</p>
+          <ol className="mt-2 list-decimal space-y-1 ps-5 text-xs leading-5 text-app-text-secondary">
+            <li><Trans i18nKey="shell.auth.guide_1" components={{ portal: <button type="button" onClick={() => { void open('https://my.telegram.org'); }} className="cursor-pointer text-app-accent underline hover:text-app-text" /> }} /></li>
+            <li>{t('shell.auth.guide_2')}</li>
+            <li>{t('shell.auth.guide_3')}</li>
+          </ol>
+        </div>
+      </section>
+      <section data-testid="auth-step-qr" className="rounded-container border border-app-accent/20 bg-app-accent/5 p-3 text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-app-text-secondary">{t('shell.auth.step_2')}</p>
+        <div className="mx-auto mt-2 flex h-9 w-9 items-center justify-center rounded-full bg-app-selected text-app-accent"><QrCode className="h-5 w-5" /></div>
+        <h2 className="mt-2 text-sm font-semibold text-app-text">{t('auth_copy.qr_title')}</h2>
+        <p className="mt-1 text-xs leading-5 text-app-text-secondary">{t('auth_copy.qr_description')}</p>
+      </section>
       <button type="submit" className="quiet-control auth-primary-action">
         {isMobile ? t('auth_copy.continue_phone') : t('auth_copy.continue_qr')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
       </button>
@@ -86,7 +103,7 @@ export function AuthSetupStep({
         <HelpCircle className="w-3 h-3" /> {i18n.t("auth.how_to_get_credentials")}
       </button>
       {import.meta.env.DEV && (
-        <button type="button" onClick={onDevLogin} className="quiet-control auth-secondary-action w-full text-app-danger">{i18n.t("auth.dev_mode")}</button>
+        <button type="button" onClick={onDevLogin} className="mx-auto block text-[11px] text-app-text-tertiary underline opacity-70 hover:opacity-100">{i18n.t("auth.dev_mode")}</button>
       )}
     </motion.form>
   );

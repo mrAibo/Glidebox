@@ -1,0 +1,18 @@
+{
+  "shell": {
+    "auth": {
+      "welcome": "Maligayang pagdating sa Telegram Drive",
+      "welcome_desc": "Dalawang mabilis na hakbang lang ang pag-sign in.",
+      "step_1": "Hakbang 1 ng 2 · Ang iyong mga kredensyal sa Telegram API",
+      "step_1_desc": "Hinihiling ng Telegram na gumamit ang bawat app ng sarili nitong libreng API ID at hash. Isang beses mo lang itong ilalagay at mananatili ito sa device na ito.",
+      "step_2": "Hakbang 2 ng 2 · I-scan ang QR code",
+      "guide_title": "Paano ito makukuha",
+      "guide_1": "Buksan ang <portal>my.telegram.org</portal> at mag-sign in gamit ang iyong numero ng telepono.",
+      "guide_2": "Piliin ang “API development tools” at gumawa ng application na may anumang pangalan.",
+      "guide_3": "Kopyahin ang API ID at API hash na makikita roon sa mga field sa itaas."
+    },
+    "settings": {
+      "group_appearance": "Hitsura"
+    }
+  }
+}

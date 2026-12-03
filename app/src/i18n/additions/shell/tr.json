@@ -1,0 +1,18 @@
+{
+  "shell": {
+    "auth": {
+      "welcome": "Telegram Drive’a hoş geldiniz",
+      "welcome_desc": "Giriş yapmak iki kısa adımdan oluşur.",
+      "step_1": "Adım 1 / 2 · Telegram API bilgileriniz",
+      "step_1_desc": "Telegram her uygulamadan kendi ücretsiz API kimliğini ve karmasını kullanmasını ister. Bunları yalnızca bir kez girersiniz ve bu cihazda kalırlar.",
+      "step_2": "Adım 2 / 2 · QR kodu tarayın",
+      "guide_title": "Nasıl alınır",
+      "guide_1": "<portal>my.telegram.org</portal> adresini açın ve telefon numaranızla giriş yapın.",
+      "guide_2": "“API development tools” seçeneğini seçin ve istediğiniz adla bir uygulama oluşturun.",
+      "guide_3": "Orada görünen API kimliğini ve API karmasını yukarıdaki alanlara kopyalayın."
+    },
+    "settings": {
+      "group_appearance": "Görünüm"
+    }
+  }
+}

@@ -14,7 +14,8 @@ test('Spanish sign-in explains credentials, linked portal and validation without
   await expect(page.getByText(es.auth_copy.help_intro, { exact: true })).toBeVisible();
   await expect(page.getByText(es.auth_copy.create_instruction, { exact: true })).toBeVisible();
   await expect(page.getByText(es.auth_copy.copy_instruction.replace('{{apiId}}', es.auth.api_id).replace('{{apiHash}}', es.auth.api_hash), { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'my.telegram.org', exact: true }).click();
+  // The inline guide and the help dialog both link to the portal; the dialog is last in the DOM.
+  await page.getByRole('button', { name: 'my.telegram.org', exact: true }).last().click();
   expect((await nativeCalls(page, 'plugin:shell|open')).at(-1)?.args.path).toBe('https://my.telegram.org');
   await page.getByRole('button', { name: es.auth.close_help, exact: true }).click();
   await page.getByLabel(es.auth.api_id, { exact: true }).fill('123 45');

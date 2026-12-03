@@ -1,0 +1,18 @@
+{
+  "shell": {
+    "auth": {
+      "welcome": "Telegram Drive में आपका स्वागत है",
+      "welcome_desc": "साइन इन करने में बस दो आसान चरण लगते हैं।",
+      "step_1": "चरण 1 / 2 · आपके Telegram API क्रेडेंशियल",
+      "step_1_desc": "Telegram हर ऐप से अपना मुफ़्त API ID और हैश इस्तेमाल करने को कहता है। आप इन्हें एक बार दर्ज करते हैं और ये इसी डिवाइस पर रहते हैं।",
+      "step_2": "चरण 2 / 2 · QR कोड स्कैन करें",
+      "guide_title": "इन्हें कैसे पाएँ",
+      "guide_1": "<portal>my.telegram.org</portal> खोलें और अपने फ़ोन नंबर से साइन इन करें।",
+      "guide_2": "“API development tools” चुनें और किसी भी नाम से एक एप्लिकेशन बनाएँ।",
+      "guide_3": "वहाँ दिख रहे API ID और API hash को ऊपर के खानों में कॉपी करें।"
+    },
+    "settings": {
+      "group_appearance": "दिखावट"
+    }
+  }
+}

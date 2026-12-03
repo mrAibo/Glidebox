@@ -310,3 +310,8 @@ export async function openSettings(page: Page) {
   await page.getByRole('button', { name: 'Preferences', exact: true }).click();
   await page.getByRole('menu').getByRole('button', { name: 'Preferences', exact: true }).click();
 }
+
+/** Transfers fold into a pill by default; expand it when the journey needs the rows. */
+export async function expandTransfers(page: Page) {
+  await page.getByTestId("transfer-pill").click({ timeout: 5_000 }).catch(() => {});
+}

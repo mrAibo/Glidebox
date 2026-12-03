@@ -1,0 +1,18 @@
+{
+  "shell": {
+    "auth": {
+      "welcome": "Witaj w Telegram Drive",
+      "welcome_desc": "Logowanie to dwa szybkie kroki.",
+      "step_1": "Krok 1 z 2 · Twoje dane uwierzytelniające API Telegrama",
+      "step_1_desc": "Telegram wymaga, aby każda aplikacja używała własnego bezpłatnego identyfikatora API i skrótu. Wpisujesz je raz, a pozostają na tym urządzeniu.",
+      "step_2": "Krok 2 z 2 · Zeskanuj kod QR",
+      "guide_title": "Jak je zdobyć",
+      "guide_1": "Otwórz <portal>my.telegram.org</portal> i zaloguj się numerem telefonu.",
+      "guide_2": "Wybierz „API development tools” i utwórz aplikację o dowolnej nazwie.",
+      "guide_3": "Skopiuj pokazane tam API ID i API hash do pól powyżej."
+    },
+    "settings": {
+      "group_appearance": "Wygląd"
+    }
+  }
+}

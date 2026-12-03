@@ -1,0 +1,18 @@
+{
+  "shell": {
+    "auth": {
+      "welcome": "Selamat datang ke Telegram Drive",
+      "welcome_desc": "Log masuk hanya mengambil dua langkah pantas.",
+      "step_1": "Langkah 1 daripada 2 · Kelayakan API Telegram anda",
+      "step_1_desc": "Telegram meminta setiap aplikasi menggunakan ID dan cincangan API percuma miliknya sendiri. Anda memasukkannya sekali sahaja dan ia kekal pada peranti ini.",
+      "step_2": "Langkah 2 daripada 2 · Imbas kod QR",
+      "guide_title": "Cara mendapatkannya",
+      "guide_1": "Buka <portal>my.telegram.org</portal> dan log masuk dengan nombor telefon anda.",
+      "guide_2": "Pilih “API development tools” dan cipta aplikasi dengan sebarang nama.",
+      "guide_3": "Salin ID API dan cincangan API yang dipaparkan di sana ke dalam medan di atas."
+    },
+    "settings": {
+      "group_appearance": "Penampilan"
+    }
+  }
+}

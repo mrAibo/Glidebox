@@ -72,7 +72,7 @@ function OwnedSettingsModal(props: SettingsModalProps) {
                                 const visibleItems = items.filter(([key, , keywords]) => matchesCategory(key, keywords));
                                 if (visibleItems.length === 0) return null;
                                 return (
-                                    <div key={group} className="mb-3">
+                                    <div key={group} role="group" aria-label={group} data-testid="settings-group" className="mb-3">
                                         <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-tertiary">{group}</div>
                                         {visibleItems.map(([key, Icon]) => (
                                             <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined} onClick={() => setActiveTab(key)} className={`quiet-control mb-0.5 flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm font-medium ${activeTab === key ? 'bg-app-selected text-app-text' : 'text-app-text-secondary hover:text-app-text'}`}>
