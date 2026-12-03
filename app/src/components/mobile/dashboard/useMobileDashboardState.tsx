@@ -180,7 +180,7 @@ export function useMobileDashboardState({ onLogout }: MobileDashboardProps) {
   ]);
 
   const {
-    uploadQueue, setUploadQueue, handleManualUpload, clearFinished: clearUploads,
+    uploadQueue, enqueueUploadItems, handleManualUpload, clearFinished: clearUploads,
     cancelAll: cancelUploads, pauseAll: pauseUploads, resumeAll: resumeUploads,
     cancelItem: cancelUpload, retryItem: retryUpload,
   } = useFileUpload(activeFolderId, store, transferAllowed, transferWaitingReason);
@@ -418,7 +418,7 @@ export function useMobileDashboardState({ onLogout }: MobileDashboardProps) {
     setUploadingCacheFiles(prev => new Set(prev).add(entry.cached_path));
     try {
       const stagedPath = await invoke<string>('cmd_stage_android_upload', { path: entry.cached_path });
-      setUploadQueue(queue => [...queue, {
+      await enqueueUploadItems([{
         id: tid,
         path: stagedPath,
         folderId: activeFolderId,
@@ -439,7 +439,7 @@ export function useMobileDashboardState({ onLogout }: MobileDashboardProps) {
         return next;
       });
     }
-  }, [activeFolderId, refetchCachedFiles, setUploadQueue, settings.videoUploadMode]);
+  }, [activeFolderId, enqueueUploadItems, refetchCachedFiles, settings.videoUploadMode]);
 
   const handleClearCachedFiles = useCallback(async () => {
     try {
