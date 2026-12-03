@@ -11,18 +11,14 @@ test('Android visitors can find the signed APK release when desktop release meta
   await page.goto('http://product-page.test/');
   await expect(page.getByText('GitHub release details are temporarily unavailable')).toBeVisible();
   const link = page.locator('[data-platform="android"] a').first();
-  await expect(link).toHaveAttribute('href', /^https:\/\/github\.com\/mrAibo\/Telegram-Drive\/releases\/tag\/Androidv\d+\.\d+\.\d+$/);
+  await expect(link).toHaveAttribute('href', 'https://github.com/mrAibo/Telegram-Drive/releases');
   const releaseUrl = new URL((await link.getAttribute('href'))!);
   await expect(page.locator('#heroDownload')).toHaveAttribute('href', releaseUrl.href);
 
-  const version = releaseUrl.pathname.split('/Androidv')[1];
   const readme = await readFile(new URL('../../../README.md', import.meta.url), 'utf8');
-  const summaryVersion = readme.match(/Android \/ (?:Android|Google) TV \*\*([^*]+)\*\*/)?.[1];
-  expect(summaryVersion, 'README download summary version').toBe(version);
-  expect(readme).toContain(`[Download Android ${version}](${releaseUrl.href})`);
-  const assetUrl = new URL(`../download/Androidv${version}/Telegram-Drive-v${version}-android-universal.apk`, releaseUrl);
+  expect(readme).toContain(`[Download Android](${releaseUrl.href})`);
   for (const platform of ['Android phones and tablets', 'Android TV / Google TV']) {
     const row = readme.split('\n').find(line => line.startsWith(`| **${platform}** |`));
-    expect(row, `README signed APK for ${platform}`).toContain(`(${assetUrl.href})`);
+    expect(row, `README signed APK for ${platform}`).toContain(`(${releaseUrl.href})`);
   }
 });

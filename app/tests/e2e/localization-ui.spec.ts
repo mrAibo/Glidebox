@@ -2,15 +2,14 @@ import {expect,test} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {desktopFixture,nativeCalls} from './desktop-fixture';
 
-test('startup steps and update notices use the saved language through the application',async({page})=>{
- await desktopFixture(page,{holdStartupHealth:true,update:true,settings:{language:'es'}});await page.goto('/');
+test('startup steps use the saved language through the application',async({page})=>{
+ await desktopFixture(page,{holdStartupHealth:true,settings:{language:'es'}});await page.goto('/');
  await expect(page.getByText('Comprobando servicios locales',{exact:true})).toBeVisible();
  await expect(page.getByText('Verificando la base de datos y el servicio de transmisión…',{exact:true})).toBeVisible();
  await expect(page.getByLabel('18% completado',{exact:true})).toBeVisible();
  expect(await nativeCalls(page,'cmd_connect')).toHaveLength(0);
  await page.evaluate(()=>{(window as any).__desktopTest.releaseStartupHealth();});
  await expect(page.getByText('Holiday folder photo.jpg',{exact:true})).toBeVisible({timeout:30_000});
- await expect(page.getByText('¡Hay una nueva versión (3.9.6) disponible!',{exact:true})).toBeVisible({timeout:15_000});
 });
 
 test('update phases, release notes and crash recovery react to language changes',async({page})=>{

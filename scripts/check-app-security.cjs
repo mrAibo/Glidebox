@@ -46,9 +46,15 @@ for (const capability of [mobile, desktop]) {
 }
 if (!desktop.permissions.includes('opener:allow-reveal-item-in-dir')) throw new Error('Download reveal permission is required.');
 // Updates are fetched over HTTPS only, and verified with the configured public key.
+// Without an updater block, in-app updates must be off everywhere: no artifacts and no plugin registration.
 const updater = config.plugins?.updater;
-if (!updater?.pubkey || !updater.endpoints?.length || !updater.endpoints.every(value => value.startsWith('https://'))) {
-  throw new Error('Signed desktop updates require a public key and HTTPS endpoints.');
+if (updater) {
+  if (!updater.pubkey || !updater.endpoints?.length || !updater.endpoints.every(value => value.startsWith('https://'))) {
+    throw new Error('Signed desktop updates require a public key and HTTPS endpoints.');
+  }
+} else if (config.bundle?.createUpdaterArtifacts
+  || /tauri_plugin_updater::Builder/.test(fs.readFileSync(path.join(root, 'src-tauri/src/lib.rs'), 'utf8'))) {
+  throw new Error('Updater artifacts or plugin are enabled without a signed updater configuration.');
 }
 // The published REST contract and the registered routes describe the same API.
 const routes = new Set([...fs.readFileSync(path.join(root, 'src-tauri/src/api_routes.rs'), 'utf8')
