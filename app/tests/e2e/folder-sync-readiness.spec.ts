@@ -42,8 +42,8 @@ async function syncSettings(page: Page) {
 test('delayed Telegram readiness is visible and recovers every active mapping without changing manual pauses', async ({ page }) => {
   await desktopFixture(page, { syncPairs: pairs, syncStatus: waitingStatus() });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Waiting for Telegram', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Folders synced', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Backups Waiting for Telegram', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backups Folders synced', exact: true })).toHaveCount(0);
   const settings = await syncSettings(page);
   for (const label of ['Work backup', 'Photos backup']) {
     const mapping = settings.locator('.quiet-surface').filter({ has: page.getByText(label, { exact: true }) });
@@ -59,7 +59,7 @@ test('delayed Telegram readiness is visible and recovers every active mapping wi
   await emitStatus(page, ready);
   await expect(settings.getByText('Up to date', { exact: true })).toHaveCount(2);
   await expect(paused.getByText('Paused', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Folders synced', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backups Folders synced', exact: true })).toBeVisible();
   expect(await nativeCalls(page, 'cmd_set_sync_pair_active')).toHaveLength(0);
   expect(await nativeCalls(page, 'cmd_toggle_sync')).toHaveLength(0);
 });
@@ -70,7 +70,7 @@ test('waiting statuses never mask real sync errors and disabled sync remains dis
   status.pairs[0] = { ...status.pairs[0], phase: 'paused', lastError: status.lastError };
   await desktopFixture(page, { syncPairs: pairs, syncStatus: status });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Folder Sync needs attention', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backups Folder Sync needs attention', exact: true })).toBeVisible();
   const settings = await syncSettings(page);
   await expect(settings.getByText('Required vault is locked', { exact: true })).toBeVisible();
   await expect(settings.getByText('Waiting for Telegram', { exact: true })).toBeVisible();
@@ -78,7 +78,7 @@ test('waiting statuses never mask real sync errors and disabled sync remains dis
   const disabled = waitingStatus();
   disabled.enabled = false;
   await emitStatus(page, disabled);
-  await expect(page.getByRole('button', { name: 'Folder Sync disabled', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backups Folder Sync disabled', exact: true })).toBeVisible();
 });
 
 test('a mapping waiting for its first check is not reported as already synced', async ({ page }) => {
@@ -86,6 +86,6 @@ test('a mapping waiting for its first check is not reported as already synced', 
   status.pairs = status.pairs.map(pair => ({ ...pair, waitReason: undefined }));
   await desktopFixture(page, { syncPairs: pairs, syncStatus: status });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Waiting for the next check', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Folders synced', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Backups Waiting for the next check', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Backups Folders synced', exact: true })).toHaveCount(0);
 });

@@ -1,0 +1,24 @@
+{
+  "backups": {
+    "title": "Kopie zapasowe",
+    "free_up_space": "Zwolnij miejsce",
+    "add": "Dodaj kopię",
+    "empty": "Kopia zapasowa bezpiecznie przechowuje w Telegramie kopię folderu z Twojego komputera i sama ją aktualizuje.",
+    "step_of": "Krok {{current}} z 3",
+    "step_folder": "Wybierz folder na komputerze",
+    "step_destination": "Wybierz, gdzie przechowywać go w Telegramie",
+    "step_mode": "Wybierz sposób działania",
+    "next": "Dalej",
+    "back": "Wstecz",
+    "start": "Rozpocznij kopiowanie",
+    "mode_upload": "Tylko wysyłanie (kopia zapasowa)",
+    "mode_upload_desc": "Kopiuje nowe i zmienione pliki z komputera do Telegrama i nigdy nie zmienia komputera.",
+    "mode_download": "Tylko pobieranie",
+    "mode_download_desc": "Kopiuje pliki z Telegrama na komputer i nigdy nie zmienia Telegrama.",
+    "mode_both": "W obie strony",
+    "mode_both_desc": "Utrzymuje oba miejsca takie same: zmiana po jednej stronie jest kopiowana na drugą.",
+    "deletions_hint": "Usunięte pliki nie są usuwane po drugiej stronie, dopóki tego nie włączysz.",
+    "more_options": "Więcej opcji",
+    "started": "Kopiowanie rozpoczęte"
+  }
+}

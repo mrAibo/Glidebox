@@ -1,0 +1,24 @@
+{
+  "backups": {
+    "title": "Datensicherungen",
+    "free_up_space": "Speicher freigeben",
+    "add": "Backup hinzufügen",
+    "empty": "Ein Backup bewahrt eine Kopie eines Ordners von Ihrem Computer sicher in Telegram auf und hält sie aktuell.",
+    "step_of": "Schritt {{current}} von 3",
+    "step_folder": "Ordner auf Ihrem Computer wählen",
+    "step_destination": "Wählen Sie, wo er in Telegram liegen soll",
+    "step_mode": "Wählen Sie die Arbeitsweise",
+    "next": "Weiter",
+    "back": "Zurück",
+    "start": "Backup starten",
+    "mode_upload": "Nur hochladen (Backup)",
+    "mode_upload_desc": "Kopiert neue und geänderte Dateien vom Computer zu Telegram und ändert Ihren Computer nie.",
+    "mode_download": "Nur herunterladen",
+    "mode_download_desc": "Kopiert Dateien von Telegram auf Ihren Computer und ändert Telegram nie.",
+    "mode_both": "In beide Richtungen",
+    "mode_both_desc": "Hält beide Seiten gleich, sodass eine Änderung auf einer Seite auf die andere übertragen wird.",
+    "deletions_hint": "Gelöschte Dateien werden auf der anderen Seite nur entfernt, wenn Sie dies einschalten.",
+    "more_options": "Weitere Optionen",
+    "started": "Backup gestartet"
+  }
+}

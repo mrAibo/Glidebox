@@ -1,0 +1,24 @@
+{
+  "backups": {
+    "title": "Sauvegardes",
+    "free_up_space": "Libérer de l'espace",
+    "add": "Ajouter une sauvegarde",
+    "empty": "Une sauvegarde conserve en sécurité dans Telegram une copie d'un dossier de votre ordinateur et la met à jour pour vous.",
+    "step_of": "Étape {{current}} sur 3",
+    "step_folder": "Choisissez un dossier sur votre ordinateur",
+    "step_destination": "Choisissez où le conserver dans Telegram",
+    "step_mode": "Choisissez le fonctionnement",
+    "next": "Suivant",
+    "back": "Retour",
+    "start": "Démarrer la sauvegarde",
+    "mode_upload": "Envoi uniquement (sauvegarde)",
+    "mode_upload_desc": "Copie les fichiers nouveaux et modifiés de votre ordinateur vers Telegram sans jamais modifier votre ordinateur.",
+    "mode_download": "Téléchargement uniquement",
+    "mode_download_desc": "Copie les fichiers de Telegram vers votre ordinateur sans jamais modifier Telegram.",
+    "mode_both": "Dans les deux sens",
+    "mode_both_desc": "Garde les deux emplacements identiques : une modification d'un côté est copiée de l'autre.",
+    "deletions_hint": "Les fichiers supprimés ne sont jamais retirés de l'autre côté, sauf si vous l'activez.",
+    "more_options": "Plus d'options",
+    "started": "Sauvegarde démarrée"
+  }
+}

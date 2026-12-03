@@ -1,0 +1,24 @@
+{
+  "backups": {
+    "title": "Yedekler",
+    "free_up_space": "Yer aç",
+    "add": "Yedek ekle",
+    "empty": "Yedek, bilgisayarınızdaki bir klasörün kopyasını Telegram'da güvenle saklar ve sizin için güncel tutar.",
+    "step_of": "Adım {{current}} / 3",
+    "step_folder": "Bilgisayarınızda bir klasör seçin",
+    "step_destination": "Telegram'da nerede saklanacağını seçin",
+    "step_mode": "Nasıl çalışacağını seçin",
+    "next": "İleri",
+    "back": "Geri",
+    "start": "Yedeklemeyi başlat",
+    "mode_upload": "Yalnızca yükle (yedek)",
+    "mode_upload_desc": "Yeni ve değişen dosyaları bilgisayarınızdan Telegram'a kopyalar, bilgisayarınızı asla değiştirmez.",
+    "mode_download": "Yalnızca indir",
+    "mode_download_desc": "Dosyaları Telegram'dan bilgisayarınıza kopyalar, Telegram'ı asla değiştirmez.",
+    "mode_both": "İki yönlü",
+    "mode_both_desc": "İki yeri de aynı tutar; bir tarafta yapılan değişiklik diğerine kopyalanır.",
+    "deletions_hint": "Silinen dosyalar, bunu açmadıkça diğer taraftan kaldırılmaz.",
+    "more_options": "Diğer seçenekler",
+    "started": "Yedekleme başladı"
+  }
+}

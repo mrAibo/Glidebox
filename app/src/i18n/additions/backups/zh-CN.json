@@ -1,0 +1,24 @@
+{
+  "backups": {
+    "title": "备份",
+    "free_up_space": "释放空间",
+    "add": "添加备份",
+    "empty": "备份会把电脑上文件夹的副本安全保存在 Telegram 中，并自动为你保持更新。",
+    "step_of": "第 {{current}} 步，共 3 步",
+    "step_folder": "选择电脑上的文件夹",
+    "step_destination": "选择在 Telegram 中的保存位置",
+    "step_mode": "选择工作方式",
+    "next": "下一步",
+    "back": "返回",
+    "start": "开始备份",
+    "mode_upload": "仅上传（备份）",
+    "mode_upload_desc": "把新增和更改的文件从电脑复制到 Telegram，绝不更改你的电脑。",
+    "mode_download": "仅下载",
+    "mode_download_desc": "把文件从 Telegram 复制到电脑，绝不更改 Telegram。",
+    "mode_both": "双向",
+    "mode_both_desc": "让两边保持一致，任何一边的更改都会复制到另一边。",
+    "deletions_hint": "除非你开启此选项，否则已删除的文件不会从另一边移除。",
+    "more_options": "更多选项",
+    "started": "备份已开始"
+  }
+}
