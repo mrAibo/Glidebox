@@ -27,6 +27,7 @@
         "TransferCenter",
         "ShareDialog",
         "SettingsModal",
+        "SettingsPanel",
         "SettingsTabs",
         "UploadChoiceContext",
         "UploadProtectionDialog",
