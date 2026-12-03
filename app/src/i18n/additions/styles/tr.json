@@ -1,0 +1,17 @@
+{
+  "styles": {
+    "title": "Görünüm",
+    "names": {
+      "warm": "Sıcak",
+      "light": "Açık",
+      "dark": "Koyu",
+      "graphite": "Grafit",
+      "midnight": "Gece yarısı",
+      "pastel": "Pastel tonlar"
+    },
+    "pair_light": "Cihaz açıkken stil",
+    "pair_dark": "Cihaz koyuyken stil",
+    "cycle": "Stil: {{name}}",
+    "accents": "Vurgu paletleri"
+  }
+}

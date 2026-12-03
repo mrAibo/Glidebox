@@ -102,9 +102,10 @@ test('filters apply immediately, persist when closed, and reset without clearing
 for (const theme of ['dark', 'light'] as const) {
   test(`filter controls fit the minimum desktop window in ${theme} theme`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1000, height: 650 });
-    if (theme === 'light') {
+    // The default Warm style is light; the menu toggle switches to the paired dark style.
+    if (theme === 'dark') {
       await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-      await page.getByRole('button', { name: 'Light Mode', exact: true }).click();
+      await page.getByRole('button', { name: 'Dark Mode', exact: true }).click();
     }
     const trigger = page.getByRole('button', { name: 'Search filters', exact: true });
     const triggerBounds = (await trigger.boundingBox())!;

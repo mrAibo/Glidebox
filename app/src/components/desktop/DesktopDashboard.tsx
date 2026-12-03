@@ -37,6 +37,8 @@ import { DriveConceptTour } from './dashboard/DriveConceptTour';
 import { LazyFeatureBoundary } from '../shared/LazyFeatureBoundary';
 import { SyncDashboard } from './sync/SyncDashboard';
 import { Files, Link, Copy, Check, X, Loader2, Share2 } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { readStorageValue, writeStorageValue } from '../../services/themePersistence';
 
 // Hooks
 import { useTelegramConnection } from '../../hooks/useTelegramConnection';
@@ -108,8 +110,15 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         }, 500);
         return () => window.clearTimeout(timer);
     }, []);
-    const viewMode = settings.viewMode;
-    const setViewMode = (mode: 'grid' | 'list') => updateSetting('viewMode', mode);
+    // A style's preferred view applies only until the user picks a view themselves.
+    const { defaultViewMode } = useTheme();
+    const [viewChosen, setViewChosen] = useState(() => readStorageValue('view-mode-chosen') === '1');
+    const viewMode = viewChosen || settings.viewMode !== 'grid' || !defaultViewMode ? settings.viewMode : defaultViewMode;
+    const setViewMode = (mode: 'grid' | 'list') => {
+        writeStorageValue('view-mode-chosen', '1');
+        setViewChosen(true);
+        updateSetting('viewMode', mode);
+    };
 
     const [previewFile, setPreviewFile] = useState<TelegramFile | null>(null);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);

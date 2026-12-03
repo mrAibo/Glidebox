@@ -1,0 +1,17 @@
+{
+  "styles": {
+    "title": "外観",
+    "names": {
+      "warm": "ウォーム",
+      "light": "ライト",
+      "dark": "ダーク",
+      "graphite": "グラファイト",
+      "midnight": "ミッドナイト",
+      "pastel": "パステル"
+    },
+    "pair_light": "デバイスがライトのときのスタイル",
+    "pair_dark": "デバイスがダークのときのスタイル",
+    "cycle": "スタイル: {{name}}",
+    "accents": "アクセントパレット"
+  }
+}

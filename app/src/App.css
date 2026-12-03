@@ -277,6 +277,19 @@ select:is(.app-select, .settings-select):focus-visible {
   transition-timing-function: var(--ease-standard);
 }
 
+/* Light styles need darker status colours to stay readable on tinted surfaces. */
+:root.light[data-style] {
+  --color-app-danger: #b3363f;
+  --color-app-warning: #8a5a0b;
+  --color-app-success: #0f6b3f;
+}
+
+/* Pastel style: pill buttons and search fields. */
+:root[data-style="pastel"] button.quiet-control,
+:root[data-style="pastel"] label.quiet-control {
+  border-radius: 999px;
+}
+
 .quiet-control:hover:not(:disabled) {
   background: var(--color-app-hover);
 }

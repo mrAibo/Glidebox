@@ -5,6 +5,7 @@ import { useConfirm } from '../../../context/ConfirmContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { CustomTheme, ThemeColorPalette, generateThemeId } from '../../../theme/themeEngine';
 import { getDefaultPalette } from '../../../theme/presets';
+import { APP_STYLES, type StyleChoice, type StyleId } from '../../../theme/styles';
 
 const builtinThemeLabelKeys: Record<string, string> = {
     'default-dark': 'theme_names.default_dark',
@@ -20,7 +21,7 @@ const builtinThemeLabelKeys: Record<string, string> = {
     'sky': 'theme_names.sky',
 };
 
-const PALETTE_KEYS: { key: keyof ThemeColorPalette; labelKey: string }[] = [
+const PALETTE_KEYS: { key: Exclude<keyof ThemeColorPalette, 'sidebar' | 'tertiary' | 'sunken'>; labelKey: string }[] = [
     { key: 'bg', labelKey: 'settings.color_bg' },
     { key: 'surface', labelKey: 'settings.color_surface' },
     { key: 'primary', labelKey: 'settings.color_primary' },
@@ -30,6 +31,97 @@ const PALETTE_KEYS: { key: keyof ThemeColorPalette; labelKey: string }[] = [
     { key: 'border', labelKey: 'settings.color_border' },
     { key: 'hover', labelKey: 'settings.color_hover' },
 ];
+
+function StylePreview({ id }: { id: StyleId | 'system' }) {
+    const light = APP_STYLES.find(x => x.id === 'warm')!;
+    const dark = APP_STYLES.find(x => x.id === 'dark')!;
+    if (id === 'system') {
+        return (
+            <div className="flex h-14 overflow-hidden rounded-control" aria-hidden="true">
+                <div className="flex-1" style={{ background: light.theme.palette.bg }}><div className="m-2 h-2 w-6 rounded-full" style={{ background: light.theme.palette.primary }} /></div>
+                <div className="flex-1" style={{ background: dark.theme.palette.bg }}><div className="m-2 h-2 w-6 rounded-full" style={{ background: dark.theme.palette.primary }} /></div>
+            </div>
+        );
+    }
+    const st = APP_STYLES.find(x => x.id === id)!;
+    const p = st.theme.palette;
+    const r = Math.min(st.radius, 12);
+    return (
+        <div className="flex h-14 overflow-hidden" aria-hidden="true" style={{ background: p.bg, borderRadius: r, border: `1px solid ${p.border}` }}>
+            <div className="w-5" style={{ background: p.sidebar }} />
+            <div className="flex flex-1 flex-col gap-1 p-1.5">
+                <div className="h-2 w-8" style={{ background: p.primary, borderRadius: id === 'pastel' ? 999 : r / 2 }} />
+                <div className="flex flex-1 gap-1">
+                    {[0, 1, 2].map(i => <div key={i} className="flex-1" style={{ background: p.surface, border: `1px solid ${p.border}`, borderRadius: r / 2 }} />)}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function AppearancePicker() {
+    const { t } = useTranslation();
+    const { styleChoice, setStyleChoice, stylePair, setStylePair } = useTheme();
+    const choices: Exclude<StyleChoice, 'legacy'>[] = [...APP_STYLES.map(x => x.id), 'system'];
+    const label = (c: Exclude<StyleChoice, 'legacy'>) => (c === 'system' ? t('common.system') : t(`styles.names.${c}`));
+    const onKeyDown = (event: React.KeyboardEvent, index: number) => {
+        const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next = choices[(index + step + choices.length) % choices.length];
+        const group = event.currentTarget.parentElement;
+        setStyleChoice(next);
+        requestAnimationFrame(() => (group?.querySelector('[role=radio][tabindex="0"]') as HTMLElement | null)?.focus());
+    };
+    // 'legacy' (a saved pre-styles theme) has no selected card; the first card stays tabbable.
+    const tabbable = styleChoice === 'legacy' ? choices[0] : styleChoice;
+    const pairSelect = (key: 'light' | 'dark', text: string) => (
+        <label className="flex items-center justify-between gap-3 text-xs text-app-text-secondary">
+            {text}
+            <select
+                className="settings-select"
+                value={stylePair[key]}
+                onChange={event => setStylePair({ ...stylePair, [key]: event.target.value as StyleId })}
+            >
+                {APP_STYLES.map(x => <option key={x.id} value={x.id}>{t(`styles.names.${x.id}`)}</option>)}
+            </select>
+        </label>
+    );
+    return (
+        <div className="space-y-2">
+            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-app-text-secondary">
+                <Palette className="h-3.5 w-3.5" />
+                {t('styles.title')}
+            </h3>
+            <div role="radiogroup" aria-label={t('styles.title')} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {choices.map((choice, index) => (
+                    <button
+                        key={choice}
+                        type="button"
+                        role="radio"
+                        aria-checked={styleChoice === choice}
+                        tabIndex={tabbable === choice ? 0 : -1}
+                        data-testid={`style-${choice}`}
+                        onClick={() => setStyleChoice(choice)}
+                        onKeyDown={event => onKeyDown(event, index)}
+                        className={`rounded-container border p-1.5 text-start transition-colors ${
+                            styleChoice === choice ? 'border-app-accent bg-app-selected' : 'border-app-border-subtle hover:border-app-border-strong'
+                        }`}
+                    >
+                        <StylePreview id={choice} />
+                        <p className="mt-1.5 truncate text-center text-metadata text-app-text-secondary">{label(choice)}</p>
+                    </button>
+                ))}
+            </div>
+            {styleChoice === 'system' && (
+                <div className="space-y-2 rounded-container border border-app-border-subtle p-3">
+                    {pairSelect('light', t('styles.pair_light'))}
+                    {pairSelect('dark', t('styles.pair_dark'))}
+                </div>
+            )}
+        </div>
+    );
+}
 
 export function ThemesTab() {
     const { t } = useTranslation();
@@ -92,7 +184,7 @@ export function ThemesTab() {
         if (editingId === id) setEditingId(null);
     };
 
-    const handlePaletteChange = (key: keyof ThemeColorPalette, value: string) => {
+    const handlePaletteChange = (key: Exclude<keyof ThemeColorPalette, 'sidebar' | 'tertiary' | 'sunken'>, value: string) => {
         if (!editingTheme || editingTheme.isBuiltin) return;
         const newPalette = { ...editingTheme.palette, [key]: value };
         updateCustomTheme(editingTheme.id, { palette: newPalette });
@@ -112,6 +204,8 @@ export function ThemesTab() {
         <section
             className="w-full space-y-6"
         >
+            <AppearancePicker />
+
             <div className="space-y-2">
                 <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-app-text-secondary">
                     <Monitor className="h-3.5 w-3.5" />
@@ -148,7 +242,7 @@ export function ThemesTab() {
             <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-telegram-subtext uppercase tracking-wider flex items-center gap-2">
                     <Palette className="w-3.5 h-3.5" />
-                    {t('settings.presets')}
+                    {t('styles.accents')}
                 </h3>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                     {builtinThemes.map(theme => (

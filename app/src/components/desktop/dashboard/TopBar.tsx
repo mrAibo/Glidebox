@@ -13,6 +13,7 @@ import {
     List,
     Moon,
     MoreHorizontal,
+    Palette,
     Settings,
     Share2,
     Keyboard,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../context/ThemeContext';
+import { APP_STYLES } from '../../../theme/styles';
 import { useSettings } from '../../../context/SettingsContext';
 import { Button, IconButton, MenuItem, MenuPanel, SearchField, Select } from '../../ui';
 import type { SortDirection, SortField } from './FileExplorer';
@@ -93,7 +95,8 @@ export function TopBar({
     searchFilters,
     onSearchFiltersChange,
 }: TopBarProps) {
-    const { theme, toggleTheme } = useTheme();
+    const { theme, toggleTheme, appStyle, setStyleChoice } = useTheme();
+    const cycleStyle = () => setStyleChoice(APP_STYLES[(APP_STYLES.findIndex(x => x.id === appStyle?.id) + 1) % APP_STYLES.length].id);
     const { t } = useTranslation();
     const { settings } = useSettings();
     const {
@@ -177,6 +180,7 @@ export function TopBar({
                                 <MenuItem onClick={() => runMoreAction(onDownloadFolder)}><HardDrive className={menuIcon} />{t('files.download_folder')}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(onRemoteUploadClick)}><Globe className={menuIcon} />{t('files.remote_upload')}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(toggleTheme)}>{theme === 'dark' ? <Sun className={menuIcon} /> : <Moon className={menuIcon} />}{theme === 'dark' ? t('common.light_mode') : t('common.dark_mode')}</MenuItem>
+                                <MenuItem onClick={() => runMoreAction(cycleStyle)}><Palette className={menuIcon} />{t('styles.cycle', { name: t(`styles.names.${appStyle?.id ?? 'warm'}`) })}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(onShowShortcuts)}><Keyboard className={menuIcon} />{t('ui_copy.keyboard_shortcuts')}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(onShowHelp)}><HelpCircle className={menuIcon} />{t('ui_copy.help_faq')}</MenuItem>
                                 <div className="my-1 h-px bg-app-border-subtle" />

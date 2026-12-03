@@ -80,21 +80,21 @@ export default function ConfirmationDialogs({ isOpen, collisionOpen, options, on
                             <span><span className="block text-sm font-medium">{t(`downloadCollision.${policy}`)}</span><span className="mt-1 block text-xs leading-relaxed text-telegram-subtext">{t(`downloadCollision.${policy}_description`)}</span></span>
                         </label>)}
                     </fieldset>
-                    <div className="flex justify-end gap-3"><button type="button" onClick={() => onCollision(null)} className="min-h-11 rounded-lg px-4 text-sm text-telegram-subtext">{t('common.cancel')}</button><button type="button" onClick={() => onCollision(collisionPolicy)} className={`min-h-11 rounded-lg px-4 text-sm font-medium ${collisionPolicy === 'replace' ? 'bg-red-500/15 text-red-400' : 'bg-telegram-primary text-white'}`}>{t(collisionPolicy === 'replace' ? 'downloadCollision.replace_confirm' : 'downloadCollision.continue')}</button></div>
+                    <div className="flex justify-end gap-3"><button type="button" onClick={() => onCollision(null)} className="min-h-11 rounded-lg px-4 text-sm text-telegram-subtext">{t('common.cancel')}</button><button type="button" onClick={() => onCollision(collisionPolicy)} className={`min-h-11 rounded-lg px-4 text-sm font-medium ${collisionPolicy === 'replace' ? 'bg-app-danger/15 text-app-danger' : 'bg-telegram-primary text-app-accent-contrast'}`}>{t(collisionPolicy === 'replace' ? 'downloadCollision.replace_confirm' : 'downloadCollision.continue')}</button></div>
                 </div>
             </div>}
             {isOpen && (
                 <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-                    <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" tabIndex={-1} className="bg-[#1c1c1c] border border-white/10 rounded-xl p-6 w-96 shadow-2xl animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
-                        <h3 id="confirm-dialog-title" className="text-lg font-medium text-white mb-2">{options.title}</h3>
+                    <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" tabIndex={-1} className="bg-app-surface border border-app-border rounded-overlay p-6 w-96 shadow-2xl animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
+                        <h3 id="confirm-dialog-title" className="text-lg font-medium text-app-text mb-2">{options.title}</h3>
                         <p className="text-telegram-subtext text-sm mb-6 whitespace-pre-line">{options.message}</p>
                         <div className="flex justify-end gap-3">
-                            <button onClick={onCancel} className="px-4 py-2 rounded-lg text-sm font-medium hover:bg-white/5 text-telegram-subtext transition">
+                            <button onClick={onCancel} className="px-4 py-2 rounded-lg text-sm font-medium hover:bg-app-hover text-telegram-subtext transition">
                                 {options.cancelText || t('common.cancel')}
                             </button>
                             <button
                                 onClick={onConfirm}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${options.variant === 'danger' ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-telegram-primary text-white hover:bg-telegram-primary/90'}`}
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${options.variant === 'danger' ? 'bg-app-danger/10 text-app-danger hover:bg-app-danger/20' : 'bg-telegram-primary text-app-accent-contrast hover:bg-telegram-primary/90'}`}
                             >
                                 {options.confirmText || t('common.confirm')}
                             </button>

@@ -1,9 +1,12 @@
 import type { CustomTheme } from '../theme/themeEngine';
+import { DEFAULT_STYLE, DEFAULT_STYLE_PAIR, isStyleId, type StyleChoice, type StylePair } from '../theme/styles';
 import type { Theme, ThemePreference } from '../types/settings';
 
 const THEME_KEY = 'theme';
 const THEME_PREFERENCE_KEY = 'theme-preference';
 const USER_THEMES_KEY = 'user-themes';
+const STYLE_KEY = 'app-style';
+const STYLE_PAIR_KEY = 'app-style-system-pair';
 const ACTIVE_CUSTOM_THEME_KEY = 'active-custom-theme-id';
 
 function storageOrDefault(storage?: Storage): Storage | null {
@@ -74,4 +77,32 @@ export function writeActiveCustomTheme(id: string | null, storage?: Storage): vo
 export function writeBaseTheme(theme: Theme, preference: ThemePreference, storage?: Storage): void {
   writeStorageValue(THEME_KEY, theme, storage);
   writeStorageValue(THEME_PREFERENCE_KEY, preference, storage);
+}
+
+/** First run with no saved theme gets the default style; anyone with a saved theme keeps it ('legacy'). */
+export function readStyleChoice(storage?: Storage): StyleChoice {
+  const saved = readStorageValue(STYLE_KEY, storage);
+  if (saved === 'system' || saved === 'legacy' || isStyleId(saved)) return saved;
+  const hadTheme = readStorageValue(THEME_PREFERENCE_KEY, storage) !== null
+    || readStorageValue(THEME_KEY, storage) !== null
+    || !!readStorageValue(ACTIVE_CUSTOM_THEME_KEY, storage);
+  const choice: StyleChoice = hadTheme ? 'legacy' : DEFAULT_STYLE;
+  writeStorageValue(STYLE_KEY, choice, storage);
+  return choice;
+}
+
+export function writeStyleChoice(choice: StyleChoice, storage?: Storage): void {
+  writeStorageValue(STYLE_KEY, choice, storage);
+}
+
+export function readStylePair(storage?: Storage): StylePair {
+  try {
+    const p = JSON.parse(readStorageValue(STYLE_PAIR_KEY, storage) ?? '');
+    if (isStyleId(p?.light) && isStyleId(p?.dark)) return { light: p.light, dark: p.dark };
+  } catch { /* fall through to default */ }
+  return DEFAULT_STYLE_PAIR;
+}
+
+export function writeStylePair(pair: StylePair, storage?: Storage): void {
+  writeStorageValue(STYLE_PAIR_KEY, JSON.stringify(pair), storage);
 }

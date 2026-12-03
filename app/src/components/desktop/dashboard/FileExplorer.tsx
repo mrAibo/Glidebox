@@ -4,6 +4,7 @@ import { Plus, ArrowUpDown, ArrowUp, ArrowDown, FolderUp } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../../context/SettingsContext';
+import { useTheme } from '../../../context/ThemeContext';
 import { FileCard } from './FileCard';
 import { EmptyState } from './EmptyState';
 import { TelegramFile, TelegramFolder } from '../../../types';
@@ -153,6 +154,7 @@ export function FileExplorer({
     }, [sortedFiles, activeFolderId, showFolderUpload]);
 
 
+    const { appStyle } = useTheme();
     const gridVirtualizer = useVirtualizer({
         count: gridRows.length,
         getScrollElement: () => parentRef.current,
@@ -164,7 +166,7 @@ export function FileExplorer({
     const listVirtualizer = useVirtualizer({
         count: listItems.length,
         getScrollElement: () => parentRef.current,
-        estimateSize: () => LIST_ROW_HEIGHT,
+        estimateSize: () => (appStyle?.compact ? 32 : LIST_ROW_HEIGHT), // matches --metric-list-row
         overscan: 5,
     });
 

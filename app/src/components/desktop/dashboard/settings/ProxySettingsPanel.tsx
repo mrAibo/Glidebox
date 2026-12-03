@@ -186,7 +186,7 @@ export function ProxySettingsPanel({ state }: { state: SettingsModalState }) {
 
             {/* Info note */}
             <div className="p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/10 space-y-3">
-                <p className="text-[11px] text-yellow-400/70 leading-relaxed">
+                <p className="text-[11px] text-app-warning leading-relaxed">
                     {t('settings.proxy_reconnect_note')}
                 </p>
                 <div className="flex items-center gap-2">

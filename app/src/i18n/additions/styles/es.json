@@ -1,0 +1,17 @@
+{
+  "styles": {
+    "title": "Apariencia",
+    "names": {
+      "warm": "Cálido",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "graphite": "Grafito",
+      "midnight": "Medianoche",
+      "pastel": "Tonos pastel"
+    },
+    "pair_light": "Estilo con el dispositivo en claro",
+    "pair_dark": "Estilo con el dispositivo en oscuro",
+    "cycle": "Estilo: {{name}}",
+    "accents": "Paletas de acento"
+  }
+}
