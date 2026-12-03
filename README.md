@@ -8,15 +8,12 @@
 
 Organize, transfer, preview, stream, sync, and share the files you keep in Saved Messages and Telegram channels—on Windows, macOS, Linux, Android, and Google TV.
 
-[![Latest release](https://img.shields.io/github/v/release/caamer20/Telegram-Drive?display_name=tag&sort=semver)](https://github.com/caamer20/Telegram-Drive/releases/latest)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-blue)](https://github.com/caamer20/Telegram-Drive/releases)
-[![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/caamer20/Telegram-Drive/total?style=flat)](https://github.com/caamer20/Telegram-Drive/releases)
-[![Release](https://github.com/caamer20/Telegram-Drive/actions/workflows/release.yml/badge.svg)](https://github.com/caamer20/Telegram-Drive/actions/workflows/release.yml)
-[![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/ae8e5a6b-e815-4799-a408-4a59980cf9c8.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
-[![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/029fb97b-a54a-4566-a1eb-aa1a5039065d.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
-[![oosmetrics](https://api.oosmetrics.com/api/v1/badge/achievement/2aa6f3f9-fd8a-4523-bd73-6625ee6a948a.svg)](https://oosmetrics.com/repo/caamer20/Telegram-Drive)
+[![Latest release](https://img.shields.io/github/v/release/mrAibo/Telegram-Drive?display_name=tag&sort=semver)](https://github.com/mrAibo/Telegram-Drive/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-blue)](https://github.com/mrAibo/Telegram-Drive/releases)
+[![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/mrAibo/Telegram-Drive/total?style=flat)](https://github.com/mrAibo/Telegram-Drive/releases)
+[![Release](https://github.com/mrAibo/Telegram-Drive/actions/workflows/release.yml/badge.svg)](https://github.com/mrAibo/Telegram-Drive/actions/workflows/release.yml)
 
-[Download for desktop](https://github.com/caamer20/Telegram-Drive/releases/latest) · [Download Android 4.1.3](https://github.com/caamer20/Telegram-Drive/releases/tag/Androidv4.1.3) · [Changelog](CHANGELOG.md)
+[Download for desktop](https://github.com/mrAibo/Telegram-Drive/releases/latest) · [Download Android](https://github.com/mrAibo/Telegram-Drive/releases) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -51,7 +48,7 @@ Telegram Drive turns Telegram's familiar file storage into a focused, desktop-st
 | **Desktop integrations** | Folder Sync, local REST API, WebDAV, local share links, tray controls, and native notifications |
 | **Privacy** | Local configuration and caches, opt-in crash reporting, loopback-only local servers, and no separate file relay |
 | **Languages** | 24 selectable locales plus automatic system-language selection |
-| **Price** | Every feature is free; an optional one-time $5 supporter license removes sponsor placements for life on up to three supported devices total |
+| **Price** | Every feature is free; there are no ads |
 
 ## Download and install
 
@@ -59,14 +56,14 @@ Desktop **4.2.1** and Android / Google TV **4.1.3** use separate version lines. 
 
 | Platform | Download | Notes |
 | --- | --- | --- |
-| **Windows x64** | [Installer](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_x64-setup.exe) | Includes the required Microsoft Visual C++ runtime setup |
-| **macOS — Apple Silicon** | [DMG](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_aarch64.dmg) | For M-series Macs |
-| **macOS — Intel** | [DMG](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_x64.dmg) | For Intel-based Macs |
-| **Linux x64** | [AppImage](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_amd64.AppImage) · [Debian](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_amd64.deb) · [RPM](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive-4.2.1-1.x86_64.rpm) · [Arch](https://github.com/caamer20/Telegram-Drive/releases/download/v4.2.1/telegram-drive-bin-4.2.1-1-x86_64.pkg.tar.zst) | Choose your distribution; Arch updates remain managed by pacman |
-| **Android phones and tablets** | [Signed universal APK](https://github.com/caamer20/Telegram-Drive/releases/download/Androidv4.1.3/Telegram-Drive-v4.1.3-android-universal.apk) | Android 7.0 or newer; supports ARM64, ARMv7, x86, and x86_64 |
-| **Android TV / Google TV** | [Signed TV-compatible APK](https://github.com/caamer20/Telegram-Drive/releases/download/Androidv4.1.3/Telegram-Drive-v4.1.3-android-universal.apk) | The same universal package includes the TV launcher and remote navigation |
+| **Windows x64** | [Installer](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_x64-setup.exe) | Includes the required Microsoft Visual C++ runtime setup |
+| **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_aarch64.dmg) | For M-series Macs |
+| **macOS — Intel** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_x64.dmg) | For Intel-based Macs |
+| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive-4.2.1-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/telegram-drive-bin-4.2.1-1-x86_64.pkg.tar.zst) | Choose your distribution; Arch updates remain managed by pacman |
+| **Android phones and tablets** | [Signed universal APK](https://github.com/mrAibo/Telegram-Drive/releases) | Android 7.0 or newer; supports ARM64, ARMv7, x86, and x86_64 |
+| **Android TV / Google TV** | [Signed TV-compatible APK](https://github.com/mrAibo/Telegram-Drive/releases) | The same universal package includes the TV launcher and remote navigation |
 
-The new desktop workspace adds collections, saved searches, a media timeline, Continue Watching, offline trip packs, transfer activity, storage controls, cleanup, and sync previews. Android 4.1.3 is available for phones, tablets, and TV. Install the signed APK over your existing app to preserve its data and activation.
+The new desktop workspace adds collections, saved searches, a media timeline, Continue Watching, offline trip packs, transfer activity, storage controls, cleanup, and sync previews. Android is available for phones, tablets, and TV. Install the signed APK over your existing app to preserve its data.
 
 Desktop release assets also include updater/signature sidecars where applicable. Download installers only from this repository's GitHub Releases page. See the [Linux packaging and rendering guide](Docs/LINUX_PACKAGING.md) for Arch installation, updater ownership, diagnostics, and AppImage safe mode.
 
@@ -141,7 +138,7 @@ Some media depends on operating-system codec support or FFmpeg. Supported protec
 - Native Telegram message links for files in public channels.
 - An opt-in desktop REST API for programmatic file, folder, bulk, storage, thumbnail, and media operations.
 - Opt-in desktop WebDAV access for mounting Telegram Drive in compatible file managers.
-- Optional, passphrase-encrypted settings backup through the user's own Telegram Saved Messages. Credentials, API/WebDAV keys, supporter activation, proxy details, and file data are excluded.
+- Optional, passphrase-encrypted settings backup through the user's own Telegram Saved Messages. Credentials, API/WebDAV keys, proxy details, and file data are excluded.
 
 > [!NOTE]
 > REST, WebDAV, and Telegram Drive share links are served by the running desktop application. They are not hosted public internet links. Keep the app open, do not forward its local ports, and protect every generated password, key, and capability URL.
@@ -236,7 +233,7 @@ TDENC2-protected audio, video, and PDF content can stream in supported in-app vi
 - The REST API stores only a hash of its generated key; the plaintext key is shown once.
 - WebDAV capability links are shown once and can be revoked by regeneration.
 - Proxy credentials use the operating system's secure credential manager.
-- Optional supporter verification receives no Telegram credentials or file activity and does not create a purchaser email profile.
+- There are no ads, ad networks, or license servers.
 
 Read the complete [Privacy Policy](PRIVACY.md), [WebDAV guide](WEBDAV_GUIDE.md), and [REST API reference](REST_API_Documentation.md).
 
@@ -253,27 +250,13 @@ Telegram Drive supports a **System** language preference and these 24 selectable
 | Bengali (Bangladesh) | Indonesian | Filipino (Philippines) | Turkish |
 | Thai (Thailand) | Japanese | Korean | Vietnamese |
 
-Locale selection and formatting are production-supported. Authentication, encryption, desktop supporter copy and visible data arrays use canonical translations, and the eleven large locales have zero copied-English findings. Mobile follow-up changes remain local under the owner’s pre-commit hook. Noncritical English copy and full native-language, legal-copy, RTL, long-string, CJK and device review remain outstanding; see [the measured locale review](Docs/LOCALIZATION_BUDGET_REVIEW.md).
-
-## Optional $5 lifetime ad-free supporter license
-
-Every Telegram Drive feature is available to non-paying users. Supported desktop and Android builds offer an optional **$5.00 USD Lifetime Ad-Free Supporter License** that removes sponsor placements on up to three supported Windows, macOS, Linux, or Android devices in total after one verified PayPal payment.
-
-- It is a one-time purchase, **not a subscription**.
-- Existing purchasers are not required to pay again after normal application updates.
-- Active and offline-grace entitlements keep sponsor placements hidden.
-- Reinstallation or another device can be restored with the recovery code, subject to the three-device allowance.
-- Checkout is available only inside **Settings → Privacy → Supporter**.
-- Payment does not create a Telegram Drive account or purchaser email profile.
-
-> [!WARNING]
-> Save the recovery code shown after activation. Payment alone does not bypass verification. Refunds are not automatic or guaranteed except where required by law. A refund, payment reversal, chargeback, or upheld dispute revokes the associated ad-free entitlement. Read the [Supporter Terms](SUPPORTER_TERMS.md) before paying.
+Locale selection and formatting are production-supported. Authentication, encryption and visible data arrays use canonical translations, and the eleven large locales have zero copied-English findings. Mobile follow-up changes remain local under the owner’s pre-commit hook. Noncritical English copy and full native-language, legal-copy, RTL, long-string, CJK and device review remain outstanding; see [the measured locale review](Docs/LOCALIZATION_BUDGET_REVIEW.md).
 
 ## Android and Google TV (signed APK)
 
 The Android build is currently distributed separately from the desktop release as a signed sideload release. It is not available through Google Play.
 
-1. Open the [Android / Android TV 4.1.3 release](https://github.com/caamer20/Telegram-Drive/releases/tag/Androidv4.1.3).
+1. Open the [Android / Android TV release](https://github.com/mrAibo/Telegram-Drive/releases).
 2. Download the signed universal Android APK listed in that release.
 3. On Android, allow **Install unknown apps** for the browser or file manager you used.
 4. Open the APK and choose **Install**.
@@ -286,7 +269,7 @@ Android requirements and notes:
 - Google TV users can transfer the APK to the television or install it with ADB:
 
   ```bash
-  adb install -r Telegram-Drive-v4.1.3-android-universal.apk
+  adb install -r Telegram-Drive-vX.Y.Z-android-universal.apk
   ```
 
 - Android validates the package signature during installation. Future compatible updates must use the same signing identity.
@@ -310,7 +293,7 @@ Do not expose these ports to a LAN or the internet. See the [REST API endpoint r
 | Document | Purpose |
 | --- | --- |
 | [Changelog](CHANGELOG.md) | Release notes, compatibility information, and upgrade history |
-| [Privacy Policy](PRIVACY.md) | Local data, Telegram data flow, crash reporting, sponsors, sharing, and supporter privacy |
+| [Privacy Policy](PRIVACY.md) | Local data, Telegram data flow, crash reporting, and sharing |
 | [Incident and release recovery](Docs/INCIDENT_AND_RELEASE_RECOVERY.md) | Operational owners, containment, safe recovery and evidence for resuming release |
 | [Portable organization backup design](Docs/WORKSPACE_PORTABILITY.md) | Proposed encrypted format, merge preview and backward-compatible restore acceptance |
 | [Security Policy](SECURITY.md) | Private vulnerability reporting, redaction guidance, and responsible testing boundaries |
@@ -319,15 +302,11 @@ Do not expose these ports to a LAN or the internet. See the [REST API endpoint r
 | [REST API reference](REST_API_Documentation.md) | Authentication, endpoints, request examples, and error responses |
 | [Linux packaging guide](Docs/LINUX_PACKAGING.md) | Linux formats, Arch installation, rendering safe mode, diagnostics, and release safeguards |
 | [Linux/Arch implementation plan](Docs/LINUX_ARCH_IMPLEMENTATION_PLAN.md) | Design decisions, compatibility rules, release gates, acceptance matrix, and rollback |
-| [Supporter Terms](SUPPORTER_TERMS.md) | Activation, recovery, device allowance, refunds, availability, and privacy |
 
 ### Maintainer and release documentation
 
 | Document | Purpose |
 | --- | --- |
-| [Supporter license invariants](SUPPORTER_LICENSE_INVARIANTS.md) | Protected $5 lifetime-license compatibility contract and required verification |
-| [Supporter service operations](SUPPORTER_SERVICE.md) | Worker, PayPal, D1, secure configuration, and release checks |
-| [Supporter backup and recovery](SUPPORTER_BACKUP_RECOVERY.md) | D1 backup provisioning, restore drills, and production recovery |
 | [Android and Google TV release runbook](Docs/ANDROID_SIDELOAD_RELEASE.md) | Signing, packaging, acceptance, and sideload-release checks |
 | [Desktop code signing](Docs/CODE_SIGNING.md) | macOS notarization and Windows Authenticode settings, and first-signed-release acceptance |
 
@@ -356,7 +335,7 @@ Common requirements:
 ### Install and run
 
 ```bash
-git clone https://github.com/caamer20/Telegram-Drive.git
+git clone https://github.com/mrAibo/Telegram-Drive.git
 cd Telegram-Drive/app
 npm ci
 npm run tauri dev
@@ -393,28 +372,10 @@ The application is built with Tauri 2, Rust, React 19, TypeScript, Tailwind CSS 
 
 ## Support and community
 
-- Report reproducible, non-sensitive problems through [GitHub Issues](https://github.com/caamer20/Telegram-Drive/issues).
-- Use [GitHub Discussions](https://github.com/caamer20/Telegram-Drive/discussions) for questions, ideas, and general feedback.
-- Never include Telegram credentials, session data, payment identifiers, recovery codes, encryption keys, private filenames, or file contents in a public report.
+- Report reproducible, non-sensitive problems through [GitHub Issues](https://github.com/mrAibo/Telegram-Drive/issues).
+- Use [GitHub Discussions](https://github.com/mrAibo/Telegram-Drive/discussions) for questions, ideas, and general feedback.
+- Never include Telegram credentials, session data, encryption keys, private filenames, or file contents in a public report.
 - For a sensitive security report, follow the private-disclosure guidance in the [Security Policy](SECURITY.md).
-
-Direct cryptocurrency tips help support development but **do not** activate the lifetime ad-free entitlement:
-
-<div align="center">
-
-<a href="litecoin:ltc1q6wkr5ac4u0pxx4hx7xgwn0gsaku25ws0df73rp">
-  <img src="https://img.shields.io/badge/Donate-LTC-345D9D?style=for-the-badge&logo=litecoin&logoColor=white" alt="Donate Litecoin">
-</a>
-
-`ltc1q6wkr5ac4u0pxx4hx7xgwn0gsaku25ws0df73rp`
-
-<a href="bitcoin:bc1q5pt7m2fk6w0dzsnf6vvd5k6nw5k44785286ujy">
-  <img src="https://img.shields.io/badge/Donate-BTC-F7931A?style=for-the-badge&logo=bitcoin&logoColor=white" alt="Donate Bitcoin">
-</a>
-
-`bc1q5pt7m2fk6w0dzsnf6vvd5k6nw5k44785286ujy`
-
-</div>
 
 ---
 

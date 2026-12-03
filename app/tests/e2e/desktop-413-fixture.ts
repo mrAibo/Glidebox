@@ -6,12 +6,9 @@ import type { Page } from '@playwright/test';
 export async function desktopFixture(page: Page, options: {
   accountFailures?: number;
   holdFiles?: boolean;
-  holdSupporter?: boolean;
-  supporterState?: 'active' | 'needs_refresh' | 'expired' | 'inactive';
   update?: boolean;
   packageManaged?: boolean;
   signedOut?: boolean;
-  gatewaySeen?: boolean;
   pickedUploadPaths?: string[];
   pickedUploadFolder?: string;
   settings?: Record<string, unknown>;
@@ -29,11 +26,11 @@ export async function desktopFixture(page: Page, options: {
   transfers?: Array<Record<string, unknown>>;
   files?: Array<Record<string, unknown>>;
 } = {}) {
-  await page.route('http://localhost:14201/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>Offline sponsor fixture</p>' }));
+  await page.route('http://localhost:14201/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>Offline media fixture</p>' }));
   await page.addInitScript(options => {
     const stores = JSON.parse(localStorage.getItem('desktop-e2e-stores') || 'null') ?? {
-      'config.json': { api_id: options.signedOut ? undefined : '12345', foldersLastSyncedAt: Date.now(), activeFolderId: 9, ad_gateway_passed: options.gatewaySeen ?? true },
-      'settings.json': { settings: { crashReportingEnabled: false, crashReportingConsentSeen: true, driveTourSeen: true, language: 'en', viewMode: 'list', ...options.settings }, supporter_activation: 'preserve-existing-license' },
+      'config.json': { api_id: options.signedOut ? undefined : '12345', foldersLastSyncedAt: Date.now(), activeFolderId: 9 },
+      'settings.json': { settings: { crashReportingEnabled: false, crashReportingConsentSeen: true, driveTourSeen: true, language: 'en', viewMode: 'list', ...options.settings } },
     };
     const persist = () => localStorage.setItem('desktop-e2e-stores', JSON.stringify(stores));
     let missingSettingsCache = options.settingsReadFails === true;
@@ -45,10 +42,8 @@ export async function desktopFixture(page: Page, options: {
     let releaseRetry: (() => void) | undefined;
     const retryGate = new Promise<void>(resolve => { releaseRetry = resolve; });
     let releaseFiles: (() => void) | undefined;
-    let releaseSupporter: (() => void) | undefined;
     let releaseSettings: (() => void) | undefined;
     const fileGate = new Promise<void>(resolve => { releaseFiles = resolve; });
-    const supporterGate = new Promise<void>(resolve => { releaseSupporter = resolve; });
     const settingsGate = new Promise<void>(resolve => { releaseSettings = resolve; });
     let releasePassphrases: (() => void) | undefined;
     const passphraseGate = new Promise<void>(resolve => { releasePassphrases = resolve; });
@@ -59,7 +54,7 @@ export async function desktopFixture(page: Page, options: {
       archiveFailIndex: -1, archiveHoldIndex: -1, releaseArchive: () => releaseArchive(),
       releaseRetry: () => { state.holdRetry = false; releaseRetry?.(); },
       owner: '101', accountFailures: options.accountFailures ?? 0, holdFiles: options.holdFiles ?? false,
-      holdSupporter: options.holdSupporter ?? false, holdSettings: options.holdSettings ?? false,
+      holdSettings: options.holdSettings ?? false,
       settingsReadFails: options.settingsReadFails ?? false,
       holdPassphraseStaging: options.holdPassphraseStaging ?? false,
       releasePassphrases: () => { state.holdPassphraseStaging = false; releasePassphrases?.(); },
@@ -75,14 +70,11 @@ export async function desktopFixture(page: Page, options: {
         ...options.encryptionCapabilities,
       },
       vault: { exists: false, is_unlocked: false, session_id: (options.vault?.is_unlocked ? 1 : null) as number | null, has_recovery: false, created_at: null, vault_id: 'fixture-vault', ...options.vault },
-      supporterState: options.supporterState ?? 'active',
-      supporterRefreshFails: options.supporterState === 'needs_refresh',
       logoutFails: false, saveFails: false, installFails: true, incompleteDownload: false,
       update: options.update ?? false, stores, calls: [] as { command: string; args: any }[],
       transfers: (options.transfers ?? []).map(transfer => ({ ownerId: '101', revision: 1, ...transfer })) as Array<Record<string, any>>,
       completedFileRequests: [] as { ownerId: string; requestId: string }[],
       releaseFiles: () => { state.holdFiles = false; releaseFiles?.(); },
-      releaseSupporter: () => { state.holdSupporter = false; releaseSupporter?.(); },
       releaseSettings: () => { state.holdSettings = false; releaseSettings?.(); },
       emit: (event: string, payload: any) => {
         for (const [id, listener] of listeners) if (listener.event === event) callbacks.get(listener.handler)?.({ id, event, payload });
@@ -106,12 +98,6 @@ export async function desktopFixture(page: Page, options: {
       ? options.files.map((item, index) => ({ ...file(index + 42, folder, owner), ...item, ownerId: owner, folder_id: folder }))
       : [file(42, folder, owner)];
     const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#284b63"/><circle cx="320" cy="240" r="150" fill="#98d8ea"/></svg>')}`;
-    const status = () => ({
-      state: state.supporterState, ad_free: ['active', 'needs_refresh'].includes(state.supporterState),
-      message: 'Fixture entitlement', terms_version: '2026-08-11', terms_url: 'https://example.invalid/terms',
-      expires_at: Date.now() / 1000 + (state.supporterState === 'active' ? 86400 : -86400),
-      offline_until: Date.now() / 1000 + 6 * 86400, recovery_code_saved: state.supporterState !== 'inactive', checkout_pending: false,
-    });
     Object.assign(window, {
       __desktopTest: state,
       isTauri: Boolean(options.nativeDrag || options.failNativeDrop),
@@ -227,10 +213,6 @@ export async function desktopFixture(page: Page, options: {
           }
           if (command === 'cmd_get_preview' || command === 'cmd_workspace_asset') return image;
           if (command === 'cmd_get_bandwidth') return { uploaded: 0, downloaded: 0, upload_speed: 0, download_speed: 0 };
-          if (command === 'cmd_get_supporter_status') { if (state.holdSupporter) await supporterGate; return status(); }
-          if (command === 'cmd_refresh_supporter') { if (state.supporterRefreshFails) throw new Error('Network offline'); return status(); }
-          if (command === 'cmd_begin_supporter_checkout') throw new Error('Checkout forbidden in browser fixtures');
-          if (command === 'cmd_activate_supporter') { state.supporterState = 'active'; return status(); }
           if (command === 'cmd_logout') { if (state.logoutFails) throw new Error('Private native diagnostic'); return true; }
           if (command === 'cmd_get_encryption_capabilities') {
             if (state.holdEncryptionCapabilities) await encryptionCapabilitiesGate;

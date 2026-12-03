@@ -1,14 +1,6 @@
 {
-  "maxFindings": 298,
+  "maxFindings": 273,
   "areaBudgets": {
-    "supporterAndSponsors": {
-      "maxFindings": 1,
-      "patterns": [
-        "Supporter",
-        "AdBanner",
-        "Adsterra"
-      ]
-    },
     "encryptionAndAccess": {
       "maxFindings": 0,
       "patterns": [
@@ -35,6 +27,7 @@
         "TransferCenter",
         "ShareDialog",
         "SettingsModal",
+        "SettingsPanel",
         "SettingsTabs",
         "UploadChoiceContext",
         "UploadProtectionDialog",

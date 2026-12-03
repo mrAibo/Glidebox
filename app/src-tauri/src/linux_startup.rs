@@ -7,7 +7,10 @@ use std::path::PathBuf;
 
 /// Must match the application identifier in tauri.conf.json.
 #[cfg(target_os = "linux")]
-const BUNDLE_ID: &str = "com.cameronamer.telegramdrive";
+const BUNDLE_ID: &str = "com.mraibo.telegramdrive";
+/// Read as a fallback because this runs before the one-time data migration.
+#[cfg(target_os = "linux")]
+const LEGACY_BUNDLE_ID: &str = "com.cameronamer.telegramdrive";
 
 #[cfg(target_os = "linux")]
 #[derive(Deserialize)]
@@ -58,7 +61,13 @@ fn settings_path(home: Option<&OsStr>, xdg_data_home: Option<&OsStr>) -> Option<
                 .map(|path| path.join(".local/share"))
         })?;
 
-    Some(data_home.join(BUNDLE_ID).join("settings.json"))
+    let current = data_home.join(BUNDLE_ID).join("settings.json");
+    let legacy = data_home.join(LEGACY_BUNDLE_ID).join("settings.json");
+    Some(if !current.exists() && legacy.exists() {
+        legacy
+    } else {
+        current
+    })
 }
 
 #[cfg(target_os = "linux")]

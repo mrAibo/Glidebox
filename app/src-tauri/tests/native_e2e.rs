@@ -196,143 +196,47 @@ impl Drop for Backend {
     }
 }
 
-#[actix_web::test]
-async fn paid_receipt_survives_restart_until_acknowledged_without_changing_activation() {
-    use actix_web::{web, App, HttpRequest, HttpResponse, HttpServer};
-    use base64::{engine::general_purpose::URL_SAFE_NO_PAD as b64, Engine};
-    use ed25519_dalek::{Signer, SigningKey};
-    use sha2::{Digest, Sha256};
-
+// Limitation: the OS keyring fallback (legacy `.telegram-api`/`.proxy` services copied to the
+// new services, legacy entry deleted after a successful write) needs a real credential manager,
+// so it is not exercised here and remains a manual release check.
+#[test]
+fn identifier_change_moves_legacy_data_and_never_overwrites_existing_data() {
     let fixture = Fixture::new();
-    let signer = SigningKey::from_bytes(&[32; 32]);
-    let device = b64.encode(SigningKey::from_bytes(&[73; 32]).verifying_key().to_bytes());
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
-    let header = b64.encode(br#"{"alg":"EdDSA","typ":"TD-SUPPORTER","kid":"v1"}"#);
-    let payload = b64.encode(json!({"iss":"telegram-drive-supporter","aud":"telegram-drive-desktop",
-        "entitlement_id":"test-purchase","device_key_hash":b64.encode(Sha256::digest(device.as_bytes())),
-        "terms_version":"2026-08-11","issued_at":now,"expires_at":now+3600,"offline_until":now+7200}).to_string());
-    let encoded = format!("{header}.{payload}");
-    let token = format!(
-        "{encoded}.{}",
-        b64.encode(signer.sign(encoded.as_bytes()).to_bytes())
+    let (old, new) = ("com.cameronamer.telegramdrive", "com.mraibo.telegramdrive");
+    let (moved, kept, empty) = (
+        fixture.path("moved"),
+        fixture.path("kept"),
+        fixture.path("empty"),
     );
-    let receipt_code = "TEST-RECEIPT-FOR-DISPOSABLE-DEVICE";
-    let response =
-        json!({"status":"completed","entitlement_token":token,"recovery_code":receipt_code});
-    let file = "supporter-entitlement-v1.json";
-    fixture.write(
-        "fixture-verifier.pub",
-        b64.encode(signer.verifying_key().to_bytes()),
+    for base in [&moved, &kept, &empty] {
+        std::fs::create_dir_all(base.join(old).join("nested")).unwrap();
+        std::fs::write(base.join(old).join("nested").join("config.json"), "legacy").unwrap();
+    }
+    std::fs::create_dir_all(kept.join(new)).unwrap();
+    std::fs::write(kept.join(new).join("config.json"), "current").unwrap();
+    std::fs::create_dir_all(empty.join(new)).unwrap();
+    let paths: Vec<_> = [&moved, &kept, &empty]
+        .iter()
+        .map(|base| base.join(new))
+        .collect();
+    let mut app = Backend::start(&fixture.0);
+    // The same directory listed twice is migrated once, as on platforms where kinds coincide.
+    let mut request = paths.clone();
+    request.push(paths[0].clone());
+    app.ok(json!({"command":"identifier_migration","paths":request}));
+    app.stop();
+    for base in [&moved, &empty] {
+        assert_eq!(
+            std::fs::read_to_string(base.join(new).join("nested").join("config.json")).unwrap(),
+            "legacy"
+        );
+        assert!(!base.join(old).exists());
+    }
+    assert_eq!(
+        std::fs::read_to_string(kept.join(new).join("config.json")).unwrap(),
+        "current"
     );
-    fixture.write(
-        file,
-        json!({"device_public_key":device, "checkout_claim_id":"fixture-claim"}).to_string(),
-    );
-    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let server = HttpServer::new(move || {
-        App::new().app_data(web::Data::new(response.clone())).route(
-            "/v1/checkout/fixture-claim/status",
-            web::get().to(|req: HttpRequest, body: web::Data<Value>| async move {
-                assert_eq!(
-                    req.headers().get("Authorization").unwrap(),
-                    "Bearer fixture-secret"
-                );
-                HttpResponse::Ok().json(body.get_ref())
-            }),
-        )
-    })
-    .workers(1)
-    .listen(listener)
-    .unwrap()
-    .run();
-    let handle = server.handle();
-    actix_web::rt::spawn(server);
-    actix_web::rt::task::spawn_blocking(move || {
-        let mut app = Backend::start(&fixture.0);
-        let read = json!({"command":"supporter_local_receipt", "action":"read"});
-        assert_eq!(
-            app.ok(read.clone()),
-            Value::Null,
-            "old records show no receipt"
-        );
-        let poll = json!({"command":"supporter_local_receipt", "action":"poll", "port":port});
-        std::fs::create_dir(fixture.path("fixture-recovery-code")).unwrap();
-        app.failure(poll.clone());
-        assert!(String::from_utf8(fixture.read(file))
-            .unwrap()
-            .contains("fixture-claim"));
-        std::fs::remove_dir(fixture.path("fixture-recovery-code")).unwrap();
-        std::fs::create_dir(fixture.path("fixture-pending-receipt")).unwrap();
-        assert_eq!(app.ok(poll.clone()), false);
-        let delayed: Value = serde_json::from_slice(&fixture.read(file)).unwrap();
-        assert_eq!(delayed["entitlement_token"], token);
-        assert_eq!(delayed["checkout_claim_id"], "fixture-claim");
-        std::fs::remove_dir(fixture.path("fixture-pending-receipt")).unwrap();
-        // Both credential writes can succeed before the final JSON commit.
-        // Preserve access to the code while the original claim remains retryable.
-        std::fs::create_dir(fixture.path("supporter-entitlement-v1.json.tmp")).unwrap();
-        app.failure(poll.clone());
-        app.stop();
-        let mut app = Backend::start(&fixture.0);
-        let interrupted = app.ok(read.clone());
-        assert_eq!(interrupted["code"], receipt_code);
-        app.failure(
-            json!({"command":"supporter_local_receipt", "action":"ack", "id":interrupted["id"]}),
-        );
-        assert_eq!(app.ok(read.clone()), interrupted);
-        std::fs::remove_dir(fixture.path("supporter-entitlement-v1.json.tmp")).unwrap();
-        assert_eq!(app.ok(poll), true);
-        app.stop();
-        let mut app = Backend::start(&fixture.0);
-        let receipt = app.ok(read.clone());
-        assert_eq!(receipt["code"], receipt_code);
-        let pending: Value = serde_json::from_slice(&fixture.read(file)).unwrap();
-        assert_eq!(pending["entitlement_token"], token);
-        assert!(pending["checkout_claim_id"].is_null());
-        assert!(!String::from_utf8(fixture.read(file))
-            .unwrap()
-            .contains(receipt_code));
-        app.failure(json!({"command":"supporter_local_receipt", "action":"ack", "id":"stale"}));
-        assert_eq!(app.ok(read.clone()), receipt);
-        let ack = json!({"command":"supporter_local_receipt", "action":"ack", "id":receipt["id"]});
-        std::fs::rename(
-            fixture.path("fixture-pending-receipt"),
-            fixture.path("held-receipt"),
-        )
-        .unwrap();
-        std::fs::create_dir(fixture.path("fixture-pending-receipt")).unwrap();
-        app.failure(ack.clone());
-        std::fs::remove_dir(fixture.path("fixture-pending-receipt")).unwrap();
-        std::fs::rename(
-            fixture.path("held-receipt"),
-            fixture.path("fixture-pending-receipt"),
-        )
-        .unwrap();
-        assert_eq!(app.ok(read.clone()), receipt);
-        // Restoring another valid code writes only the permanent credential.
-        fixture.write("fixture-recovery-code", b"separately-restored");
-        assert_eq!(app.ok(read.clone()), receipt);
-        app.ok(ack);
-        app.stop();
-        let mut app = Backend::start(&fixture.0);
-        assert_eq!(app.ok(read), Value::Null);
-        assert_eq!(
-            serde_json::from_slice::<Value>(&fixture.read(file)).unwrap()["entitlement_token"],
-            token
-        );
-        assert_eq!(
-            fixture.read("fixture-recovery-code"),
-            b"separately-restored"
-        );
-        app.stop();
-    })
-    .await
-    .unwrap();
-    handle.stop(true).await;
+    assert!(kept.join(old).join("nested").join("config.json").exists());
 }
 
 #[test]
@@ -706,7 +610,7 @@ async fn media_server_uses_the_preferred_port_and_falls_back_when_it_is_taken() 
         .unwrap();
 
     // Another process holds the preferred port: the server still starts and
-    // the sponsor page policy names the port that is really listening.
+    // the reported port is the one that is really listening.
     let occupied = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let taken = occupied.local_addr().unwrap().port();
     let fixture = Fixture::new();
@@ -716,20 +620,8 @@ async fn media_server_uses_the_preferred_port_and_falls_back_when_it_is_taken() 
     assert_ne!(port, u64::from(taken));
     assert_eq!(started["publishedPort"].as_u64().unwrap(), port);
     let url = started["url"].as_str().unwrap().to_string();
-    let banner = client.get(format!("{url}/ad-banner")).send().await.unwrap();
-    assert_eq!(banner.status(), 200);
-    let policy = banner
-        .headers()
-        .get("content-security-policy")
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .to_string();
-    assert!(
-        policy.contains(&format!("http://localhost:{port}/ad-script")),
-        "{policy}"
-    );
-    assert!(!policy.contains(&format!(":{taken}/")), "{policy}");
+    // The reported URL reaches the listening server: a guarded route answers 403.
+    assert!(url.contains(&format!(":{port}")), "{url}");
     assert_eq!(
         client
             .get(format!("{url}/stream/home/1"))
@@ -6529,287 +6421,6 @@ async fn traffic_delivered_protected_media_renews_activity_and_idle_media_does_n
         true,
         "An idle completed stream must not renew the vault"
     );
-    app.stop();
-}
-
-#[tokio::test]
-async fn sponsor_origins_only_hide_requests_after_verified_active_or_grace_access() {
-    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-    use ed25519_dalek::{Signer, SigningKey};
-    use sha2::{Digest, Sha256};
-    for separate_mode in [false, true] {
-        let fixture = Fixture::new();
-        let mut app = Backend::start(&fixture.0);
-        let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let taken = occupied.local_addr().unwrap().port();
-        let media = app.ok(json!({"command":"start_stream_server","preferredPort":taken}));
-        assert_ne!(media["port"], json!(taken));
-        let separate = if separate_mode {
-            app.ok(json!({"command":"start_ad_server"}))
-        } else {
-            media.clone()
-        };
-        if separate_mode {
-            assert_ne!(media["port"], separate["port"]);
-            assert_eq!(separate["publishedStreamPort"], media["port"]);
-        }
-        let client = reqwest::Client::new();
-        let key = SigningKey::from_bytes(&[73; 32]);
-        let public = URL_SAFE_NO_PAD.encode(key.verifying_key().as_bytes());
-        let device = "synthetic-sponsor-device";
-        let now = jiff::Timestamp::now().as_second();
-        let token =
-            |expires: i64, until: i64| {
-                let header = URL_SAFE_NO_PAD.encode(
-                    serde_json::to_vec(&json!({"alg":"EdDSA","typ":"TD-SUPPORTER","kid":"v1"}))
-                        .unwrap(),
-                );
-                let payload=URL_SAFE_NO_PAD.encode(serde_json::to_vec(&json!(
-                {
-                    "iss":"telegram-drive-supporter",
-                    "aud":"telegram-drive-desktop",
-                    "entitlement_id":"fixture-sponsor",
-                    "device_key_hash":URL_SAFE_NO_PAD.encode(Sha256::digest(device.as_bytes())),
-                    "terms_version":"2026-08-11",
-                    "issued_at":now-1000,
-                    "expires_at":expires,
-                    "offline_until":until
-                }
-            )).unwrap());
-                let signed = format!("{header}.{payload}");
-                format!(
-                    "{signed}.{}",
-                    URL_SAFE_NO_PAD.encode(key.sign(signed.as_bytes()).to_bytes())
-                )
-            };
-        for origin in [&separate] {
-            let response = client
-                .get(format!("{}/ad-banner", origin["url"].as_str().unwrap()))
-                .send()
-                .await
-                .unwrap();
-            assert_eq!(response.status(), 200);
-            let csp = response.headers()["content-security-policy"]
-                .to_str()
-                .unwrap();
-            assert!(csp.contains(&format!("http://localhost:{}/ad-script", origin["port"])));
-            assert!(response
-                .text()
-                .await
-                .unwrap()
-                .contains("highperformanceformat.com"));
-        }
-        let invalid = format!(
-            "{}.invalid",
-            token(now + 100, now + 200).rsplit_once('.').unwrap().0
-        );
-        app.failure(json!({"command":"sponsor_load_verified","token":invalid,"devicePublicKey":device,"servicePublicKey":public,"now":now}));
-        assert_eq!(
-            client
-                .get(format!("{}/ad-banner", separate["url"].as_str().unwrap()))
-                .send()
-                .await
-                .unwrap()
-                .status(),
-            200
-        );
-        for expires in [now + 100, now - 10] {
-            app.ok(json!({"command":"sponsor_load_verified","token":token(expires,now+200),"devicePublicKey":device,"servicePublicKey":public,"now":now}));
-            for origin in [&separate] {
-                for path in ["ad-banner", "ad-script"] {
-                    let response = client
-                        .get(format!("{}/{path}", origin["url"].as_str().unwrap()))
-                        .send()
-                        .await
-                        .unwrap();
-                    assert_eq!(
-                        response.status(),
-                        204,
-                        "{path} must be suppressed before provider IO"
-                    );
-                    assert_eq!(response.headers()["cache-control"], "no-store");
-                    assert!(response.bytes().await.unwrap().is_empty());
-                }
-            }
-        }
-        app.ok(json!({"command":"sponsor_load_verified","token":token(now-20,now-10),"devicePublicKey":device,"servicePublicKey":public,"now":now}));
-        assert_eq!(
-            client
-                .get(format!("{}/ad-banner", separate["url"].as_str().unwrap()))
-                .send()
-                .await
-                .unwrap()
-                .status(),
-            200
-        );
-        if separate_mode {
-            for path in ["ad-banner", "ad-script"] {
-                assert_eq!(
-                    client
-                        .get(format!("{}/{path}", media["url"].as_str().unwrap()))
-                        .send()
-                        .await
-                        .unwrap()
-                        .status(),
-                    404
-                );
-            }
-            for path in [
-                "stream/1/2",
-                "share/not-a-share",
-                "hls/not-a-video/index.m3u8",
-            ] {
-                assert_eq!(
-                    client
-                        .get(format!("{}/{path}", separate["url"].as_str().unwrap()))
-                        .send()
-                        .await
-                        .unwrap()
-                        .status(),
-                    404,
-                    "ad origin must not expose media or shares"
-                );
-            }
-        }
-        if separate_mode {
-            assert_eq!(
-                app.ok(json!({"command":"stop_ad_server"}))["sponsorPort"],
-                0,
-                "stopped selected listener must not be advertised"
-            );
-        }
-        app.stop();
-    }
-}
-
-#[tokio::test]
-async fn supporter_verification_suppresses_inflight_and_stale_ad_relay_bodies_until_signed_deadline(
-) {
-    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-    use ed25519_dalek::{Signer, SigningKey};
-    use sha2::{Digest, Sha256};
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let fixture = Fixture::new();
-    let mut app = Backend::start(&fixture.0);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let (requests_tx, mut requests_rx) = tokio::sync::mpsc::channel::<String>(4);
-    let (release_tx, mut release_rx) = tokio::sync::mpsc::channel::<bool>(4);
-    let provider = tokio::spawn(async move {
-        for _ in 0..3 {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            let mut headers = Vec::new();
-            loop {
-                let mut byte = [0; 1];
-                socket.read_exact(&mut byte).await.unwrap();
-                headers.push(byte[0]);
-                if headers.ends_with(b"\r\n\r\n") {
-                    break;
-                }
-            }
-            requests_tx
-                .send(String::from_utf8(headers).unwrap())
-                .await
-                .unwrap();
-            let success = release_rx.recv().await.unwrap();
-            let body = if success {
-                format!("/* atOptions currentScript {} */", "fixture".repeat(200))
-            } else {
-                "outage".into()
-            };
-            let status = if success {
-                "200 OK"
-            } else {
-                "503 Service Unavailable"
-            };
-            socket.write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/javascript\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).as_bytes()).await.unwrap();
-        }
-    });
-    let origin = app
-        .ok(json!({"command":"start_ad_server","fixtureUrl":format!("http://{address}/loader")}));
-    let url = format!("{}/ad-script", origin["url"].as_str().unwrap());
-    let referer = format!("http://localhost:{}/ad-banner", origin["port"]);
-    let spawn_request = |user_agent: Option<&str>, referer: &str| {
-        let mut request = reqwest::Client::new().get(&url).header("referer", referer);
-        if let Some(ua) = user_agent {
-            request = request.header("user-agent", ua);
-        }
-        tokio::spawn(async move { request.send().await.unwrap() })
-    };
-    let warming = spawn_request(None, &referer);
-    let headers = requests_rx.recv().await.unwrap();
-    assert!(headers.contains("Chrome/154.0.0.0"));
-    assert!(headers.contains(&format!("referer: {referer}")));
-    release_tx.send(true).await.unwrap();
-    let warmed = warming.await.unwrap();
-    assert_eq!(warmed.status(), 200);
-    assert_eq!(warmed.headers()["x-telegram-drive-ad-cache"], "network");
-    assert!(warmed.text().await.unwrap().contains("currentScript"));
-    let key = SigningKey::from_bytes(&[74; 32]);
-    let public = URL_SAFE_NO_PAD.encode(key.verifying_key().as_bytes());
-    let device = "inflight-sponsor-device";
-    let load_access = |app: &mut Backend| {
-        let now = jiff::Timestamp::now().as_second();
-        let header = URL_SAFE_NO_PAD.encode(
-            serde_json::to_vec(&json!({"alg":"EdDSA","typ":"TD-SUPPORTER","kid":"v1"})).unwrap(),
-        );
-        let payload = URL_SAFE_NO_PAD.encode(
-            serde_json::to_vec(&json!(
-                {
-                    "iss":"telegram-drive-supporter",
-                    "aud":"telegram-drive-desktop",
-                    "entitlement_id":"fixture-inflight",
-                    "device_key_hash":URL_SAFE_NO_PAD.encode(Sha256::digest(device.as_bytes())),
-                    "terms_version":"2026-08-11",
-                    "issued_at":now-100,
-                    "expires_at":now-10,
-                    "offline_until":now+2
-                }
-            ))
-            .unwrap(),
-        );
-        let signed = format!("{header}.{payload}");
-        let token = format!(
-            "{signed}.{}",
-            URL_SAFE_NO_PAD.encode(key.sign(signed.as_bytes()).to_bytes())
-        );
-        app.ok(json!({"command":"sponsor_load_verified","token":token,"devicePublicKey":device,"servicePublicKey":public,"now":now}));
-    };
-    for success in [true, false] {
-        let pending = spawn_request(Some("FixtureWebView/42"), "http://localhost:1/ad-banner");
-        let headers = requests_rx.recv().await.unwrap();
-        assert!(headers.contains("user-agent: FixtureWebView/42"));
-        assert!(!headers.contains("referer:"));
-        load_access(&mut app);
-        release_tx.send(success).await.unwrap();
-        let response = pending.await.unwrap();
-        assert_eq!(response.status(), 204);
-        assert!(response.bytes().await.unwrap().is_empty());
-        app.failure(json!(
-            {
-                "command":"sponsor_load_verified",
-                "token":"unavailable-fixture",
-                "devicePublicKey":device,
-                "servicePublicKey":public,
-                "now":jiff::Timestamp::now().as_second()
-            }
-        ));
-        assert_eq!(
-            reqwest::get(&url).await.unwrap().status(),
-            204,
-            "temporary verification failure retains signed grace"
-        );
-        tokio::time::sleep(Duration::from_secs(3)).await;
-        assert_eq!(
-            reqwest::get(format!("{}/ad-banner", origin["url"].as_str().unwrap()))
-                .await
-                .unwrap()
-                .status(),
-            200,
-            "suppression expires at the signed offline deadline"
-        );
-    }
-    provider.await.unwrap();
     app.stop();
 }
 

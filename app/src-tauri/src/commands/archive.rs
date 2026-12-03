@@ -562,6 +562,10 @@ fn sevenz_operation(
     )
 }
 
+fn sevenz_error(message: impl ToString) -> sevenz_rust2::Error {
+    sevenz_rust2::Error::Other(message.to_string().into())
+}
+
 fn sevenz_entries(archive: &sevenz_rust2::Archive) -> Result<Vec<ArchiveEntry>, String> {
     if archive.files.len() > MAX_ARCHIVE_ENTRIES {
         return Err(format!(
@@ -589,7 +593,7 @@ fn read_sevenz_member<T>(
     archive: &sevenz_rust2::Archive,
     index: usize,
     validate_owner: impl Fn() -> Result<(), String>,
-    mut extract: impl FnMut(&sevenz_rust2::SevenZArchiveEntry, &mut dyn Read) -> Result<T, String>,
+    mut extract: impl FnMut(&sevenz_rust2::ArchiveEntry, &mut dyn Read) -> Result<T, String>,
 ) -> Result<T, String> {
     let target = archive
         .files
@@ -604,35 +608,41 @@ fn read_sevenz_member<T>(
     }
     let block = archive
         .stream_map
-        .file_folder_index
+        .file_block_index
         .get(index)
         .copied()
         .flatten()
         .ok_or("Missing 7z data block")?;
     let mut source = std::fs::File::open(path).map_err(|error| error.to_string())?;
     let mut output = None;
-    sevenz_rust2::BlockDecoder::new(block, archive, &[], &mut source)
-        .for_each_entries(&mut |entry, input| {
-            validate_owner().map_err(sevenz_rust2::Error::other)?;
-            if std::ptr::eq(entry, target) {
-                output = Some(extract(entry, input).map_err(sevenz_rust2::Error::other)?);
-                return Ok(false);
-            }
-            if !entry.has_stream {
-                return Ok(true);
-            }
-            if entry.size > MAX_ARCHIVE_ENTRY_BYTES {
-                return Err(sevenz_rust2::Error::other(
-                    "Archive entry exceeds the extraction size limit",
-                ));
-            }
-            let copied = std::io::copy(&mut input.take(entry.size + 1), &mut std::io::sink())?;
-            if copied != entry.size {
-                return Err(sevenz_rust2::Error::other("7z entry size mismatch"));
-            }
-            Ok(true)
-        })
-        .map_err(|error| format!("7z extraction failed: {error}"))?;
+    sevenz_rust2::BlockDecoder::new(
+        1,
+        block,
+        archive,
+        &sevenz_rust2::Password::empty(),
+        &mut source,
+    )
+    .for_each_entries(&mut |entry, input| {
+        validate_owner().map_err(sevenz_error)?;
+        if std::ptr::eq(entry, target) {
+            output = Some(extract(entry, input).map_err(sevenz_error)?);
+            return Ok(false);
+        }
+        if !entry.has_stream {
+            return Ok(true);
+        }
+        if entry.size > MAX_ARCHIVE_ENTRY_BYTES {
+            return Err(sevenz_error(
+                "Archive entry exceeds the extraction size limit",
+            ));
+        }
+        let copied = std::io::copy(&mut input.take(entry.size + 1), &mut std::io::sink())?;
+        if copied != entry.size {
+            return Err(sevenz_error("7z entry size mismatch"));
+        }
+        Ok(true)
+    })
+    .map_err(|error| format!("7z extraction failed: {error}"))?;
     output.ok_or_else(|| "Archive entry index not found".into())
 }
 

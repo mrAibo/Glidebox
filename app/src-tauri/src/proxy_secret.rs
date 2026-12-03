@@ -9,7 +9,9 @@
 use keyring::Entry;
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-const KEYRING_SERVICE: &str = "com.cameronamer.telegramdrive.proxy";
+const KEYRING_SERVICE: &str = "com.mraibo.telegramdrive.proxy";
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const LEGACY_KEYRING_SERVICE: &str = "com.cameronamer.telegramdrive.proxy";
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 const PROXY_PASSWORD_ACCOUNT: &str = "proxy-password-v1";
 
@@ -19,9 +21,24 @@ fn entry() -> Result<Entry, String> {
         .map_err(|error| format!("Secure proxy credential storage is unavailable: {error}"))
 }
 
+/// Falls back to the legacy-identifier entry; it is deleted only after the copy succeeded.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn read_with_legacy_migration(entry: &Entry) -> keyring::Result<String> {
+    match entry.get_password() {
+        Err(keyring::Error::NoEntry) => {}
+        other => return other,
+    }
+    let legacy = Entry::new(LEGACY_KEYRING_SERVICE, PROXY_PASSWORD_ACCOUNT)?;
+    let value = legacy.get_password()?;
+    if entry.set_password(&value).is_ok() {
+        let _ = legacy.delete_credential();
+    }
+    Ok(value)
+}
+
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn load_password() -> Result<Option<String>, String> {
-    match entry()?.get_password() {
+    match read_with_legacy_migration(&entry()?) {
         Ok(password) => Ok(Some(password)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(error) => Err(format!(

@@ -11,7 +11,7 @@
 | Tags, favorites and pins | Export affirmative organization and tag associations, including effective flags from legacy file metadata where the account's store uses them. Preserve display spelling and follow the store's uniqueness rules. An absent entry has no deletion semantics. |
 | Saved searches | Preserve name, stable ID, query, supported filter values, tag list, scope, favorites flag and references to imported collections. Validate each filter against the shipping search schema. |
 
-The exporter uses an explicit allowlist and one consistent SQLite read transaction. Generic record blobs, inventory and scan cursors, offline payloads and pack jobs, playback history, transfer and sync queues, device paths, local endpoints, thumbnails and indexes stay on the device. The existing encrypted settings-backup and vault-recovery workflows keep their own readers. Supporter credentials, recovery codes, signed entitlements, sessions, API keys and vault material have no fields in this format. Inspect the native [workspace models](../app/src-tauri/src/workspace/store.rs), [owner lifecycle](../app/src-tauri/src/workspace/account.rs) and [envelope policy](../app/src-tauri/src/crypto/policy.rs).
+The exporter uses an explicit allowlist and one consistent SQLite read transaction. Generic record blobs, inventory and scan cursors, offline payloads and pack jobs, playback history, transfer and sync queues, device paths, local endpoints, thumbnails and indexes stay on the device. The existing encrypted settings-backup and vault-recovery workflows keep their own readers. Sessions, API keys and vault material have no fields in this format. Inspect the native [workspace models](../app/src-tauri/src/workspace/store.rs), [owner lifecycle](../app/src-tauri/src/workspace/account.rs) and [envelope policy](../app/src-tauri/src/crypto/policy.rs).
 
 ## File and reader contract
 
@@ -45,6 +45,6 @@ Supply independently retained, synthetic golden encrypted files and their logica
 | Wrong passphrase, truncated/reordered data, altered header, oversize input, duplicate IDs, newer required schema | Fail before modifying the workspace. Errors distinguish version/size limits from failed authentication without disclosing manifest data. |
 | Disk full, cancelled file picker, interrupted write/import, lost success reply, undo after later edits | Preserve the original backup and local data, recover one committed result on restart, and preserve later edits. |
 | Desktop-to-desktop and supported mobile document providers, low space and offline inventory | Verify output on reopen, restore organization without creating remote requests or queue entries, and report unresolved files. |
-| Active, grace and non-supporter installations | Each can export and restore. Entitlement, checkout and sponsor visibility follow the existing supporter state throughout. |
+| Any installation | Can export and restore. |
 
 Start with private disposable fixtures and a small opt-in pilot. Measure successful first restores, exact graph matches, unresolved counts and interruption recovery using aggregate test counts. Any optional product telemetry requires separate privacy review. Defer cloud delivery and cross-device live merging until local restores are reliable and users need them.

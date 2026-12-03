@@ -21,13 +21,13 @@ async function encryption(page:Page) {
   return dialog;
 }
 
-test('all twelve Settings tabs and expanded network controls pass axe',async ({page})=>{
+test('all eight Settings tabs and four Advanced sub-tabs pass axe',async ({page})=>{
   test.setTimeout(120_000);
   await desktopFixture(page,{encryptionReady:true,vaultState:'unlocked',networkEnabled:true,settings:{proxyEnabled:true,vpnEnabled:true,bandwidth_schedule:true}});
   await page.goto('/');await openSettings(page);
   const dialog=page.getByRole('dialog');
   const findings:{tab:string;violations:unknown}[]=[];
-  for(const tab of ['General','Themes','Privacy','Encryption','Folder Sync','Sharing','Advanced','Lifetime license purchased','About']) {
+  for(const tab of ['General','Themes','Privacy','Encryption','Folder Sync','Sharing','Advanced','About']) {
     await dialog.getByRole('button',{name:tab,exact:true}).click();
     await expect(dialog.locator('#settings-dialog-title + p')).toHaveText(tab);
     await page.waitForTimeout(180); // Outgoing tab animation must finish before inspecting the active view.
@@ -206,7 +206,8 @@ test('TV Escape exits native field editing and arrows can leave the field withou
   // Type-ahead has already selected the value. Enter can open a native picker
   // on Linux Chromium, which consumes Escape before the field handler sees it.
   await select.press('ArrowDown');await select.press('s');await expect(select).toHaveValue('b');
-  await select.press('Escape');await select.press('ArrowDown');
+  // Left, not Down: the select is 38px tall and the number input 40px, so whether Down reaches the number input depends on font metrics.
+  await select.press('Escape');await select.press('ArrowLeft');
   await expect(number).toBeFocused();
   await number.press('Escape');await number.press('Tab');await page.keyboard.press('Shift+Tab');
   await expect(number).toBeFocused();

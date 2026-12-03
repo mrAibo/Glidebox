@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfirmProvider } from '../../context/ConfirmContext';
 import { SettingsProvider } from '../../context/SettingsContext';
 import { MotionPolicyProvider } from '../../context/MotionContext';
-import { SupporterProvider } from '../../context/SupporterContext';
 import { SyncProvider } from '../../context/SyncContext';
 import { ThemeProvider } from '../../context/ThemeContext';
 import { UploadChoiceProvider } from '../../context/UploadChoiceContext';
@@ -41,7 +40,6 @@ export function AppProviders({ children }: AppProvidersProps) {
           <ConfirmProvider>
             <SettingsProvider>
               <MotionPolicyProvider>
-              <SupporterProvider>
                 <SyncProvider>
                   <EncryptionProvider>
                     <UploadChoiceProvider>
@@ -49,7 +47,6 @@ export function AppProviders({ children }: AppProvidersProps) {
                     </UploadChoiceProvider>
                   </EncryptionProvider>
                 </SyncProvider>
-              </SupporterProvider>
               </MotionPolicyProvider>
             </SettingsProvider>
           </ConfirmProvider>

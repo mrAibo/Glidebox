@@ -155,7 +155,7 @@ test('category search names its scope, exposes specialist categories and keeps n
   await search.fill('unmatched-category');
   await expect(navigation.getByRole('status')).toHaveText('No matching categories');
   await search.fill('');
-  for (const name of ['General', 'Themes', 'Privacy', 'Encryption', 'Folder Sync', 'Sharing', 'Advanced', 'Lifetime license purchased', 'About']) {
+  for (const name of ['General', 'Themes', 'Privacy', 'Encryption', 'Folder Sync', 'Sharing', 'Advanced', 'About']) {
     await expect(navigation.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await navigation.getByRole('button', { name: 'Themes', exact: true }).click();

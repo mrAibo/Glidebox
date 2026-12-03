@@ -34,7 +34,10 @@ if [[ "$(uname -s)" == Darwin ]]; then
     archives=$((archives + 1)); directory="$work/archive-$archives"; mkdir "$directory"
     tar -xzf "$artifact" -C "$directory"; one_app "$directory"
   done < <(find "$bundle" -type f -name '*.app.tar.gz' -print)
-  [[ $dmgs -gt 0 && $archives -gt 0 ]] || { echo 'Missing DMG or updater application archive' >&2; exit 1; }
+  # Updater archives exist only while tauri.conf.json enables createUpdaterArtifacts.
+  wants_archive="$(node -p "require('./app/src-tauri/tauri.conf.json').bundle.createUpdaterArtifacts ? 1 : 0")"
+  [[ $dmgs -gt 0 ]] || { echo 'Missing DMG' >&2; exit 1; }
+  [[ $wants_archive -eq 0 || $archives -gt 0 ]] || { echo 'Missing updater application archive' >&2; exit 1; }
 else
   for kind in AppImage deb rpm; do
     count=0
