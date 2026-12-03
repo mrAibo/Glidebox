@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "Appearance"
     }
+  },
+  "styles": {
+    "title": "Appearance",
+    "names": {
+      "warm": "Warm",
+      "light": "Light",
+      "dark": "Dark",
+      "graphite": "Graphite",
+      "midnight": "Midnight",
+      "pastel": "Pastel"
+    },
+    "pair_light": "Style when the device is light",
+    "pair_dark": "Style when the device is dark",
+    "cycle": "Style: {{name}}",
+    "accents": "Accent palettes"
   }
 }

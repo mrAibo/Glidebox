@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "外觀"
     }
+  },
+  "styles": {
+    "title": "外觀",
+    "names": {
+      "warm": "溫暖",
+      "light": "明亮",
+      "dark": "深色",
+      "graphite": "石墨",
+      "midnight": "午夜",
+      "pastel": "粉彩"
+    },
+    "pair_light": "裝置為淺色時的樣式",
+    "pair_dark": "裝置為深色時的樣式",
+    "cycle": "樣式: {{name}}",
+    "accents": "強調色調色盤"
   }
 }

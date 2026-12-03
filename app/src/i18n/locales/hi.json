@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "दिखावट"
     }
+  },
+  "styles": {
+    "title": "दिखावट",
+    "names": {
+      "warm": "गर्म",
+      "light": "हल्का",
+      "dark": "गहरा",
+      "graphite": "ग्रेफ़ाइट",
+      "midnight": "मध्यरात्रि",
+      "pastel": "पेस्टल"
+    },
+    "pair_light": "डिवाइस हल्का होने पर शैली",
+    "pair_dark": "डिवाइस गहरा होने पर शैली",
+    "cycle": "शैली: {{name}}",
+    "accents": "एक्सेंट पैलेट"
   }
 }

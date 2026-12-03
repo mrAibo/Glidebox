@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "Tampilan"
     }
+  },
+  "styles": {
+    "title": "Tampilan",
+    "names": {
+      "warm": "Hangat",
+      "light": "Terang",
+      "dark": "Gelap",
+      "graphite": "Grafit",
+      "midnight": "Tengah malam",
+      "pastel": "Warna pastel"
+    },
+    "pair_light": "Gaya saat perangkat terang",
+    "pair_dark": "Gaya saat perangkat gelap",
+    "cycle": "Gaya: {{name}}",
+    "accents": "Palet aksen"
   }
 }

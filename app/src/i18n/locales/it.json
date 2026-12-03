@@ -1546,5 +1546,20 @@
     "settings": {
       "group_appearance": "Aspetto"
     }
+  },
+  "styles": {
+    "title": "Aspetto",
+    "names": {
+      "warm": "Caldo",
+      "light": "Chiaro",
+      "dark": "Scuro",
+      "graphite": "Grafite",
+      "midnight": "Mezzanotte",
+      "pastel": "Pastello"
+    },
+    "pair_light": "Stile con dispositivo chiaro",
+    "pair_dark": "Stile con dispositivo scuro",
+    "cycle": "Stile: {{name}}",
+    "accents": "Palette di accento"
   }
 }

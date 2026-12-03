@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "Darstellung"
     }
+  },
+  "styles": {
+    "title": "Erscheinungsbild",
+    "names": {
+      "warm": "Warmton",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "graphite": "Graphit",
+      "midnight": "Mitternacht",
+      "pastel": "Pastell"
+    },
+    "pair_light": "Stil bei hellem Gerät",
+    "pair_dark": "Stil bei dunklem Gerät",
+    "cycle": "Stil: {{name}}",
+    "accents": "Akzentpaletten"
   }
 }

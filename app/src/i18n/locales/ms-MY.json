@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "Penampilan"
     }
+  },
+  "styles": {
+    "title": "Penampilan",
+    "names": {
+      "warm": "Hangat",
+      "light": "Cerah",
+      "dark": "Gelap",
+      "graphite": "Grafit",
+      "midnight": "Tengah malam",
+      "pastel": "Warna pastel"
+    },
+    "pair_light": "Gaya apabila peranti cerah",
+    "pair_dark": "Gaya apabila peranti gelap",
+    "cycle": "Gaya: {{name}}",
+    "accents": "Palet aksen"
   }
 }

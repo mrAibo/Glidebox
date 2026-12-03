@@ -1539,5 +1539,20 @@
     "settings": {
       "group_appearance": "ظاہری شکل"
     }
+  },
+  "styles": {
+    "title": "ظاہری شکل",
+    "names": {
+      "warm": "گرم",
+      "light": "روشن",
+      "dark": "گہرا",
+      "graphite": "گریفائٹ",
+      "midnight": "آدھی رات",
+      "pastel": "پیسٹل"
+    },
+    "pair_light": "ڈیوائس روشن ہو تو انداز",
+    "pair_dark": "ڈیوائس گہری ہو تو انداز",
+    "cycle": "انداز: {{name}}",
+    "accents": "نمایاں رنگوں کے پیلیٹ"
   }
 }

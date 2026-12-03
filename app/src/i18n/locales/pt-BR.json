@@ -1546,5 +1546,20 @@
     "settings": {
       "group_appearance": "Aparência"
     }
+  },
+  "styles": {
+    "title": "Aparência",
+    "names": {
+      "warm": "Quente",
+      "light": "Claro",
+      "dark": "Escuro",
+      "graphite": "Grafite",
+      "midnight": "Meia-noite",
+      "pastel": "Tons pastel"
+    },
+    "pair_light": "Estilo com o dispositivo claro",
+    "pair_dark": "Estilo com o dispositivo escuro",
+    "cycle": "Estilo: {{name}}",
+    "accents": "Paletas de destaque"
   }
 }
