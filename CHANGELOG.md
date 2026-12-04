@@ -1,6 +1,25 @@
-## [Unreleased]
+## [4.3.0] - 2026-12-04
 
-- Removed all advertising and the paid supporter license; the app is fully free. Project now maintained at mrAibo/Telegram-Drive.
+### Free for everyone
+
+- Removed all advertising and the paid supporter license; every feature is free. The project is now maintained at mrAibo/Telegram-Drive.
+
+### New look
+
+- Choose one of six styles in **Settings → Appearance** or from the **⋯** menu: Warm (default), Light, Dark, Graphite, Midnight and Pastel. **System** follows your computer's light or dark mode.
+- A simpler sidebar, a two-step sign-in, coloured file-type icons, softer borders and a compact transfer pill that opens the full transfer list.
+- A new app icon.
+
+### Backups
+
+- **Backups** in the sidebar walks you through copying a computer folder to Telegram in three steps. New backups start as upload-only and never delete anything unless you turn that on.
+
+### Updates and fixes
+
+- In-app updates are signed with this project's own key and download from this repository's releases.
+- On Linux, data from earlier versions is now moved to the new app folder before the window opens, so it is no longer left behind.
+- A file view you chose earlier is kept when you pick a style.
+- Share link cookies are compared in constant time.
 
 ## [4.2.1] - 2026-11-29
 
