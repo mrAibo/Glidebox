@@ -32,12 +32,6 @@
     "app/src/components/mobile/RenameFolderSheet.tsx",
     "app/src/services/androidReauthentication.ts",
     "app/src/services/androidTransferPolicy.ts",
-    "screenshots/AndroidDarkModeFolderView.png",
-    "screenshots/AndroidFolderList.png",
-    "screenshots/AndroidHomeScreenWithIcon.png",
-    "screenshots/AndroidSettingsPage.png",
-    "screenshots/AndroidTelegram-DriveSplash.png",
-    "screenshots/AndroidTransferQue.png",
     "scripts/generate-gradle-sbom.cjs"
   ]
 }
