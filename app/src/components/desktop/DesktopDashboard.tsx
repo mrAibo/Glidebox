@@ -99,7 +99,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         return () => { closed = true; stop?.(); };
     }, [accountId, queryClient]);
 
-    const { settings, updateSetting, updateSettings, isLoaded: settingsLoaded } = useSettings();
+    const { settings, updateSetting, updateSettings, isLoaded: settingsLoaded, viewModeSaved } = useSettings();
     const captureMutationScope = useActionScope(accountId);
 
     useEffect(() => {
@@ -113,6 +113,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     // A style's preferred view applies only until the user picks a view themselves.
     const { defaultViewMode } = useTheme();
     const [viewChosen, setViewChosen] = useState(() => readStorageValue('view-mode-chosen') === '1');
+    // The flag is decided once: '1' = the user chose (or a viewMode was already saved), '0' = it was not.
+    useEffect(() => {
+        if (!settingsLoaded || viewModeSaved === null || readStorageValue('view-mode-chosen') !== null) return;
+        writeStorageValue('view-mode-chosen', viewModeSaved ? '1' : '0');
+        if (viewModeSaved) setViewChosen(true);
+    }, [settingsLoaded, viewModeSaved]);
     const viewMode = viewChosen || settings.viewMode !== 'grid' || !defaultViewMode ? settings.viewMode : defaultViewMode;
     const setViewMode = (mode: 'grid' | 'list') => {
         writeStorageValue('view-mode-chosen', '1');

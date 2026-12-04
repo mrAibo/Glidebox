@@ -68,6 +68,14 @@ export async function readPersistedSettings(
   });
 }
 
+/** Whether an earlier run already saved a viewMode (settings files written before it existed have none). */
+export async function readPersistedViewModeSaved(loadStore: StoreLoader = loadSettingsStore): Promise<boolean> {
+  return useStore(async () => {
+    const stored = await (await loadStore()).get<Partial<Settings>>(SETTINGS_KEY);
+    return stored?.viewMode === 'grid' || stored?.viewMode === 'list';
+  });
+}
+
 export async function writePersistedSettings(
   settings: Settings,
   loadStore: StoreLoader = loadSettingsStore,

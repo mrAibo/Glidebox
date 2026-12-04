@@ -98,7 +98,8 @@ test('the top bar menu cycles the style', async ({ page }) => {
 
 test('the style default view applies only until the user picks a view', async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('app-style', 'graphite'); } });
-  await desktopFixture(page, { settings: { viewMode: 'grid' } }); await page.goto('/');
+  // A true first run: the fixture would otherwise save a viewMode, which now counts as a choice.
+  await desktopFixture(page, { settings: { viewMode: undefined } }); await page.goto('/');
   const list = page.getByRole('button', { name: 'Switch to List', exact: true });
   const grid = page.getByRole('button', { name: 'Switch to Grid', exact: true });
   await expect(html(page)).toHaveAttribute('data-style', 'graphite');
@@ -112,6 +113,17 @@ test('the style default view applies only until the user picks a view', async ({
 test('a first-run Warm user sees the grid', async ({ page }) => {
   await desktopFixture(page, { settings: { viewMode: 'grid' } }); await page.goto('/');
   await expect(html(page)).toHaveAttribute('data-style', 'warm');
+  await expect(page.getByRole('button', { name: 'Switch to Grid', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.file-card-container').first()).toBeVisible();
+});
+
+test('a view saved before the style default existed stays when a list-default style is chosen', async ({ page }) => {
+  await desktopFixture(page, { settings: { viewMode: 'grid' } }); await page.goto('/');
+  await themesTab(page);
+  await settings(page).getByRole('radio', { name: 'Dark', exact: true }).click();
+  await expect(html(page)).toHaveAttribute('data-style', 'dark');
+  await page.keyboard.press('Escape');
+  await expect(settings(page)).toBeHidden();
   await expect(page.getByRole('button', { name: 'Switch to Grid', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.file-card-container').first()).toBeVisible();
 });
