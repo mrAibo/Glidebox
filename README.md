@@ -44,6 +44,10 @@ Get the installer for your system from the [Releases page](https://github.com/mr
 
 | Platform | Download |
 | --- | --- |
+| **Windows x64** | [Installer](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_x64-setup.exe) |
+| **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_aarch64.dmg) |
+| **macOS — Intel** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_x64.dmg) |
+| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive_4.2.1_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/Telegram.Drive-4.2.1-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.2.1/telegram-drive-bin-4.2.1-1-x86_64.pkg.tar.zst) |
 | **Android phones and tablets** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (Android 7.0 or newer) |
 | **Android TV / Google TV** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (same package) |
 
