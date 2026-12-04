@@ -239,6 +239,54 @@ fn identifier_change_moves_legacy_data_and_never_overwrites_existing_data() {
     assert!(kept.join(old).join("nested").join("config.json").exists());
 }
 
+// Starts the real application binary (window, webview and setup included) with only
+// legacy data present. Covers the ordering of the migration versus the webview creating
+// its data directory; Linux only because it relies on the XDG directory variables.
+#[cfg(target_os = "linux")]
+#[test]
+fn real_app_start_migrates_legacy_data_before_the_webview_creates_its_directory() {
+    let fixture = Fixture::new();
+    let (old, new) = ("com.cameronamer.telegramdrive", "com.mraibo.telegramdrive");
+    let (data, config) = (fixture.path("data"), fixture.path("config"));
+    for base in [&data, &config] {
+        std::fs::create_dir_all(base.join(old)).unwrap();
+        std::fs::write(base.join(old).join("legacy.json"), "legacy").unwrap();
+    }
+    let mut child = Command::new(env!("CARGO_BIN_EXE_app"))
+        .env("HOME", fixture.path("home"))
+        .env("XDG_DATA_HOME", &data)
+        .env("XDG_CONFIG_HOME", &config)
+        .env("XDG_CACHE_HOME", fixture.path("cache"))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + NATIVE_FIXTURE_STARTUP;
+    let migrated =
+        |base: &Path| base.join(new).join("legacy.json").exists() && !base.join(old).exists();
+    let mut exited = None;
+    while !(migrated(&data) && migrated(&config)) && Instant::now() < deadline {
+        exited = child.try_wait().unwrap();
+        if exited.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    for base in [&data, &config] {
+        assert!(
+            migrated(base),
+            "legacy data was not migrated in {} (app exited early: {exited:?})",
+            base.display()
+        );
+        assert_eq!(
+            std::fs::read_to_string(base.join(new).join("legacy.json")).unwrap(),
+            "legacy"
+        );
+    }
+}
+
 #[test]
 fn native_crash_consent_honors_legacy_grants_withdrawal_and_restart() {
     let fixture = Fixture::new();

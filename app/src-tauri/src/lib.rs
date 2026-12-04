@@ -999,6 +999,10 @@ pub fn run() {
         .setup(move |app| {
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             identifier_migration::migrate(app.handle());
+            // The config window is not auto-created ("create": false) because its
+            // webview would create the data directory before the migration above.
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?
+                .build()?;
             startup_smoke::validate_profile(app.handle())?;
             // Attach the log file first so every later setup failure is
             // recorded where the startup dialog can point to it.
