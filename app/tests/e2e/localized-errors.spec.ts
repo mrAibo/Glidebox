@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { desktopFixture, nativeCalls } from './desktop-fixture';
+import { desktopFixture, expandTransfers, nativeCalls } from './desktop-fixture';
 
 const es = JSON.parse(readFileSync(new URL('../../src/i18n/locales/es.json', import.meta.url), 'utf8'));
 
@@ -73,6 +73,7 @@ test('Spanish transfer errors use the native category and retry the original job
   await desktopFixture(page, { populatedTransfers: true, settings: { language: 'es' } });
   await page.goto('/');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expandTransfers(page);
   await expect(page.getByTestId('transfer-row-upload-error')).toBeVisible();
   await page.evaluate(() => {
     const state = (window as any).__desktopTest;

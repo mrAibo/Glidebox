@@ -70,11 +70,11 @@ export function useSettingsModalState({ ownerId, isOpen, onClose, initialTab = '
     const [activeTab, setActiveTab] = useState<SettingsTab>('general');
     const [settingsSearch, setSettingsSearch] = useState('');
     const categoryGroups = [
-        [t('ui_copy.nav_essentials'), [['general', Globe, 'General transfers language updates'], ['themes', Palette, 'Appearance colors themes']] as const],
+        [t('settings.tab_general'), [['general', Globe, 'General transfers language desktop behaviour notifications updates']] as const],
+        [t('shell.settings.group_appearance'), [['themes', Palette, 'Appearance colors themes']] as const],
         [t('ui_copy.nav_security'), [['privacy', Bug, 'Privacy telemetry crash reports consent'], ['encryption', Shield, 'Encryption vault security auto lock']] as const],
-        [t('ui_copy.nav_connections'), [['sync', FolderSync, 'Folder sync local directories Telegram channels'], ['sharing', Link, 'Sharing links local server']] as const],
-        [t('settings.tab_advanced'), [['advanced', Gauge, 'REST API proxy VPN WebDAV network integration Finder token port']] as const],
-        [t('ui_copy.nav_support'), [['about', Info, 'About diagnostics version updates']] as const],
+        [t('ui_copy.nav_connections'), [['sync', FolderSync, 'Folder sync backups local directories Telegram channels'], ['sharing', Link, 'Sharing links local server'], ['advanced', Gauge, 'REST API local API proxy VPN WebDAV network integration Finder token port']] as const],
+        [t('settings.tab_about'), [['about', Info, 'About diagnostics version updates']] as const],
     ] as const;
     const matchesCategory = (key: SettingsTab, keywords: string) =>
         `${key} ${keywords} ${tabLabel(key)}`.toLowerCase().includes(settingsSearch.trim().toLowerCase());

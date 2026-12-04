@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { desktopFixture, nativeCalls } from './desktop-413-fixture';
+import { expandTransfers } from './desktop-fixture';
 
 // All journeys use the shipped App/provider tree. Only native/Tauri transport
 // and Telegram responses are controlled; these are not real-transfer tests.
@@ -14,6 +15,7 @@ const transfer = (id: string, direction: 'upload' | 'download', status: string, 
 async function ready(page: Page) {
   await page.goto('/');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expandTransfers(page);
 }
 
 test('desktop transfer sorting changes display order while preserving live transfers and file actions', async ({ page }) => {
@@ -72,7 +74,7 @@ test('desktop transfer sorting changes display order while preserving live trans
   });
   await expect.poll(uploadIds).toEqual(['upload-incoming', 'upload-new', 'upload-tie-a', 'upload-tie-b', 'legacy-tie-a', 'legacy-tie-z', 'upload-old', 'upload-invalid', 'upload-legacy']);
   await center.getByRole('button', { name: 'Close Transfers', exact: true }).click();
-  await center.getByRole('button', { name: 'Open Transfers', exact: true }).click();
+  await center.getByRole('button', { name: /^Open Transfers/ }).click();
   await expect(sort.locator('option:checked')).toHaveText('Newest to oldest');
   await sort.selectOption({ label: 'Oldest to newest' });
   await expect.poll(uploadIds).toEqual(['upload-old', 'upload-tie-b', 'upload-tie-a', 'legacy-tie-a', 'legacy-tie-z', 'upload-new', 'upload-incoming', 'upload-invalid', 'upload-legacy']);
@@ -160,7 +162,7 @@ test('desktop transfer controls preserve queue direction, per-file cancellation,
   await expect(download).toContainText('Downloading');
   await center.getByRole('button', { name: 'Close Transfers', exact: true }).click();
   await expect(upload).toHaveCount(0);
-  await center.getByRole('button', { name: 'Open Transfers', exact: true }).click();
+  await center.getByRole('button', { name: /^Open Transfers/ }).click();
   await expect(upload).toContainText('Cancelled');
   await page.evaluate(() => (window as any).__desktopTest.emit('transfer-upserted', {
     ...(window as any).__desktopTest.transfers.find((job: any) => job.id === 'active-upload'),

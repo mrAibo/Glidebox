@@ -10,6 +10,11 @@ export interface ThemeColorPalette {
   subtext: string;
   border: string;
   hover: string;
+  /** Optional explicit sidebar colour; otherwise derived from surface/bg. */
+  sidebar?: string;
+  /** Optional explicit tertiary text and sunken surface; otherwise derived. */
+  tertiary?: string;
+  sunken?: string;
 }
 
 export interface CustomTheme {
@@ -98,21 +103,23 @@ export function applyTheme(theme: CustomTheme): void {
 
   // Build CSS variable overrides
   const p = ensureAccessiblePalette(theme.palette);
+  // Curated styles use quiet hairline borders; focus rings carry the 3:1 non-text contrast.
+  if (theme.id.startsWith('style-')) p.border = theme.palette.border;
   root.dataset.themeContrastAdjusted = p.text !== theme.palette.text || p.subtext !== theme.palette.subtext || p.border !== theme.palette.border ? 'true' : 'false';
   const accentContrast = contrastText(p.primary);
   const css = `:root.custom-theme {
   --color-app-canvas: ${p.bg};
-  --color-app-sidebar: color-mix(in srgb, ${p.surface} 90%, ${p.bg});
+  --color-app-sidebar: ${p.sidebar ?? `color-mix(in srgb, ${p.surface} 90%, ${p.bg})`};
   --color-app-surface: ${p.surface};
   --color-app-surface-raised: color-mix(in srgb, ${p.surface} 94%, ${p.text});
-  --color-app-surface-sunken: color-mix(in srgb, ${p.bg} 88%, #000000);
+  --color-app-surface-sunken: ${p.sunken ?? `color-mix(in srgb, ${p.bg} 88%, #000000)`};
   --color-app-accent: ${p.primary};
   --color-app-accent-hover: color-mix(in srgb, ${p.primary} 86%, ${p.text});
   --color-app-accent-soft: color-mix(in srgb, ${p.primary} 15%, transparent);
   --color-app-accent-contrast: ${accentContrast};
   --color-app-text: ${p.text};
   --color-app-text-secondary: ${p.subtext};
-  --color-app-text-tertiary: color-mix(in srgb, ${p.subtext} 72%, transparent);
+  --color-app-text-tertiary: ${p.tertiary ?? `color-mix(in srgb, ${p.subtext} 72%, transparent)`};
   --color-app-border-subtle: color-mix(in srgb, ${p.border} 62%, transparent);
   --color-app-border: ${p.border};
   --color-app-border-strong: color-mix(in srgb, ${p.border} 72%, ${p.text});

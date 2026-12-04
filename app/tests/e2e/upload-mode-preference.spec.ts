@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { desktopFixture, nativeCalls, openSettings } from './desktop-413-fixture';
+import { expandTransfers } from './desktop-fixture';
 
 // The shipped application/provider tree drives these journeys. The controlled
 // native boundary verifies upload intent, not native encryption or live Telegram.
@@ -345,6 +346,7 @@ test('changing the default cannot downgrade protection on a queued upload retry'
   await openEncryptionSettings(page);
   await preference(page).selectOption('standard');
   await page.keyboard.press('Escape');
+  await expandTransfers(page);
   const row = page.getByTestId('transfer-row-protected-retry');
   await row.getByRole('button', { name: /Retry this file/ }).click();
   await expect(row).toContainText('Queued');

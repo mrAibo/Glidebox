@@ -1501,5 +1501,58 @@
     "verify_bundle": "パスフレーズと手元に保存したバンドルを確認してください。",
     "replace_keys": "このバンドルには一部の鍵がありません。保管庫を置き換えると、その鍵を使うファイルを読めなくなる可能性があります。続けますか？",
     "file_limit": "ファイルが Telegram のサイズ上限を超えています。アップロード前に分割してください。"
+  },
+  "backups": {
+    "title": "バックアップ",
+    "free_up_space": "空き容量を増やす",
+    "add": "バックアップを追加",
+    "empty": "バックアップは、パソコンのフォルダーのコピーを Telegram に安全に保管し、自動で更新します。",
+    "step_of": "ステップ {{current}} / 3",
+    "step_folder": "パソコン上のフォルダーを選択",
+    "step_destination": "Telegram の保存先を選択",
+    "step_mode": "動作方法を選択",
+    "next": "次へ",
+    "back": "戻る",
+    "start": "バックアップを開始",
+    "mode_upload": "アップロードのみ（バックアップ）",
+    "mode_upload_desc": "新しいファイルと変更したファイルをパソコンから Telegram にコピーし、パソコン側は変更しません。",
+    "mode_download": "ダウンロードのみ",
+    "mode_download_desc": "Telegram のファイルをパソコンにコピーし、Telegram 側は変更しません。",
+    "mode_both": "双方向",
+    "mode_both_desc": "両方を同じ状態に保ち、どちらかの変更をもう一方にコピーします。",
+    "deletions_hint": "オンにしない限り、削除したファイルは反対側から削除されません。",
+    "more_options": "その他のオプション",
+    "started": "バックアップを開始しました"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Telegram Drive へようこそ",
+      "welcome_desc": "サインインは簡単な2ステップです。",
+      "step_1": "ステップ 1/2 · Telegram API 認証情報",
+      "step_1_desc": "Telegram では、アプリごとに無料の API ID とハッシュが必要です。入力は一度だけで、情報はこのデバイスに保存されます。",
+      "step_2": "ステップ 2/2 · QR コードをスキャン",
+      "guide_title": "取得方法",
+      "guide_1": "<portal>my.telegram.org</portal> を開き、電話番号でサインインします。",
+      "guide_2": "「API development tools」を選び、好きな名前でアプリケーションを作成します。",
+      "guide_3": "表示された API ID と API hash を上の欄にコピーします。"
+    },
+    "settings": {
+      "group_appearance": "外観"
+    }
+  },
+  "styles": {
+    "title": "外観",
+    "names": {
+      "warm": "ウォーム",
+      "light": "ライト",
+      "dark": "ダーク",
+      "graphite": "グラファイト",
+      "midnight": "ミッドナイト",
+      "pastel": "パステル"
+    },
+    "pair_light": "デバイスがライトのときのスタイル",
+    "pair_dark": "デバイスがダークのときのスタイル",
+    "cycle": "スタイル: {{name}}",
+    "accents": "アクセントパレット"
   }
 }

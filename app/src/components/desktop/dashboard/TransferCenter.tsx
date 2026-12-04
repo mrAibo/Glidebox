@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RetryFailedUploadsButton } from '../../shared/RetryFailedUploadsButton';
 import { TransferSortControl } from '../../shared/TransferSortControl';
 import { sortTransfers, type TransferSortOrder } from '../../../services/transferSort';
-import { CheckCircle2, ChevronDown, ChevronUp, Download, Pause, Play, UploadCloud, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Download, Pause, Play, UploadCloud, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DownloadItem, QueueItem, TelegramFolder } from '../../../types';
 import { formatBytes } from '../../../utils';
@@ -253,23 +253,29 @@ export function TransferCenter({
   onRetryDownload,
 }: TransferCenterProps) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [sortOrder, setSortOrder] = useState<TransferSortOrder>('oldest');
   const sortedUploads = useMemo(() => sortTransfers(uploads, sortOrder), [uploads, sortOrder]);
   const sortedDownloads = useMemo(() => sortTransfers(downloads, sortOrder), [downloads, sortOrder]);
-  useEffect(() => {
-    if (openRequest > 0) setExpanded(true);
-  }, [openRequest]);
-  if (uploads.length === 0 && downloads.length === 0) return null;
-
-  const activeUploads = uploads.filter(item => item.status === 'pending' || isTransferStage(item.status)).length;
-  const activeDownloads = downloads.filter(item => item.status === 'pending' || isTransferStage(item.status)).length;
+  const isLive = (item: QueueItem | DownloadItem) => item.status === 'pending' || isTransferStage(item.status);
+  const activeUploads = uploads.filter(isLive).length;
+  const activeDownloads = downloads.filter(isLive).length;
   const activeCount = activeUploads + activeDownloads;
   const pausedUploads = uploads.filter(item => item.status === 'paused').length;
   const pausedDownloads = downloads.filter(item => item.status === 'paused').length;
   const pausedCount = pausedUploads + pausedDownloads;
   const items = [...uploads, ...downloads];
   const attentionCount = items.filter(item => ['error', 'waiting_for_unlock'].includes(item.status)).length;
+  const idle = activeCount === 0 && pausedCount === 0 && attentionCount === 0;
+  useEffect(() => {
+    if (openRequest > 0) setExpanded(true);
+  }, [openRequest]);
+  // Fold back into the pill once everything has settled.
+  useEffect(() => {
+    if (idle) setExpanded(false);
+  }, [idle]);
+  if (uploads.length === 0 && downloads.length === 0) return null;
+
   const aggregateSpeed = items
     .filter(item => isTransferStage(item.status))
     .reduce((sum, item) => sum + (item.speedBytesPerSec || 0), 0);
@@ -289,26 +295,64 @@ export function TransferCenter({
   const summary = counts.filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count}`).join(' · ')
     + (aggregateSpeed > 0 ? ` · ${formatBytes(aggregateSpeed)}/s` : '');
 
+  const live = items.filter(isLive);
+  const measured = live.map(item => {
+    const bytes = 'filename' in item ? item.downloadedBytes : item.uploadedBytes;
+    if (typeof bytes === 'number' && item.totalBytes && item.totalBytes > 0) return (bytes / item.totalBytes) * 100;
+    return typeof item.progress === 'number' && Number.isFinite(item.progress) ? item.progress : 0;
+  });
+  const percent = measured.length ? Math.round(Math.min(100, Math.max(0, measured.reduce((sum, value) => sum + value, 0) / measured.length))) : 0;
+  const filesLabel = (count: number) => t('storage.files', { count });
+  const pillLabel = attentionCount > 0
+    ? `${t('activity.attention')}: ${attentionCount}`
+    : activeCount > 0
+      ? `${activeDownloads === 0 ? t('activity.status_uploading') : activeUploads === 0 ? t('activity.status_downloading') : t('activity.in_progress')}: ${filesLabel(activeCount)} · ${percent}%`
+      : pausedCount > 0 ? `${t('activity.status_paused')}: ${filesLabel(pausedCount)}` : allComplete ? t('activity.status_completed') : t('common.transfers');
+  const circumference = 2 * Math.PI * 9;
+
   return (
-    <aside data-testid="transfer-center" data-ui-motion onKeyDown={stopControlShortcuts} className={`quiet-raised ui-enter fixed bottom-4 end-4 z-50 flex max-h-[min(560px,calc(100dvh-12rem))] flex-col overflow-hidden ${expanded ? 'w-[min(600px,calc(100vw-2rem))]' : 'w-[min(360px,calc(100vw-2rem))]'}`} aria-label={t('activity.title')}>
-      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-app-border-subtle px-4 py-3">
+    <aside data-testid="transfer-center" data-ui-motion onKeyDown={stopControlShortcuts} className={`ui-enter fixed bottom-4 end-4 z-50 flex flex-col overflow-hidden ${expanded ? 'quiet-raised max-h-[min(560px,calc(100dvh-12rem))] w-[min(600px,calc(100vw-2rem))]' : 'w-auto max-w-[calc(100vw-2rem)]'}`} aria-label={t('activity.title')}>
+      {!expanded && (
+        <button
+          type="button"
+          data-testid="transfer-pill"
+          data-attention={attentionCount > 0 ? 'true' : 'false'}
+          aria-expanded={false}
+          aria-label={`${t('files.open')} ${t('common.transfers')}: ${pillLabel}`}
+          onClick={() => setExpanded(true)}
+          className={`quiet-raised flex min-h-10 items-center gap-2.5 rounded-full border px-3.5 py-2 text-ui font-medium text-app-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-accent ${attentionCount > 0 ? 'border-app-danger' : 'border-app-border'}`}
+        >
+          {attentionCount > 0
+            ? <AlertTriangle className="h-5 w-5 shrink-0 text-app-danger" aria-hidden="true" />
+            : activeCount > 0
+              ? (
+                <svg className="h-6 w-6 shrink-0 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" fill="none" strokeWidth="3" className="stroke-app-border" />
+                  <circle cx="12" cy="12" r="9" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-app-accent" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} />
+                </svg>
+              )
+              : <CheckCircle2 className="h-5 w-5 shrink-0 text-app-success" aria-hidden="true" />}
+          <span className="truncate tabular-nums">{pillLabel}</span>
+        </button>
+      )}
+      {expanded && <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-app-border-subtle px-4 py-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-app-selected text-app-accent" aria-hidden="true"><UploadCloud className="h-4 w-4" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold text-app-text">{t('common.transfers')}</h2>
           <p className="truncate text-metadata text-app-text-secondary" title={summary}>{summary}</p>
         </div>
-        {expanded && uploads.some(item => canCancelTransfer(item) && item.status !== 'paused') && <QueuePlaybackAction direction="upload" onClick={onPauseUploads} header />}
-        {expanded && pausedUploads > 0 && <QueuePlaybackAction direction="upload" onClick={onResumeUploads} paused header />}
+        {uploads.some(item => canCancelTransfer(item) && item.status !== 'paused') && <QueuePlaybackAction direction="upload" onClick={onPauseUploads} header />}
+        {pausedUploads > 0 && <QueuePlaybackAction direction="upload" onClick={onResumeUploads} paused header />}
         <IconButton
           size="sm"
-          label={`${expanded ? t('common.close') : t('files.open')} ${t('common.transfers')}`}
-          aria-expanded={expanded}
-          aria-controls={expanded ? 'desktop-transfer-details' : undefined}
-          onClick={() => setExpanded(value => !value)}
+          label={`${t('common.close')} ${t('common.transfers')}`}
+          aria-expanded={true}
+          aria-controls="desktop-transfer-details"
+          onClick={() => setExpanded(false)}
         >
-          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          <ChevronDown className="h-4 w-4" />
         </IconButton>
-      </header>
+      </header>}
 
       {expanded && (
         <div className="flex shrink-0 justify-end border-b border-app-border-subtle px-4 py-2">

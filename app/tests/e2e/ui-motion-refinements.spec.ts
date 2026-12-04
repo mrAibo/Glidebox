@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { desktopFixture, openSettings } from './desktop-413-fixture';
+import { expandTransfers } from './desktop-fixture';
 
 // Actual App/provider journeys; Telegram and OS IPC are controlled by the fixture.
 test('light-theme transfer status labels remain readable', async ({ page }) => {
@@ -12,6 +13,7 @@ test('light-theme transfer status labels remain readable', async ({ page }) => {
   await settings.getByRole('button', { name: 'Themes', exact: true }).click();
   await settings.getByRole('button', { name: 'Light Mode', exact: true }).click();
   await settings.getByRole('button', { name: 'Done', exact: true }).click();
+  await expandTransfers(page);
   for (const id of ['badge-success', 'badge-failure']) {
     const badge = page.getByTestId(`transfer-row-${id}`).locator('span.rounded-full').first();
     await expect(badge).toBeVisible();

@@ -1,6 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import axe from 'axe-core';
-import {desktopFixture,nativeCalls,openSettings} from './desktop-fixture';
+import {desktopFixture,expandTransfers,nativeCalls,openSettings} from './desktop-fixture';
 
 async function audit(page:Page,context='[role="dialog"][aria-modal="true"]') {
   await page.evaluate(async()=>{
@@ -71,7 +71,7 @@ for(const vaultState of ['none','locked'] as const) test(`vault ${vaultState} pa
 });
 
 test('populated Transfer Center actions and states pass axe through the native event boundary',async ({page})=>{
-  await desktopFixture(page,{populatedTransfers:true});await page.goto('/');
+  await desktopFixture(page,{populatedTransfers:true});await page.goto('/');await expandTransfers(page);
   const center=page.getByRole('complementary',{name:'Transfer activity',exact:true});
   await expect(center).toContainText('Fixture download.bin');
   expect(await audit(page,'aside[aria-label="Transfer activity"]')).toEqual([]);

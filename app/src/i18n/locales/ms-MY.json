@@ -1501,5 +1501,58 @@
     "verify_bundle": "Semak frasa laluan dan salinan berkas pemulihan anda.",
     "replace_keys": "Berkas ini tidak mengandungi semua kunci. Menggantikan peti besi boleh menyebabkan fail yang menggunakan kunci tersebut tidak dapat dibaca. Teruskan?",
     "file_limit": "Fail melebihi had saiz Telegram. Bahagikannya sebelum dimuat naik."
+  },
+  "backups": {
+    "title": "Sandaran",
+    "free_up_space": "Kosongkan ruang",
+    "add": "Tambah sandaran",
+    "empty": "Sandaran menyimpan salinan folder dari komputer anda dengan selamat dalam Telegram dan mengemas kininya untuk anda.",
+    "step_of": "Langkah {{current}} daripada 3",
+    "step_folder": "Pilih folder pada komputer anda",
+    "step_destination": "Pilih tempat menyimpannya dalam Telegram",
+    "step_mode": "Pilih cara ia berfungsi",
+    "next": "Seterusnya",
+    "back": "Kembali",
+    "start": "Mulakan sandaran",
+    "mode_upload": "Muat naik sahaja (sandaran)",
+    "mode_upload_desc": "Menyalin fail baharu dan yang berubah dari komputer ke Telegram dan tidak pernah mengubah komputer anda.",
+    "mode_download": "Muat turun sahaja",
+    "mode_download_desc": "Menyalin fail dari Telegram ke komputer anda dan tidak pernah mengubah Telegram.",
+    "mode_both": "Dua hala",
+    "mode_both_desc": "Memastikan kedua-dua tempat sama, supaya perubahan di satu pihak disalin ke pihak lain.",
+    "deletions_hint": "Fail yang dipadam tidak akan dibuang dari pihak lain melainkan anda menghidupkannya.",
+    "more_options": "Lagi pilihan",
+    "started": "Sandaran dimulakan"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Selamat datang ke Telegram Drive",
+      "welcome_desc": "Log masuk hanya mengambil dua langkah pantas.",
+      "step_1": "Langkah 1 daripada 2 · Kelayakan API Telegram anda",
+      "step_1_desc": "Telegram meminta setiap aplikasi menggunakan ID dan cincangan API percuma miliknya sendiri. Anda memasukkannya sekali sahaja dan ia kekal pada peranti ini.",
+      "step_2": "Langkah 2 daripada 2 · Imbas kod QR",
+      "guide_title": "Cara mendapatkannya",
+      "guide_1": "Buka <portal>my.telegram.org</portal> dan log masuk dengan nombor telefon anda.",
+      "guide_2": "Pilih “API development tools” dan cipta aplikasi dengan sebarang nama.",
+      "guide_3": "Salin ID API dan cincangan API yang dipaparkan di sana ke dalam medan di atas."
+    },
+    "settings": {
+      "group_appearance": "Penampilan"
+    }
+  },
+  "styles": {
+    "title": "Penampilan",
+    "names": {
+      "warm": "Hangat",
+      "light": "Cerah",
+      "dark": "Gelap",
+      "graphite": "Grafit",
+      "midnight": "Tengah malam",
+      "pastel": "Warna pastel"
+    },
+    "pair_light": "Gaya apabila peranti cerah",
+    "pair_dark": "Gaya apabila peranti gelap",
+    "cycle": "Gaya: {{name}}",
+    "accents": "Palet aksen"
   }
 }

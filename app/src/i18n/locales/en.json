@@ -1501,5 +1501,58 @@
     "verify_bundle": "Check the passphrase and your copy of the bundle.",
     "replace_keys": "This bundle lacks keys used by your vault. Replacing the vault can make files using those keys unreadable. Continue?",
     "file_limit": "This file exceeds the Telegram size limit. Split it before uploading."
+  },
+  "backups": {
+    "title": "Backups",
+    "free_up_space": "Free up space",
+    "add": "Add backup",
+    "empty": "A backup keeps a copy of a folder from your computer safely in Telegram and updates it for you.",
+    "step_of": "Step {{current}} of 3",
+    "step_folder": "Choose a folder on your computer",
+    "step_destination": "Choose where to keep it in Telegram",
+    "step_mode": "Choose how it works",
+    "next": "Next",
+    "back": "Back",
+    "start": "Start backup",
+    "mode_upload": "Upload only (backup)",
+    "mode_upload_desc": "Copies new and changed files from your computer to Telegram and never changes your computer.",
+    "mode_download": "Download only",
+    "mode_download_desc": "Copies files from Telegram to your computer and never changes Telegram.",
+    "mode_both": "Both ways",
+    "mode_both_desc": "Keeps both places the same, so a change on either side is copied to the other.",
+    "deletions_hint": "Deleted files are never removed from the other side unless you turn this on.",
+    "more_options": "More options",
+    "started": "Backup started"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Welcome to Telegram Drive",
+      "welcome_desc": "Signing in takes two quick steps.",
+      "step_1": "Step 1 of 2 · Your Telegram API credentials",
+      "step_1_desc": "Telegram asks every app to use its own free API ID and hash. You enter them once and they stay on this device.",
+      "step_2": "Step 2 of 2 · Scan a QR code",
+      "guide_title": "How to get them",
+      "guide_1": "Open <portal>my.telegram.org</portal> and sign in with your phone number.",
+      "guide_2": "Choose “API development tools” and create an application with any name.",
+      "guide_3": "Copy the API ID and API hash shown there into the fields above."
+    },
+    "settings": {
+      "group_appearance": "Appearance"
+    }
+  },
+  "styles": {
+    "title": "Appearance",
+    "names": {
+      "warm": "Warm",
+      "light": "Light",
+      "dark": "Dark",
+      "graphite": "Graphite",
+      "midnight": "Midnight",
+      "pastel": "Pastel"
+    },
+    "pair_light": "Style when the device is light",
+    "pair_dark": "Style when the device is dark",
+    "cycle": "Style: {{name}}",
+    "accents": "Accent palettes"
   }
 }

@@ -1,8 +1,9 @@
-import { AlertTriangle, CheckCircle2, Clock3, CloudOff, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock3, CloudOff, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSync } from '../../../context/SyncContext';
 
-export function SyncStatusBadge({ collapsed = false }: { collapsed?: boolean }) {
+/** The sidebar's Backups entry; its second line is the Folder Sync status. */
+export function SyncStatusBadge({ collapsed = false, onClick }: { collapsed?: boolean; onClick: () => void }) {
   const { t } = useTranslation();
   const { status } = useSync();
   const value = status.data;
@@ -20,9 +21,10 @@ export function SyncStatusBadge({ collapsed = false }: { collapsed?: boolean }) 
   }[state];
   const Icon = details.icon;
   return (
-    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('telegram-drive-open-settings', { detail: { tab: 'sync' } }))} className={`quiet-control flex h-8 w-full items-center ${collapsed ? 'justify-center' : 'gap-2 px-2'} text-xs ${details.className}`} title={details.label}>
-      <Icon className={`h-4 w-4 ${state === 'syncing' ? 'animate-spin' : ''}`} />
-      {!collapsed && <span>{details.label}</span>}
+    <button type="button" onClick={onClick} className={`quiet-control flex min-h-8 w-full items-center ${collapsed ? 'justify-center' : 'gap-2 px-2.5 py-1'} text-ui font-medium text-app-text-secondary hover:text-app-text`} title={`${t('backups.title')}: ${details.label}`} aria-label={collapsed ? `${t('backups.title')}: ${details.label}` : undefined}>
+      <ShieldCheck className="h-4 w-4 shrink-0" />
+      {!collapsed && <span className="min-w-0 flex-1 text-start"><span className="block">{t('backups.title')}</span><span className={`flex items-center gap-1 text-badge font-normal ${details.className}`}><Icon className={`h-3 w-3 ${state === 'syncing' ? 'animate-spin' : ''}`} />{details.label}</span></span>}
+      {collapsed && <Icon className={`h-3 w-3 ${details.className}`} />}
     </button>
   );
 }

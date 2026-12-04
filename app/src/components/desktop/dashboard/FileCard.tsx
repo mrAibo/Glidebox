@@ -1,11 +1,11 @@
 import {useTranslation} from 'react-i18next';
 import { sourceFolder } from '../../../services/fileIdentity';
 import { useCallback, useState, useEffect, useSyncExternalStore } from 'react';
-import { Folder, Eye, Trash2, Link, Check } from 'lucide-react';
+import { Eye, Trash2, Link, Check } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { TelegramFile } from '../../../types';
 import { forgetThumbnail, getCachedThumbnail, loadThumbnail, subscribeImageCache, imageCacheVersion } from '../../../services/imagePreviewCache';
-import { FileTypeIcon } from '../../shared/FileTypeIcon';
+import { FileTypeTile } from '../../shared/FileTypeIcon';
 import { useVideoMetadata } from '../../../hooks/useVideoMetadata';
 import { useCachedVariants } from '../../../hooks/useCachedVariants';
 import { VideoMetaBadge } from '../../shared/VideoMetaBadge';
@@ -127,7 +127,7 @@ export function FileCard({ file, onDelete, onDownload, onPreview, onShare, isSel
         >
             <div
                 className={`group relative h-full w-full min-w-0 cursor-pointer overflow-hidden rounded-container border transition-[border-color,background-color,box-shadow]
-                ${isSelected ? 'border-app-accent bg-app-selected ring-1 ring-app-accent' : 'border-transparent bg-app-surface/45 hover:border-app-border hover:bg-app-surface/70'}
+                ${isSelected ? 'border-app-accent bg-app-selected ring-1 ring-app-accent' : 'border-transparent bg-app-surface shadow-sm hover:shadow-md'}
                 ${isFileDragOver ? 'bg-app-selected ring-2 ring-app-accent' : ''}`}
                 style={height ? { height: `${height}px` } : { aspectRatio: '4/3' }}
             >
@@ -152,13 +152,11 @@ export function FileCard({ file, onDelete, onDownload, onPreview, onShare, isSel
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                     </div>
                 ) : (
-                    <div className="file-card-icon absolute inset-x-0 bottom-12 top-0 flex items-center justify-center p-3">
-                        {isFolder ? (
-                            <Folder className="h-10 w-10 max-h-full max-w-full shrink-0 text-app-accent" strokeWidth={1.6} />
-                        ) : thumbnailLoading && hasThumbnail(file.name) ? (
-                            <Skeleton className="h-10 w-10 shrink-0" />
+                    <div className="file-card-icon absolute inset-x-0 bottom-12 top-0 flex items-center justify-center p-2">
+                        {thumbnailLoading && !isFolder && hasThumbnail(file.name) ? (
+                            <Skeleton className="h-14 w-14 shrink-0 rounded-container" />
                         ) : (
-                            <FileTypeIcon filename={file.name} size="lg" className="h-10 w-10 max-h-full max-w-full shrink-0" />
+                            <FileTypeTile filename={file.name} isFolder={isFolder} className="h-14 w-14 max-h-full rounded-container" iconClassName="h-7 w-7" />
                         )}
                     </div>
                 )}
@@ -182,7 +180,7 @@ export function FileCard({ file, onDelete, onDownload, onPreview, onShare, isSel
                 <div className={`file-card-info absolute inset-x-0 bottom-0 z-[1] min-h-12 overflow-hidden px-2.5 py-2 ${thumbnail ? 'text-white' : 'text-app-text'}`}>
                     <h2 className="block w-full min-w-0 truncate text-ui font-medium" title={file.name}>{file.name}</h2>
                     <div className="file-card-metadata mt-0.5 flex h-4 w-full min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap">
-                        <p className={`shrink-0 text-metadata ${thumbnail ? 'text-white/70' : 'text-app-text-secondary'}`}>{file.sizeStr}</p>
+                        <p className={`min-w-0 truncate text-metadata ${thumbnail ? 'text-white/70' : 'text-app-text-secondary'}`}>{[file.sizeStr, Number.isFinite(Date.parse(file.created_at || '')) && new Date(file.created_at!).toLocaleDateString(i18n.resolvedLanguage, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ')}</p>
                         <EncryptionBadge state={file.encryption_state ?? 'plain'} className="shrink-0" />
                         <VideoMetaBadge metadata={videoMeta} isLoading={videoMetaLoading} />
                         {cachedQualities.length > 0 && (

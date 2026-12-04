@@ -1,6 +1,6 @@
 import i18n from '../../../i18n';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { HardDrive, Folder, Plus, RefreshCw, LogOut, ChevronLeft, ChevronRight, Settings2, Trash2, Check, X, Eye, EyeOff, Clock3, Star, Pin, FileWarning, CalendarClock, Copy, Database, type LucideIcon } from 'lucide-react';
+import { HardDrive, Folder, Plus, RefreshCw, LogOut, ChevronLeft, ChevronRight, Settings2, Trash2, Check, X, Eye, EyeOff, Clock3, Star, FileWarning, CalendarClock, Copy, Database, Sparkles, ChevronDown, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SidebarItem } from './SidebarItem';
 import { BandwidthWidget } from './BandwidthWidget';
@@ -16,6 +16,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { quietMetrics } from '../../../design/contracts';
 import { CreateFolderDialog } from './CreateFolderDialog';
 import { SyncStatusBadge } from '../sync/SyncStatusBadge';
+const BackupsDialog = lazy(() => import('../sync/BackupsDialog').then(module => ({ default: module.BackupsDialog })));
 
 const ExistingChannelHelp = lazy(() => import('./ExistingChannelHelp'));
 
@@ -70,8 +71,8 @@ function GroupTab({ id, groupId, label, colorHex, active, onClick, onEdit, isSor
             onClick={onClick}
             className={`quiet-control flex h-7 flex-shrink-0 cursor-pointer select-none items-center gap-1.5 border px-2 text-badge font-medium ${
                 active
-                    ? 'border-app-accent/30 bg-app-selected text-app-accent'
-                    : 'border-app-border bg-app-surface text-app-text-secondary hover:border-app-border-strong hover:text-app-text'
+                    ? 'border-transparent bg-app-selected text-app-accent'
+                    : 'border-transparent bg-app-surface-sunken text-app-text-secondary hover:text-app-text'
             }`}
         >
             {colorHex && (
@@ -126,6 +127,8 @@ export function Sidebar({
     onAssignFolderToGroup, onCreateGroup, onUpdateGroup, onDeleteGroup, createFolderRequest = 0, activeSmartView = null, onSmartViewChange
 }: SidebarProps) {
     const [showNewFolderInput, setShowNewFolderInput] = useState(false);
+    const [showBackups, setShowBackups] = useState(false);
+    const [freeUpOpen, setFreeUpOpen] = useState(false);
     const { t } = useTranslation();
     const { settings, updateSetting, hasStoredSettings } = useSettings();
 
@@ -170,14 +173,15 @@ export function Sidebar({
         return folder.group_id === activeGroupId;
     });
 
-    const renderSmartViewButton = ([view, Icon, label]: readonly [SmartView, LucideIcon, string]) => (
+    const insightActive = activeSmartView === 'large' || activeSmartView === 'old' || activeSmartView === 'duplicates';
+    const renderSmartViewButton = ([view, Icon, label]: readonly [SmartView, LucideIcon, string], alsoActive = false) => (
         <button
             key={view}
             type="button"
             onClick={() => onSmartViewChange?.(view)}
             title={label}
-            aria-current={activeSmartView === view ? 'page' : undefined}
-            className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${activeSmartView === view ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
+            aria-current={activeSmartView === view || alsoActive ? 'page' : undefined}
+            className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${activeSmartView === view || alsoActive ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
         >
             <Icon className="h-4 w-4 shrink-0" />
             {!settings.sidebarCollapsed && <span>{label}</span>}
@@ -363,16 +367,34 @@ export function Sidebar({
                     {([
                         ['recents', Clock3, t('common.recents')],
                         ['favorites', Star, t('common.favorites')],
-                        ['pinned', Pin, t('common.pinned')],
                         ['offline', Database, t('common.offline_files')],
-                    ] as const).map(renderSmartViewButton)}
-                    {!settings.sidebarCollapsed && <p className="px-2.5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-app-text-tertiary">{t('common.storage_insights')}</p>}
-                    {([
+                    ] as const).map(([view, Icon, label]) => view === 'favorites'
+                        ? renderSmartViewButton([view, Icon, label], activeSmartView === 'pinned')
+                        : renderSmartViewButton([view, Icon, label]))}
+                    {!settings.sidebarCollapsed && (activeSmartView === 'favorites' || activeSmartView === 'pinned') && (
+                        <div className="ms-6 flex gap-1" role="group" aria-label={t('common.favorites')}>
+                            {([['favorites', t('common.favorites')], ['pinned', t('common.pinned')]] as const).map(([view, label]) => (
+                                <button key={view} type="button" onClick={() => onSmartViewChange?.(view)} aria-pressed={activeSmartView === view} className={`quiet-control h-7 px-2 text-badge font-medium ${activeSmartView === view ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}>{label}</button>
+                            ))}
+                        </div>
+                    )}
+                    <SyncStatusBadge collapsed={settings.sidebarCollapsed} onClick={() => setShowBackups(true)} />
+                    <button
+                        type="button"
+                        onClick={() => setFreeUpOpen(open => !open)}
+                        aria-expanded={freeUpOpen || insightActive}
+                        title={t('backups.free_up_space')}
+                        className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium ${insightActive ? 'text-app-accent' : 'text-app-text-secondary hover:text-app-text'}`}
+                    >
+                        <Sparkles className="h-4 w-4 shrink-0" />
+                        {!settings.sidebarCollapsed && <><span className="flex-1 text-start">{t('backups.free_up_space')}</span><ChevronDown className={`h-3.5 w-3.5 transition-transform ${freeUpOpen || insightActive ? 'rotate-180' : ''}`} /></>}
+                    </button>
+                    {(freeUpOpen || insightActive) && ([
                         ['large', FileWarning, t('common.large_files')],
                         ['old', CalendarClock, t('common.old_files')],
                         ['duplicates', Copy, t('common.duplicates')],
-                    ] as const).map(renderSmartViewButton)}
-                    {!settings.sidebarCollapsed && <div className="my-2 h-px bg-app-border-subtle" />}
+                    ] as const).map(item => <div key={item[0]} className={settings.sidebarCollapsed ? '' : 'ms-4'}>{renderSmartViewButton(item)}</div>)}
+                    {!settings.sidebarCollapsed && <div className="my-2" />}
                     <SidebarItem
                         icon={HardDrive}
                         label={t('common.saved_messages')}
@@ -407,10 +429,10 @@ export function Sidebar({
                 </nav>
             {/* Sticky Create Folder section — always visible above the footer */}
             {!settings.sidebarCollapsed && (
-                <div className="shrink-0 overflow-y-auto border-t border-app-border-subtle px-2 py-2" style={{ maxHeight: '40%' }}>
+                <div className="shrink-0 overflow-y-auto px-2 py-2" style={{ maxHeight: '40%' }}>
                     <button
                         onClick={() => setShowNewFolderInput(true)}
-                        className="quiet-control flex h-9 w-full items-center gap-2 border border-dashed border-app-border px-3 text-ui font-medium text-app-text-secondary hover:border-app-border-strong hover:text-app-text"
+                        className="quiet-control flex h-9 w-full items-center gap-2 bg-app-surface-sunken px-3 text-ui font-medium text-app-text-secondary hover:bg-app-hover hover:text-app-text"
                     >
                         <Plus className="w-4 h-4" />
                         {t('common.create_folder')}
@@ -423,12 +445,13 @@ export function Sidebar({
                 </div>
             )}
 
+            {showBackups && <Suspense fallback={null}><BackupsDialog folders={folders} onCreateFolder={onCreate} onClose={() => setShowBackups(false)} /></Suspense>}
+
             {showNewFolderInput && (
                 <CreateFolderDialog onClose={() => setShowNewFolderInput(false)} onCreate={onCreate} />
             )}
 
             <div className={`flex flex-col border-t border-app-border-subtle p-2 ${settings.sidebarCollapsed ? 'items-center gap-2' : 'gap-2'}`}>
-                <SyncStatusBadge collapsed={settings.sidebarCollapsed} />
                 {settings.sidebarCollapsed ? (
                     <>
                         <div

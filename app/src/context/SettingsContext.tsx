@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '../config/defaultSettings';
 import { configureCrashTelemetry } from '../services/crashTelemetry';
 import {
     readPersistedSettings,
+    readPersistedViewModeSaved,
     resolveLegacyProxyPassword,
     writePersistedSettings,
 } from '../services/settingsPersistence';
@@ -19,6 +20,8 @@ interface SettingsContextType {
     resetSettings: () => void;
     isLoaded: boolean;
     hasStoredSettings: boolean;
+    /** Read once at load: null until read. Used to honour a view saved before styles chose defaults. */
+    viewModeSaved: boolean | null;
     persistenceStatus: 'loading' | 'saved' | 'saving' | 'error';
     retryPersistence: () => Promise<void>;
 }
@@ -29,6 +32,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
     const [isLoaded, setIsLoaded] = useState(false);
     const [hasStoredSettings, setHasStoredSettings] = useState(false);
+    const [viewModeSaved, setViewModeSaved] = useState<boolean | null>(null);
     // Before the first successful read, defaults are only a display fallback.
     const unmergedEdits = useRef<Partial<Settings> | null>({});
     const latestSettingsRef = useRef<Settings>(DEFAULT_SETTINGS);
@@ -70,9 +74,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                     loadFailed = error !== 'proxy_legacy_password_requires_clear';
                 }
             }
+            // Read before any later save can add a viewMode to a file that never had one.
+            const savedViewMode = readFailed ? null : await readPersistedViewModeSaved().catch(() => null);
             setIsLoaded(true);
             if (revision !== persistenceRevisionRef.current) return;
             if (!readFailed) acceptStoredSettings(loaded);
+            setViewModeSaved(savedViewMode);
             setPersistenceStatus(loadFailed ? 'error' : 'saved');
             if (loadFailed) throw new Error('Settings loading failed');
             retryOperationRef.current = 'save';
@@ -155,7 +162,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     );
 
     return (
-        <SettingsContext.Provider value={{ settings, updateSetting, updateSettings, setCrashReportingConsent, resetSettings, isLoaded, hasStoredSettings, persistenceStatus, retryPersistence }}>
+        <SettingsContext.Provider value={{ settings, updateSetting, updateSettings, setCrashReportingConsent, resetSettings, isLoaded, hasStoredSettings, viewModeSaved, persistenceStatus, retryPersistence }}>
             {children}
         </SettingsContext.Provider>
     );

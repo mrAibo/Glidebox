@@ -13,6 +13,7 @@ import {
     List,
     Moon,
     MoreHorizontal,
+    Palette,
     Settings,
     Share2,
     Keyboard,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../context/ThemeContext';
+import { APP_STYLES } from '../../../theme/styles';
 import { useSettings } from '../../../context/SettingsContext';
 import { Button, IconButton, MenuItem, MenuPanel, SearchField, Select } from '../../ui';
 import type { SortDirection, SortField } from './FileExplorer';
@@ -34,7 +36,7 @@ import { stopControlShortcuts, useTopBarController } from './useTopBarController
 const toolbarIcon = 'h-3.5 w-3.5';
 const menuIcon = `${toolbarIcon} text-app-text-secondary`;
 const filterField = 'search-filter-field text-xs font-medium text-app-text-secondary';
-const filterPill = (active: boolean) => `quiet-control min-h-8 border px-3 text-badge font-medium ${active ? 'border-app-accent/25 bg-app-selected text-app-accent' : 'border-app-border text-app-text-secondary hover:text-app-text'}`;
+const filterPill = (active: boolean) => `quiet-control min-h-8 border px-3 text-badge font-medium ${active ? 'border-transparent bg-app-selected text-app-accent' : 'border-transparent bg-app-surface-sunken text-app-text-secondary hover:text-app-text'}`;
 
 interface TopBarProps {
     currentFolderName: string;
@@ -93,7 +95,8 @@ export function TopBar({
     searchFilters,
     onSearchFiltersChange,
 }: TopBarProps) {
-    const { theme, toggleTheme } = useTheme();
+    const { theme, toggleTheme, appStyle, setStyleChoice } = useTheme();
+    const cycleStyle = () => setStyleChoice(APP_STYLES[(APP_STYLES.findIndex(x => x.id === appStyle?.id) + 1) % APP_STYLES.length].id);
     const { t } = useTranslation();
     const { settings } = useSettings();
     const {
@@ -122,7 +125,8 @@ export function TopBar({
     return (
         <>
             <header
-                className="desktop-chrome-row quiet-toolbar sticky top-0 z-20 gap-2.5 px-3"
+                className="desktop-chrome-row quiet-toolbar sticky top-0 z-20 flex-wrap gap-x-2.5 gap-y-1.5 px-3 py-1.5"
+                style={{ height: 'auto' }}
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={stopControlShortcuts}
             >
@@ -131,7 +135,7 @@ export function TopBar({
                     <span className="shrink-0 text-app-text-tertiary" aria-hidden="true">/</span>
                     <span className="truncate font-medium text-app-text" title={currentFolderName}>{currentFolderName}</span>
                 </div>
-                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <div className="flex min-w-[min(100%,14rem)] flex-1 items-center gap-1.5">
                     <SearchField
                         data-file-search
                         aria-label={searchLabel}
@@ -158,7 +162,7 @@ export function TopBar({
 
                     </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="ms-auto flex shrink-0 items-center gap-1.5">
                     {settings.proxyEnabled && settings.proxyLiveStateEnabled && (
                         <div className="quiet-control hidden h-7 items-center gap-1.5 px-2 text-badge text-app-text-secondary xl:flex" title={!proxyStatus ? 'Proxy status: checking…' : proxyStatus.reachable ? `Proxy active: ${proxyStatus.latency_ms}ms latency` : 'Proxy status: unreachable'}>
                             <span className={`h-1.5 w-1.5 rounded-full ${!proxyStatus ? 'bg-app-warning animate-pulse' : proxyStatus.reachable ? 'bg-app-success' : 'bg-app-danger'}`} />
@@ -176,6 +180,7 @@ export function TopBar({
                                 <MenuItem onClick={() => runMoreAction(onDownloadFolder)}><HardDrive className={menuIcon} />{t('files.download_folder')}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(onRemoteUploadClick)}><Globe className={menuIcon} />{t('files.remote_upload')}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(toggleTheme)}>{theme === 'dark' ? <Sun className={menuIcon} /> : <Moon className={menuIcon} />}{theme === 'dark' ? t('common.light_mode') : t('common.dark_mode')}</MenuItem>
+                                <MenuItem onClick={() => runMoreAction(cycleStyle)}><Palette className={menuIcon} />{t('styles.cycle', { name: t(`styles.names.${appStyle?.id ?? 'warm'}`) })}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(onShowShortcuts)}><Keyboard className={menuIcon} />{t('ui_copy.keyboard_shortcuts')}</MenuItem>
                                 <MenuItem onClick={() => runMoreAction(onShowHelp)}><HelpCircle className={menuIcon} />{t('ui_copy.help_faq')}</MenuItem>
                                 <div className="my-1 h-px bg-app-border-subtle" />
@@ -186,7 +191,7 @@ export function TopBar({
                 </div>
             </header>
 
-            <section className="space-y-3 border-b border-app-border-subtle px-4 pb-3 pt-4 md:px-6" aria-label={t('common.files')} onKeyDown={stopControlShortcuts}>
+            <section className="space-y-3 px-4 pb-3 pt-4 md:px-6" aria-label={t('common.files')} onKeyDown={stopControlShortcuts}>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="min-w-0">
                         <h1 className="truncate text-xl font-semibold tracking-[-0.01em] text-app-text" title={currentFolderName}>{currentFolderName}</h1>
@@ -205,7 +210,7 @@ export function TopBar({
                             ['size', true, searchFilters.size !== 'any' && t(`workspace.sizes.${searchFilters.size}`)],
                             ['scope', true, searchFilters.scope === 'all' && t('workspace.all_folders')],
                         ] as const).map(([key, active, label]) => label && <button key={key} type="button" data-file-filter-trigger onClick={toggleSearchFilters} className={filterPill(active)} aria-expanded={showSearchFilters}>{label}</button>)}
-                        <div className="ms-1 flex items-center rounded-control border border-app-border bg-app-surface-sunken/45 p-0.5" role="group" aria-label={`${t('files.switch_list')} / ${t('files.switch_grid')}`}>
+                        <div className="ms-1 flex items-center rounded-control bg-app-surface-sunken p-0.5" role="group" aria-label={`${t('files.switch_list')} / ${t('files.switch_grid')}`}>
                             <IconButton label={t('files.switch_list')} aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'bg-app-surface-raised text-app-text shadow-sm' : ''} onClick={() => setViewMode('list')}><List className={toolbarIcon} /></IconButton>
                             <IconButton label={t('files.switch_grid')} aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'bg-app-surface-raised text-app-text shadow-sm' : ''} onClick={() => setViewMode('grid')}><LayoutGrid className={toolbarIcon} /></IconButton>
                         </div>

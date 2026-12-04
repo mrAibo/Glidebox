@@ -1508,5 +1508,58 @@
     "verify_bundle": "Controlla la passphrase e la tua copia del pacchetto.",
     "replace_keys": "Nel pacchetto mancano delle chiavi. Sostituendo la cassaforte potresti rendere illeggibili i file che le usano. Continuare?",
     "file_limit": "Il file supera il limite di dimensione di Telegram. Dividilo prima del caricamento."
+  },
+  "backups": {
+    "title": "Backup",
+    "free_up_space": "Libera spazio",
+    "add": "Aggiungi backup",
+    "empty": "Un backup conserva al sicuro in Telegram una copia di una cartella del tuo computer e la aggiorna per te.",
+    "step_of": "Passaggio {{current}} di 3",
+    "step_folder": "Scegli una cartella sul tuo computer",
+    "step_destination": "Scegli dove conservarla in Telegram",
+    "step_mode": "Scegli come funziona",
+    "next": "Avanti",
+    "back": "Indietro",
+    "start": "Avvia backup",
+    "mode_upload": "Solo caricamento (backup)",
+    "mode_upload_desc": "Copia i file nuovi e modificati dal computer a Telegram e non modifica mai il computer.",
+    "mode_download": "Solo scaricamento",
+    "mode_download_desc": "Copia i file da Telegram al computer e non modifica mai Telegram.",
+    "mode_both": "In entrambe le direzioni",
+    "mode_both_desc": "Mantiene uguali i due lati: una modifica da una parte viene copiata sull'altra.",
+    "deletions_hint": "I file eliminati non vengono rimossi dall'altro lato a meno che tu non lo attivi.",
+    "more_options": "Altre opzioni",
+    "started": "Backup avviato"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "Benvenuto in Telegram Drive",
+      "welcome_desc": "Accedere richiede due semplici passaggi.",
+      "step_1": "Passaggio 1 di 2 · Le tue credenziali API di Telegram",
+      "step_1_desc": "Telegram chiede a ogni app di usare un proprio ID e hash API gratuiti. Li inserisci una sola volta e restano su questo dispositivo.",
+      "step_2": "Passaggio 2 di 2 · Scansiona un codice QR",
+      "guide_title": "Come ottenerle",
+      "guide_1": "Apri <portal>my.telegram.org</portal> e accedi con il tuo numero di telefono.",
+      "guide_2": "Scegli «API development tools» e crea un’applicazione con il nome che preferisci.",
+      "guide_3": "Copia l’ID e l’hash API mostrati lì nei campi qui sopra."
+    },
+    "settings": {
+      "group_appearance": "Aspetto"
+    }
+  },
+  "styles": {
+    "title": "Aspetto",
+    "names": {
+      "warm": "Caldo",
+      "light": "Chiaro",
+      "dark": "Scuro",
+      "graphite": "Grafite",
+      "midnight": "Mezzanotte",
+      "pastel": "Pastello"
+    },
+    "pair_light": "Stile con dispositivo chiaro",
+    "pair_dark": "Stile con dispositivo scuro",
+    "cycle": "Stile: {{name}}",
+    "accents": "Palette di accento"
   }
 }

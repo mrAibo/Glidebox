@@ -1501,5 +1501,58 @@
     "verify_bundle": "請檢查通關密語和已儲存的復原套件副本。",
     "replace_keys": "此套件缺少部分金鑰。取代保險庫可能導致使用這些金鑰的檔案無法讀取。要繼續嗎？",
     "file_limit": "檔案超過 Telegram 的大小限制，請分割後再上傳。"
+  },
+  "backups": {
+    "title": "備份",
+    "free_up_space": "釋放空間",
+    "add": "新增備份",
+    "empty": "備份會將電腦上資料夾的副本安全保存在 Telegram，並自動為你保持更新。",
+    "step_of": "第 {{current}} 步，共 3 步",
+    "step_folder": "選擇電腦上的資料夾",
+    "step_destination": "選擇在 Telegram 中的存放位置",
+    "step_mode": "選擇運作方式",
+    "next": "下一步",
+    "back": "返回",
+    "start": "開始備份",
+    "mode_upload": "僅上傳（備份）",
+    "mode_upload_desc": "將新增和變更的檔案從電腦複製到 Telegram，絕不變更你的電腦。",
+    "mode_download": "僅下載",
+    "mode_download_desc": "將檔案從 Telegram 複製到電腦，絕不變更 Telegram。",
+    "mode_both": "雙向",
+    "mode_both_desc": "讓兩邊保持一致，任一邊的變更都會複製到另一邊。",
+    "deletions_hint": "除非你開啟此選項，否則已刪除的檔案不會從另一邊移除。",
+    "more_options": "更多選項",
+    "started": "備份已開始"
+  },
+  "shell": {
+    "auth": {
+      "welcome": "歡迎使用 Telegram Drive",
+      "welcome_desc": "登入只需簡單兩步。",
+      "step_1": "第 1 步（共 2 步）· 你的 Telegram API 憑證",
+      "step_1_desc": "Telegram 要求每個應用程式使用自己的免費 API ID 和雜湊值。你只需輸入一次，它們會保留在此裝置上。",
+      "step_2": "第 2 步（共 2 步）· 掃描 QR 碼",
+      "guide_title": "如何取得",
+      "guide_1": "開啟 <portal>my.telegram.org</portal>，以手機號碼登入。",
+      "guide_2": "選擇「API development tools」，用任意名稱建立應用程式。",
+      "guide_3": "將那裡顯示的 API ID 和 API hash 複製到上方欄位。"
+    },
+    "settings": {
+      "group_appearance": "外觀"
+    }
+  },
+  "styles": {
+    "title": "外觀",
+    "names": {
+      "warm": "溫暖",
+      "light": "明亮",
+      "dark": "深色",
+      "graphite": "石墨",
+      "midnight": "午夜",
+      "pastel": "粉彩"
+    },
+    "pair_light": "裝置為淺色時的樣式",
+    "pair_dark": "裝置為深色時的樣式",
+    "cycle": "樣式: {{name}}",
+    "accents": "強調色調色盤"
   }
 }

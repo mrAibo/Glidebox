@@ -11,7 +11,7 @@ import { previewSyncPair } from '../../../services/syncService';
 import { userFacingError } from '../../../services/userFacingError';
 import { SyncPlanPreview } from './SyncPlanPreview';
 
-const DEFAULT_IGNORES = '.git/\nnode_modules/\n.DS_Store';
+export const DEFAULT_IGNORES = '.git/\nnode_modules/\n.DS_Store';
 
 export function SyncSettingsPanel() {
   const { t } = useTranslation();
