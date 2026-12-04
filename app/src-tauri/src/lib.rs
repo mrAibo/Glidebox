@@ -989,8 +989,9 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_notification::init());
 
-    // In-app updates are off until this fork ships its own updater key; register
-    // tauri_plugin_updater again together with plugins.updater in tauri.conf.json.
+    // The updater plugin is not supported on Android (APKs are installed manually).
+    #[cfg(not(target_os = "android"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());

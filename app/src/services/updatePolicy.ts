@@ -7,8 +7,5 @@ export const INITIAL_UPDATE_CHECK_DELAY_MS = 5_000;
  */
 export const UPDATE_RECHECK_INTERVAL_MS = 6 * 60 * 60 * 1_000;
 
-/**
- * In-app updates stay off until this fork publishes signed releases with its own
- * updater key; until then Settings links to the releases page instead.
- */
-export const IN_APP_UPDATES_ENABLED = false;
+/** In-app updates install releases signed with this fork's updater key. */
+export const IN_APP_UPDATES_ENABLED = true;
