@@ -1302,6 +1302,14 @@ fn incremental_sync_scanning_reuses_recorded_hashes_and_still_sees_real_changes(
     // A file written moments ago is recorded without a trusted timestamp, so
     // the next incremental scan reads it again instead of assuming it is unchanged.
     std::fs::write(folder.join("fresh.txt"), b"just written").unwrap();
+    // Pin the mtime ahead of the clock so a slow runner cannot age the file
+    // past the racy window between this write and sync_record.
+    std::fs::File::options()
+        .write(true)
+        .open(folder.join("fresh.txt"))
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60))
+        .unwrap();
     let plan = app.ok(
         json!({"command":"sync_cycle","pairId":pair,"remoteFiles":remote,"scanner":"incremental"}),
     );
