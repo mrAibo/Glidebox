@@ -3,7 +3,7 @@ use sqlite::{Connection, State};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-const APPLICATION_SCHEMA_VERSION: i64 = 4;
+const APPLICATION_SCHEMA_VERSION: i64 = 5;
 const BASELINE_SCHEMA_VERSION: i64 = 1;
 const ENCRYPTION_SCHEMA_VERSION: i64 = 3;
 const BASELINE_NAME: &str = "baseline_known_schema";
@@ -16,6 +16,9 @@ const FILE_INVENTORY_MIGRATION_DEFINITION: &str = "3:telegram_file_inventory:fil
 
 const SHARE_OWNER_MIGRATION_NAME: &str = "account_owned_share_links";
 const SHARE_OWNER_MIGRATION_DEFINITION: &str = "4:account_owned_share_links:shared_links(owner_id INTEGER NULL);legacy_unowned_links_quarantined";
+const SYNC_ORPHANS_MIGRATION_NAME: &str = "sync_upload_orphans";
+const SYNC_ORPHANS_MIGRATION_DEFINITION: &str =
+    "5:sync_upload_orphans:sync_orphans(pair_id,message_id,relative_path,created_at,last_error)";
 
 const MIGRATION_LEDGER_SQL: &str = "CREATE TABLE app_schema_migrations (
         version INTEGER PRIMARY KEY,
@@ -37,6 +40,7 @@ const KNOWN_TABLES: &[&str] = &[
     "schema_version",
     "shared_links",
     "sync_log",
+    "sync_orphans",
     "sync_pairs",
     "sync_settings",
     "sync_state",
@@ -150,6 +154,14 @@ const SYNC_LOG_COLUMNS: &[&str] = &[
     "relative_path",
     "detail",
     "created_at",
+];
+
+const SYNC_ORPHAN_COLUMNS: &[&str] = &[
+    "pair_id",
+    "message_id",
+    "relative_path",
+    "created_at",
+    "last_error",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -277,6 +289,7 @@ pub fn inspect_schema(conn: &Connection) -> Result<SchemaLayout, String> {
         validate_sync_migration(conn, has_sync)?;
         validate_file_inventory_migration(conn, has_file_inventory)?;
         validate_share_owner_migration(conn)?;
+        validate_sync_orphans_migration(conn)?;
         if !(has_groups && has_encryption && has_file_activity) {
             return Err(
                 "Managed database is missing tables required by its recorded schema version. No changes were made."
@@ -545,6 +558,80 @@ pub fn install_share_ownership(conn: &Connection) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         statement
             .bind((2, share_owner_checksum().as_str()))
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind((3, crate::app_time::unix_seconds()))
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind((4, env!("CARGO_PKG_VERSION")))
+            .map_err(|e| e.to_string())?;
+        statement.next().map_err(|e| e.to_string())?;
+        Ok(())
+    })();
+    let result = result.and_then(|()| conn.execute("COMMIT").map_err(|e| e.to_string()));
+    if result.is_err() {
+        let _ = conn.execute("ROLLBACK");
+    }
+    result
+}
+
+fn sync_orphans_checksum() -> String {
+    format!(
+        "{:x}",
+        Sha256::digest(SYNC_ORPHANS_MIGRATION_DEFINITION.as_bytes())
+    )
+}
+
+fn validate_sync_orphans_migration(conn: &Connection) -> Result<(), String> {
+    let has_table = table_exists(conn, "sync_orphans")?;
+    let mut statement = conn
+        .prepare("SELECT name, checksum FROM app_schema_migrations WHERE version=5")
+        .map_err(|e| e.to_string())?;
+    let recorded = matches!(statement.next().map_err(|e| e.to_string())?, State::Row);
+    if recorded != has_table {
+        return Err(
+            "Sync orphan queue and its migration record do not match. No changes were made.".into(),
+        );
+    }
+    if recorded {
+        validate_columns(conn, "sync_orphans", SYNC_ORPHAN_COLUMNS)?;
+        if statement.read::<String, _>(0).map_err(|e| e.to_string())? != SYNC_ORPHANS_MIGRATION_NAME
+            || statement.read::<String, _>(1).map_err(|e| e.to_string())? != sync_orphans_checksum()
+        {
+            return Err(
+                "Sync orphan migration does not match this build. No changes were made.".into(),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Queue of Telegram messages a rolled-back sync upload could not delete.
+/// Additive: no existing table or row is touched.
+pub fn install_sync_orphans(conn: &Connection) -> Result<(), String> {
+    validate_sync_orphans_migration(conn)?;
+    if table_exists(conn, "sync_orphans")? {
+        return Ok(());
+    }
+    conn.execute("BEGIN IMMEDIATE").map_err(|e| e.to_string())?;
+    let result = (|| {
+        conn.execute(
+            "CREATE TABLE sync_orphans (
+                pair_id INTEGER NOT NULL,
+                message_id INTEGER NOT NULL,
+                relative_path TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                last_error TEXT,
+                PRIMARY KEY (pair_id, message_id)
+            )",
+        )
+        .map_err(|e| e.to_string())?;
+        let mut statement = conn.prepare("INSERT INTO app_schema_migrations(version,name,checksum,applied_at,app_version) VALUES(5,?,?,?,?)").map_err(|e| e.to_string())?;
+        statement
+            .bind((1, SYNC_ORPHANS_MIGRATION_NAME))
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind((2, sync_orphans_checksum().as_str()))
             .map_err(|e| e.to_string())?;
         statement
             .bind((3, crate::app_time::unix_seconds()))

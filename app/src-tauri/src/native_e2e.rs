@@ -1708,6 +1708,9 @@ impl Driver {
             | "sync_cycle"
             | "sync_record"
             | "sync_execute"
+            | "sync_channel"
+            | "sync_pass"
+            | "sync_orphans"
             | "zip_folder_fixture"
             | "limits_account"
             | "remote_import_gate"
@@ -5216,7 +5219,12 @@ impl Driver {
                     _ => return Err("Unknown scanner".into()),
                 };
                 let synced = sync_engine::load_synced_tree(&db, pair_id).await?;
-                let remote = sync_engine::build_remote_tree(&files, &synced, &pair.preferences)?;
+                let remote = sync_engine::build_remote_tree(
+                    &files,
+                    &synced,
+                    &pair.preferences,
+                    &Default::default(),
+                )?;
                 let mut prepared =
                     sync_engine::prepare_reconciliation(&db, &pair, mode, synced, remote).await?;
                 sync_engine::drop_settled_skips(&mut prepared);
@@ -5285,6 +5293,89 @@ impl Driver {
                     .map_err(error)?;
                 let results = results.await.map_err(error)?;
                 serde_json::to_value(results).map_err(error)
+            }
+            "sync_channel" => {
+                // The fixture Telegram channel of the orphan journeys: create it,
+                // make its deletes fail, change the next uploaded file, or remove
+                // a message behind the application's back. Replies with its files.
+                let app = self.sync_app()?;
+                app.state::<Arc<NativeSyncFixture>>()
+                    .configure_channel(&request)
+            }
+            "sync_pass" => {
+                // One full production pass of the mapping (orphan retry, scan,
+                // plan, execute, journal) against the fixture channel. The pass's
+                // own failure is the answer under test, not a fixture error.
+                let pair_id = request["pairId"].as_i64().ok_or("Missing pairId")?;
+                let app = self.sync_app()?.handle().clone();
+                app.state::<Arc<NativeSyncFixture>>().set_owner(Some(101));
+                let db = crate::db::init_db_at(&self.root)?;
+                let pair = sync_config::load_pairs(db.clone(), false)
+                    .await?
+                    .into_iter()
+                    .find(|pair| pair.id == pair_id)
+                    .ok_or("Sync mapping was not found")?;
+                let mut settings = sync_config::load_settings(db.clone()).await?;
+                // Never read the developer's own encryption preference.
+                settings.encryption = "standard".into();
+                let runtime = tokio::runtime::Handle::current();
+                let (done, outcome) = tokio::sync::oneshot::channel();
+                std::thread::Builder::new()
+                    .stack_size(256 << 20)
+                    .spawn(move || {
+                        let _ = done.send(
+                            runtime
+                                .block_on(sync_engine::fixture_pass(&app, &db, &pair, &settings)),
+                        );
+                    })
+                    .map_err(error)?;
+                Ok(match outcome.await.map_err(error)? {
+                    Ok((pending, conflicts, execution_error)) => {
+                        json!({"pending":pending,"conflicts":conflicts,"executionError":execution_error})
+                    }
+                    Err(message) => json!({"error":message}),
+                })
+            }
+            "sync_orphans" => {
+                // The orphan queue and the sync log of a mapping, read from SQLite.
+                let pair_id = request["pairId"].as_i64().ok_or("Missing pairId")?;
+                let db = crate::db::init_db_at(&self.root)?;
+                crate::db::with_connection(db, move |connection| {
+                    let mut table = connection
+                        .prepare("SELECT COUNT(*) FROM sqlite_master WHERE name = 'sync_orphans'")
+                        .map_err(error)?;
+                    table.next().map_err(error)?;
+                    let has_table = table.read::<i64, _>(0).map_err(error)? > 0;
+                    drop(table);
+                    let mut orphans = Vec::new();
+                    if has_table {
+                        let mut query = connection
+                            .prepare("SELECT message_id, relative_path, last_error FROM sync_orphans WHERE pair_id = ? ORDER BY message_id")
+                            .map_err(error)?;
+                        query.bind((1, pair_id)).map_err(error)?;
+                        while let sqlite::State::Row = query.next().map_err(error)? {
+                            orphans.push(json!({
+                                "messageId": query.read::<i64, _>(0).map_err(error)?,
+                                "path": query.read::<String, _>(1).map_err(error)?,
+                                "lastError": query.read::<Option<String>, _>(2).map_err(error)?,
+                            }));
+                        }
+                    }
+                    let mut query = connection
+                        .prepare("SELECT action, relative_path, detail FROM sync_log WHERE pair_id = ? ORDER BY id")
+                        .map_err(error)?;
+                    query.bind((1, pair_id)).map_err(error)?;
+                    let mut log = Vec::new();
+                    while let sqlite::State::Row = query.next().map_err(error)? {
+                        log.push(json!({
+                            "action": query.read::<String, _>(0).map_err(error)?,
+                            "path": query.read::<Option<String>, _>(1).map_err(error)?,
+                            "detail": query.read::<Option<String>, _>(2).map_err(error)?,
+                        }));
+                    }
+                    Ok(json!({"table":has_table,"orphans":orphans,"log":log}))
+                })
+                .await
             }
             "zip_folder_fixture" => {
                 // Production archiver below a private fixture root, limited as

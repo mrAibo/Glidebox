@@ -1,11 +1,11 @@
 //! Controlled Telegram boundary for the opt-in native process journeys.
 //! The production engine, watchers, local scanner, planner and SQLite remain real.
-use super::{planner::FileTree, SyncPair};
+use super::{planner::FileTree, RemoteFile, SyncPair};
 use crate::workspace::AccountGuard;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicUsize, Ordering},
         Arc, Mutex,
@@ -15,11 +15,26 @@ use std::{
 use tauri::{Listener, Manager};
 use tokio::sync::Notify;
 
+/// A fixture Telegram channel holding the file messages of one mapping. It
+/// stands in for Telegram only: uploads, renames, deletes and scans of the
+/// production engine run against it instead of a client.
+#[derive(Default)]
+struct Channel {
+    files: Vec<RemoteFile>,
+    last_id: i32,
+    /// Every delete fails while set, like a dead network.
+    deletes_fail: bool,
+    /// Written over the next uploaded file once it was read, like an editor
+    /// saving the file while it uploads.
+    edit_next_upload: Option<Vec<u8>>,
+}
+
 pub(crate) struct NativeSyncFixture {
     pub root: PathBuf,
     started: std::time::Instant,
     owner: Mutex<Option<i64>>,
     remote: Mutex<HashMap<i64, FileTree>>,
+    channel: Mutex<Option<Channel>>,
     pub scans: AtomicUsize,
     pub probes: AtomicUsize,
     history: Mutex<Vec<Value>>,
@@ -37,6 +52,7 @@ impl NativeSyncFixture {
             started: std::time::Instant::now(),
             owner: Mutex::new(None),
             remote: Mutex::new(remote),
+            channel: Mutex::new(None),
             scans: AtomicUsize::new(0),
             probes: AtomicUsize::new(0),
             history: Mutex::new(Vec::new()),
@@ -57,23 +73,128 @@ impl NativeSyncFixture {
         *self.owner.lock().unwrap()
     }
 
-    pub async fn scan(&self, pair: &SyncPair, account: &AccountGuard) -> Result<FileTree, String> {
+    /// Counts one scan and refuses it while offline or for another account.
+    pub fn admit_scan(&self, account: &AccountGuard) -> Result<(), String> {
         account.validate()?;
         self.scans.fetch_add(1, Ordering::SeqCst);
         match self.owner() {
-            Some(owner) if owner == account.owner => Ok(self
-                .remote
-                .lock()
-                .unwrap()
-                .get(&pair.id)
-                .cloned()
-                .unwrap_or_default()),
+            Some(owner) if owner == account.owner => Ok(()),
             Some(_) => Err("ACCOUNT_CHANGED: Fixture Telegram account changed".into()),
             None => Err(
                 "Telegram is offline; remote tree unavailable, so no reconciliation was attempted"
                     .into(),
             ),
         }
+    }
+
+    pub async fn scan(&self, pair: &SyncPair, account: &AccountGuard) -> Result<FileTree, String> {
+        self.admit_scan(account)?;
+        Ok(self
+            .remote
+            .lock()
+            .unwrap()
+            .get(&pair.id)
+            .cloned()
+            .unwrap_or_default())
+    }
+
+    /// The file messages of the fixture channel; `None` when the journey did
+    /// not create one.
+    pub fn channel_files(&self) -> Option<Vec<RemoteFile>> {
+        self.channel
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|channel| channel.files.clone())
+    }
+
+    /// Create the channel if needed and apply the journey's changes to it.
+    pub fn configure_channel(&self, request: &Value) -> Result<Value, String> {
+        let mut guard = self.channel.lock().unwrap();
+        let channel = guard.get_or_insert_with(Channel::default);
+        if let Some(fail) = request["failDeletes"].as_bool() {
+            channel.deletes_fail = fail;
+        }
+        if let Some(text) = request["editNextUpload"].as_str() {
+            channel.edit_next_upload = Some(text.as_bytes().to_vec());
+        }
+        // A message removed behind the application's back.
+        if let Some(id) = request["removeMessage"].as_i64() {
+            channel
+                .files
+                .retain(|file| i64::from(file.message_id) != id);
+        }
+        Ok(json!(channel
+            .files
+            .iter()
+            .map(|file| json!({
+                "messageId": file.message_id,
+                "caption": file.caption,
+                "name": file.document_name,
+                "size": file.file_size,
+            }))
+            .collect::<Vec<_>>()))
+    }
+
+    pub fn has_channel(&self) -> bool {
+        self.channel.lock().unwrap().is_some()
+    }
+
+    /// Store the file as a new message named after its file name, as Telegram
+    /// does for an upload that has not been renamed yet.
+    pub fn upload(&self, path: &Path, relative_path: &str) -> Result<i32, String> {
+        let mut guard = self.channel.lock().unwrap();
+        let channel = guard.as_mut().ok_or("No fixture channel")?;
+        let file_size = std::fs::metadata(path)
+            .map_err(|error| error.to_string())?
+            .len();
+        if let Some(bytes) = channel.edit_next_upload.take() {
+            std::fs::write(path, bytes).map_err(|error| error.to_string())?;
+        }
+        channel.last_id += 1;
+        let message_id = channel.last_id;
+        channel.files.push(RemoteFile {
+            message_id,
+            caption: String::new(),
+            document_name: relative_path.rsplit('/').next().map(str::to_owned),
+            media_id: 9_000 + i64::from(message_id),
+            file_size,
+            created_at: 1_700_000_000 + i64::from(message_id),
+            edited_at: None,
+            sync_path: None,
+            plaintext_size: None,
+        });
+        Ok(message_id)
+    }
+
+    /// Sync writes the relative path into the caption of an uploaded file.
+    pub fn rename(&self, message_id: i32, relative_path: &str) -> Result<(), String> {
+        let mut guard = self.channel.lock().unwrap();
+        let channel = guard.as_mut().ok_or("No fixture channel")?;
+        let file = channel
+            .files
+            .iter_mut()
+            .find(|file| file.message_id == message_id)
+            .ok_or("The file was not found; refresh the folder")?;
+        file.caption = relative_path.to_string();
+        file.edited_at = Some(file.created_at + 1);
+        Ok(())
+    }
+
+    /// Same answers as the production delete: a missing message is reported as
+    /// "not found", not as success.
+    pub fn delete(&self, message_id: i32) -> Result<(), String> {
+        let mut guard = self.channel.lock().unwrap();
+        let channel = guard.as_mut().ok_or("No fixture channel")?;
+        if channel.deletes_fail {
+            return Err("Fixture Telegram is unreachable; the delete request failed".into());
+        }
+        let before = channel.files.len();
+        channel.files.retain(|file| file.message_id != message_id);
+        if channel.files.len() == before {
+            return Err("The file was not found; refresh the folder".into());
+        }
+        Ok(())
     }
 
     pub fn install_listener(app: &tauri::AppHandle) {

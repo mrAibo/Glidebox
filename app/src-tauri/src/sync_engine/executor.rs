@@ -227,6 +227,15 @@ async fn upload(
     settings: &SyncSettings,
     account: &crate::workspace::AccountGuard,
 ) -> Result<UploadedFile, String> {
+    #[cfg(feature = "native-e2e")]
+    if let Some(fixture) = fixture_channel(app) {
+        return fixture
+            .upload(path, relative_path)
+            .map(|message_id| UploadedFile {
+                message_id,
+                protected: false,
+            });
+    }
     let protection_mode = upload_protection_mode(app, settings)?;
     let protected = protection_mode.is_some();
     let path = path.to_string_lossy().into_owned();
@@ -380,12 +389,54 @@ fn inherited_protection_mode(app: &tauri::AppHandle) -> Result<Option<String>, S
     }
 }
 
+/// The controlled Telegram channel of the native E2E driver, if it has one.
+#[cfg(feature = "native-e2e")]
+fn fixture_channel(
+    app: &tauri::AppHandle,
+) -> Option<Arc<super::native_fixture::NativeSyncFixture>> {
+    app.try_state::<Arc<super::native_fixture::NativeSyncFixture>>()
+        .map(|fixture| fixture.inner().clone())
+        .filter(|fixture| fixture.has_channel())
+}
+
+/// Write the relative path into the caption of an uploaded file.
+async fn rename_uploaded(
+    app: &tauri::AppHandle,
+    channel_id: i64,
+    message_id: i32,
+    relative_path: &str,
+    account: &crate::workspace::AccountGuard,
+) -> Result<(), String> {
+    #[cfg(feature = "native-e2e")]
+    if let Some(fixture) = fixture_channel(app) {
+        return fixture.rename(message_id, relative_path);
+    }
+    crate::workspace::with_operation_account(
+        account,
+        commands::fs::cmd_rename_file(
+            message_id,
+            Some(channel_id),
+            relative_path.to_string(),
+            app.state::<TelegramState>(),
+            app.state::<DbConnection>(),
+            app.clone(),
+            Some(account.owner.to_string()),
+        ),
+    )
+    .await
+    .map(|_| ())
+}
+
 pub(crate) async fn delete_remote(
     app: &tauri::AppHandle,
     channel_id: i64,
     message_id: i32,
     account: &crate::workspace::AccountGuard,
 ) -> Result<(), String> {
+    #[cfg(feature = "native-e2e")]
+    if let Some(fixture) = fixture_channel(app) {
+        return fixture.delete(message_id);
+    }
     with_flood_wait(app, account, || {
         commands::fs::cmd_delete_file(
             message_id,
@@ -711,14 +762,20 @@ pub async fn execute(
                                                             Ok(current_hash)
                                                                 if current_hash != local.hash =>
                                                             {
-                                                                let _ = delete_remote(
-                                                                    app,
-                                                                    pair.channel_id,
-                                                                    message_id,
-                                                                    account,
-                                                                )
-                                                                .await;
-                                                                Err("Local file changed during upload; uploaded attempt was discarded and will be retried".to_string())
+                                                                let mut detail = "Local file changed during upload; uploaded attempt was discarded and will be retried".to_string();
+                                                                // A copy that stays in Telegram is
+                                                                // queued, not forgotten.
+                                                                if let Some(note) =
+                                                                    super::orphans::discard_upload(
+                                                                        app, db, pair, message_id,
+                                                                        &path, account,
+                                                                    )
+                                                                    .await
+                                                                {
+                                                                    detail =
+                                                                        format!("{detail}. {note}");
+                                                                }
+                                                                Err(detail)
                                                             }
                                                             Ok(_) => match account.validate() {
                                                                 Err(error) => Err(error),
@@ -747,15 +804,14 @@ pub async fn execute(
                                                                     // envelopes. Its path is mapped
                                                                     // by the journaled message id.
                                                                     if !protected {
-                                                                        crate::workspace::with_operation_account(account, commands::fs::cmd_rename_file(
-                                                        message_id,
-                                                        Some(pair.channel_id),
-                                                        path.clone(),
-                                                        app.state::<TelegramState>(),
-                                                        app.state::<DbConnection>(),
-                                                        app.clone(),
-                                                        Some(account.owner.to_string()),
-                                                    )).await.map(|_| ())
+                                                                        rename_uploaded(
+                                                                            app,
+                                                                            pair.channel_id,
+                                                                            message_id,
+                                                                            &path,
+                                                                            account,
+                                                                        )
+                                                                        .await
                                                                     } else {
                                                                         Ok(())
                                                                     }

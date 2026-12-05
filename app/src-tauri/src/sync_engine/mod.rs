@@ -1,5 +1,6 @@
 pub mod config;
 pub mod executor;
+mod orphans;
 pub mod planner;
 pub mod policy;
 pub mod preview;
@@ -22,7 +23,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use sqlite::State;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::File,
     io::Read,
     path::{Path, PathBuf},
@@ -1027,13 +1028,19 @@ fn remote_tree_entry(file: &RemoteFile, relative_path: String) -> TreeEntry {
 }
 
 /// Add one remote file to the tree. Two messages claiming one path stop the
-/// mapping, because deleting or replacing either would be a guess.
+/// mapping, because deleting or replacing either would be a guess. Messages of
+/// rolled-back uploads (`orphans`) are waiting for their deletion and are not
+/// part of the folder at all.
 fn insert_remote_file(
     tree: &mut FileTree,
     file: &RemoteFile,
     known_paths: &HashMap<i32, String>,
     preferences: &policy::SyncPreferences,
+    orphans: &HashSet<i32>,
 ) -> Result<(), String> {
+    if orphans.contains(&file.message_id) {
+        return Ok(());
+    }
     let Some(relative_path) = remote_relative_path(file, known_paths) else {
         return Ok(());
     };
@@ -1062,6 +1069,7 @@ pub(crate) fn build_remote_tree(
     files: &[RemoteFile],
     synced: &SyncedTree,
     preferences: &policy::SyncPreferences,
+    orphans: &HashSet<i32>,
 ) -> Result<FileTree, String> {
     if files.len() > MAX_REMOTE_FILES {
         return Err(format!(
@@ -1071,7 +1079,7 @@ pub(crate) fn build_remote_tree(
     let known_paths = known_message_paths(synced);
     let mut tree = FileTree::new();
     for file in files {
-        insert_remote_file(&mut tree, file, &known_paths, preferences)?;
+        insert_remote_file(&mut tree, file, &known_paths, preferences, orphans)?;
     }
     Ok(tree)
 }
@@ -1251,6 +1259,16 @@ async fn scan_remote_once(
         if *shutdown.borrow() {
             return Err("Folder sync shutdown requested".into());
         }
+        if let Some(files) = fixture.channel_files() {
+            fixture.admit_scan(account)?;
+            let orphans = orphans::ids(&app.state::<DbConnection>(), pair.id).await?;
+            let known_paths = known_message_paths(synced);
+            let mut tree = FileTree::new();
+            for file in &files {
+                insert_remote_file(&mut tree, file, &known_paths, &pair.preferences, &orphans)?;
+            }
+            return Ok(tree);
+        }
         return fixture.scan(pair, account).await;
     }
     let telegram = app.state::<TelegramState>();
@@ -1260,6 +1278,7 @@ async fn scan_remote_once(
     account.validate_client(&client).await?;
     let peer = resolve_peer(&client, Some(pair.channel_id), &telegram.peer_cache).await?;
     let known_paths = known_message_paths(synced);
+    let orphans = orphans::ids(&app.state::<DbConnection>(), pair.id).await?;
     let mut protected = ProtectedPathResolver::new(app, account, &client, pair.channel_id).await?;
     let mut unidentified = 0usize;
     let mut messages = client.iter_messages(&peer);
@@ -1281,7 +1300,10 @@ async fn scan_remote_once(
                 "Telegram channel contains more than {MAX_REMOTE_FILES} file messages; sync paused rather than building an unsafe remote tree"
             ));
         }
-        if is_protected(&file) && !known_paths.contains_key(&file.message_id) {
+        if is_protected(&file)
+            && !known_paths.contains_key(&file.message_id)
+            && !orphans.contains(&file.message_id)
+        {
             match protected.place(&message, &file).await? {
                 ProtectedPlacement::Known(metadata) => {
                     file.sync_path = metadata.sync_path;
@@ -1294,7 +1316,7 @@ async fn scan_remote_once(
                 ProtectedPlacement::Deferred => unidentified += 1,
             }
         }
-        insert_remote_file(&mut tree, &file, &known_paths, &pair.preferences)?;
+        insert_remote_file(&mut tree, &file, &known_paths, &pair.preferences, &orphans)?;
     }
     account.validate()?;
     // Planning without these files could upload a second copy of each. The
@@ -1318,6 +1340,13 @@ async fn fetch_uploaded_entries(
     let mut tree = FileTree::new();
     if uploads.is_empty() {
         return Ok(tree);
+    }
+    #[cfg(feature = "native-e2e")]
+    if let Some(files) = app
+        .try_state::<Arc<native_fixture::NativeSyncFixture>>()
+        .and_then(|fixture| fixture.channel_files())
+    {
+        return Ok(uploaded_tree(uploads, &files));
     }
     let telegram = app.state::<TelegramState>();
     let client = telegram
@@ -1948,6 +1977,26 @@ pub(crate) async fn record_results(
     Ok(())
 }
 
+/// One full pass of a mapping, as the engine runs it, for the native E2E driver.
+#[cfg(feature = "native-e2e")]
+pub(crate) async fn fixture_pass(
+    app: &tauri::AppHandle,
+    db: &DbConnection,
+    pair: &SyncPair,
+    settings: &config::SyncSettings,
+) -> Result<(usize, usize, Option<String>), String> {
+    let shutdown = app.state::<SyncEngine>().subscribe_shutdown()?;
+    reconcile_pair(
+        app,
+        db,
+        pair,
+        settings,
+        shutdown,
+        LocalScanMode::HashEveryFile,
+    )
+    .await
+}
+
 async fn reconcile_pair(
     app: &tauri::AppHandle,
     db: &DbConnection,
@@ -1957,6 +2006,9 @@ async fn reconcile_pair(
     scan_mode: LocalScanMode,
 ) -> Result<(usize, usize, Option<String>), String> {
     let account = pair_account(app, pair)?;
+    // Before anything is read from Telegram: a rolled-back upload that could
+    // not be deleted last time is deleted now.
+    orphans::retry(app, db, pair, &account).await?;
     retry_pending_cleanup(app, db, pair, &account).await?;
     let synced = load_synced_tree(db, pair.id).await?;
     let remote = scan_remote(app, pair, &synced, shutdown.clone(), &account).await?;

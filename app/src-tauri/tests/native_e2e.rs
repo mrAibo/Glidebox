@@ -342,9 +342,9 @@ fn database_upgrade_preserves_legacy_rows_and_backup_across_process_restarts() {
         )).unwrap();
     drop(database);
     let mut app = Backend::start(&fixture.0);
-    assert_eq!(app.ok(json!({"command":"database"}))["version"], 4);
+    assert_eq!(app.ok(json!({"command":"database"}))["version"], 5);
     app.stop();
-    let backup = fixture.path("shares.db.pre-migration-v4");
+    let backup = fixture.path("shares.db.pre-migration-v5");
     assert!(backup.is_file());
     let backup_database = sqlite::open(backup).unwrap();
     let mut query = backup_database
@@ -360,7 +360,7 @@ fn database_upgrade_preserves_legacy_rows_and_backup_across_process_restarts() {
     drop(integrity);
     drop(backup_database);
     let mut app = Backend::start(&fixture.0);
-    assert_eq!(app.ok(json!({"command":"database"}))["version"], 4);
+    assert_eq!(app.ok(json!({"command":"database"}))["version"], 5);
     app.stop();
     let database = sqlite::open(fixture.path("shares.db")).unwrap();
     let mut query = database
@@ -12383,4 +12383,162 @@ fn audit_limits_upload_lets_a_3_gb_file_through_the_size_check_for_a_premium_acc
         let error = reply["error"].as_str().unwrap_or_default();
         assert!(!error.contains("Telegram limit"), "{protection}: {reply}");
     }
+}
+
+// Rolled-back sync uploads. Telegram is a controlled fixture channel (no live
+// account): the engine's pass, scan, planner, executor, hashing and SQLite are
+// the production ones; only upload, rename, delete and the channel listing are
+// answered by the fixture, which can fail every delete or edit the file while
+// it "uploads".
+const AUDIT_ORPHAN_EDIT: &str = "edited while it was uploading";
+
+fn audit_sync_orphan_pass(app: &mut Backend, pair: i64) -> Value {
+    app.ok_before(
+        json!({"command":"sync_pass","pairId":pair}),
+        Duration::from_secs(120),
+    )
+}
+
+fn audit_sync_orphan_queue(app: &mut Backend, pair: i64) -> Value {
+    app.ok(json!({"command":"sync_orphans","pairId":pair}))
+}
+
+fn audit_sync_orphan_channel(app: &mut Backend) -> Vec<(i64, String, String)> {
+    app.ok(json!({"command":"sync_channel"}))
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| {
+            (
+                file["messageId"].as_i64().unwrap(),
+                file["name"].as_str().unwrap_or_default().to_string(),
+                file["caption"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+/// A first pass in which `f.txt` is edited during its upload and the delete of
+/// the discarded copy fails. Leaves the file settled and deletes still failing.
+fn audit_sync_orphan_first_pass() -> (Fixture, Backend, i64, PathBuf) {
+    let fixture = Fixture::new();
+    let folder = sync_folder(&fixture);
+    let file = folder.join("f.txt");
+    std::fs::write(&file, "content before the edit").unwrap();
+    settle(&file);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel","failDeletes":true,"editNextUpload":AUDIT_ORPHAN_EDIT}));
+    let first = audit_sync_orphan_pass(&mut app, pair);
+    assert!(
+        first["executionError"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("changed during upload")),
+        "{first}"
+    );
+    // The discarded copy is still in the channel and must be queued for removal.
+    let queue = audit_sync_orphan_queue(&mut app, pair);
+    assert_eq!(queue["orphans"].as_array().unwrap().len(), 1, "{queue}");
+    assert_eq!(queue["orphans"][0]["messageId"], 1, "{queue}");
+    assert_eq!(queue["orphans"][0]["path"], "f.txt", "{queue}");
+    settle(&file);
+    (fixture, app, pair, file)
+}
+
+#[test]
+fn audit_sync_orphan_failed_rollback_delete_is_queued_and_written_to_the_sync_log() {
+    let (_fixture, mut app, pair, file) = audit_sync_orphan_first_pass();
+    let queue = audit_sync_orphan_queue(&mut app, pair);
+    assert!(
+        queue["orphans"][0]["lastError"]
+            .as_str()
+            .is_some_and(|error| error.contains("delete request failed")),
+        "{queue}"
+    );
+    let logged = queue["log"].as_array().unwrap().iter().any(|row| {
+        row["action"] == "upload"
+            && row["path"] == "f.txt"
+            && row["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains("message 1") && detail.contains("retried"))
+    });
+    assert!(logged, "{queue}");
+    assert_eq!(audit_sync_orphan_channel(&mut app).len(), 1);
+    assert_eq!(std::fs::read_to_string(file).unwrap(), AUDIT_ORPHAN_EDIT);
+    app.stop();
+}
+
+#[test]
+fn audit_sync_orphan_next_pass_removes_it_and_the_pair_syncs_without_a_duplicate_error() {
+    let (_fixture, mut app, pair, file) = audit_sync_orphan_first_pass();
+    app.ok(json!({"command":"sync_channel","failDeletes":false}));
+    let second = audit_sync_orphan_pass(&mut app, pair);
+    assert!(second["error"].is_null(), "{second}");
+    assert!(second["executionError"].is_null(), "{second}");
+    let queue = audit_sync_orphan_queue(&mut app, pair);
+    assert!(queue["orphans"].as_array().unwrap().is_empty(), "{queue}");
+    // Only the second upload remains in Telegram.
+    assert_eq!(
+        audit_sync_orphan_channel(&mut app),
+        vec![(2, "f.txt".to_string(), "f.txt".to_string())]
+    );
+    let states = app.ok(json!({"command":"sync_state","pairId":pair}));
+    assert_eq!(states[0]["path"], "f.txt", "{states}");
+    assert_eq!(states[0]["status"], "synced", "{states}");
+    assert_eq!(states[0]["messageId"], 2, "{states}");
+    assert_eq!(std::fs::read_to_string(file).unwrap(), AUDIT_ORPHAN_EDIT);
+    app.stop();
+}
+
+#[test]
+fn audit_sync_orphan_repeated_delete_failure_keeps_it_queued_and_the_pair_keeps_syncing() {
+    let (_fixture, mut app, pair, _file) = audit_sync_orphan_first_pass();
+    // Deletes keep failing: two messages now claim the path f.txt in Telegram.
+    for pass in ["second", "third"] {
+        let reply = audit_sync_orphan_pass(&mut app, pair);
+        assert!(reply["error"].is_null(), "{pass}: {reply}");
+        assert!(reply["executionError"].is_null(), "{pass}: {reply}");
+        let queue = audit_sync_orphan_queue(&mut app, pair);
+        assert_eq!(queue["orphans"].as_array().unwrap().len(), 1, "{queue}");
+        assert_eq!(queue["orphans"][0]["messageId"], 1, "{queue}");
+        assert!(queue["orphans"][0]["lastError"].is_string(), "{queue}");
+    }
+    let channel = audit_sync_orphan_channel(&mut app);
+    assert_eq!(channel.len(), 2, "{channel:?}");
+    let states = app.ok(json!({"command":"sync_state","pairId":pair}));
+    assert_eq!(states[0]["status"], "synced", "{states}");
+    assert_eq!(states[0]["messageId"], 2, "{states}");
+    // Once Telegram answers again, the next pass removes only the orphan.
+    app.ok(json!({"command":"sync_channel","failDeletes":false}));
+    let reply = audit_sync_orphan_pass(&mut app, pair);
+    assert!(reply["error"].is_null(), "{reply}");
+    assert!(audit_sync_orphan_queue(&mut app, pair)["orphans"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        audit_sync_orphan_channel(&mut app),
+        vec![(2, "f.txt".to_string(), "f.txt".to_string())]
+    );
+    app.stop();
+}
+
+#[test]
+fn audit_sync_orphan_message_that_is_already_gone_is_taken_off_the_queue() {
+    let (_fixture, mut app, pair, _file) = audit_sync_orphan_first_pass();
+    // Telegram lost the message by itself; deleting it again reports "not found".
+    app.ok(json!({"command":"sync_channel","failDeletes":false,"removeMessage":1}));
+    let second = audit_sync_orphan_pass(&mut app, pair);
+    assert!(second["error"].is_null(), "{second}");
+    assert!(second["executionError"].is_null(), "{second}");
+    assert!(audit_sync_orphan_queue(&mut app, pair)["orphans"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert_eq!(audit_sync_orphan_channel(&mut app).len(), 1);
+    app.stop();
 }
