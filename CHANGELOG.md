@@ -1,3 +1,26 @@
+## [Unreleased]
+
+### Limits
+
+- One upload-size policy for every path: 2 GB for ordinary accounts and 4 GB for Telegram Premium. Uploads, folder archives, URL imports and folder sync check the same limit, and over-limit files are refused up front with a message naming both limits.
+
+### Downloads and integrity
+
+- Downloads wait out Telegram FLOOD_WAIT limits instead of failing, and can be cancelled while waiting.
+- Downloaded files are checked against a stored SHA-256, and **Check integrity** reports a mismatch.
+
+### Sync and uploads
+
+- Files left behind by a rolled-back folder sync are tracked as orphans and deleted again on the next pass.
+- Mobile uploads keep one stable Telegram send ID across retries, so a retry cannot post the file twice.
+
+### Security
+
+- Transfer IDs are validated when a transfer is queued, so an ID such as `../x` can no longer reach a file name.
+- Importing a file from a URL goes through the configured proxy.
+- Stream tokens, including those of HLS playlists and segments, are compared in constant time.
+- Removed the `path-clean` dependency.
+
 ## [4.3.0] - 2026-12-04
 
 ### Free for everyone

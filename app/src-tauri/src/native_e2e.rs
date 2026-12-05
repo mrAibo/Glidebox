@@ -5152,6 +5152,8 @@ impl Driver {
                 };
                 // Cancel this long after the first answered flood wait began.
                 let cancel_in_wait = request["cancelInWaitMs"].as_u64();
+                let request_json = request["enqueue"].clone();
+                let root = self.root.clone();
                 let work = move || async move {
                     let (state, bandwidth, network, crypto, db) = (
                         app.state::<TelegramState>(),
@@ -5259,6 +5261,26 @@ impl Driver {
                                     Some(owner.to_string()),
                                 )
                                 .await
+                            }
+                            "enqueue" => {
+                                // The webview's queue command; the scheduler is not started.
+                                type Engine = Arc<crate::transfer_engine::TransferEngine>;
+                                if app.try_state::<Engine>().is_none() {
+                                    app.manage(
+                                        crate::transfer_engine::TransferEngine::initialize_at(
+                                            app.clone(),
+                                            root.clone(),
+                                        )?,
+                                    );
+                                }
+                                let requests =
+                                    serde_json::from_value(json!([request_json])).map_err(error)?;
+                                crate::transfer_engine::cmd_transfer_enqueue_many(
+                                    requests,
+                                    app.state::<Engine>(),
+                                )
+                                .await
+                                .map(|jobs| jobs.len().to_string())
                             }
                             "upload" => {
                                 crate::commands::fs::upload_local_file(

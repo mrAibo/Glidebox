@@ -3237,6 +3237,64 @@ async fn audit_stream_token_same_length_mismatch_is_rejected() {
     app.stop();
 }
 
+// The HLS routes share the stream token. A comparison that is not constant-time
+// cannot be told apart from `==` through the HTTP boundary, so this guards the
+// observable contract: same-length wrong tokens never open playlist or segment.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_stream_token_hls_same_length_mismatch_is_rejected() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    let hls = fixture.path("transcode/hls/101_0_42/480p");
+    std::fs::create_dir_all(&hls).unwrap();
+    std::fs::write(
+        hls.join("index.m3u8"),
+        b"#EXTM3U\n#EXTINF:1,\nsegment000.ts\n#EXT-X-ENDLIST\n",
+    )
+    .unwrap();
+    std::fs::write(hls.join("segment000.ts"), b"synthetic owned media bytes").unwrap();
+    let url = app.ok(json!({"command":"start_http"}))["url"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+    let token = "synthetic-e2e-stream-token";
+    for wrong in [
+        "Xynthetic-e2e-stream-token",
+        "synthetic-e2e-Xtream-token",
+        "synthetic-e2e-stream-tokeX",
+    ] {
+        assert_eq!(wrong.len(), token.len());
+        for route in [
+            "hls/101_0_42/master.m3u8",
+            "hls/101_0_42/480p/index.m3u8",
+            "hls/101_0_42/480p/segment000.ts",
+        ] {
+            let response = client
+                .get(format!("{url}/{route}?token={wrong}"))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status(), 403, "{route} {wrong}");
+        }
+    }
+    for route in [
+        "hls/101_0_42/480p/index.m3u8",
+        "hls/101_0_42/480p/segment000.ts",
+    ] {
+        let response = client
+            .get(format!("{url}/{route}?token={token}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200, "{route}");
+    }
+    app.stop();
+}
+
 #[tokio::test]
 async fn media_resolution_cache_reuses_concurrent_seeks_and_rejects_a_stale_account_session() {
     let fixture = Fixture::new();
@@ -12314,6 +12372,8 @@ fn audit_limits_premium_account_may_archive_the_same_folder() {
 #[test]
 fn audit_limits_sync_accepts_a_3_gb_file_for_a_premium_account() {
     let result = audit_limits_sync_upload(Some(true));
+    // An empty result must not pass for "let through".
+    assert_eq!(result["action"], "upload", "{result}");
     // Telegram is not connected in the fixture, so the upload itself fails;
     // what matters is that the size gate let the file through.
     let detail = result["detail"].as_str().unwrap_or_default();
@@ -12460,6 +12520,29 @@ fn audit_transfer_id_upload_download_and_cancel_commands_reject_path_ids() {
     // An upload may also omit its id.
     let reply = call(&mut app, "upload", Value::Null);
     assert_ne!(reply["error"], "Invalid transfer id", "{reply}");
+    app.stop();
+}
+
+#[test]
+fn audit_transfer_id_enqueue_rejects_path_ids_and_keeps_application_ids() {
+    let (_fixture, mut app) = audit_import_backend();
+    let enqueue = |app: &mut Backend, id: &str| {
+        app.ok(json!({
+            "command":"transfer_ipc","call":"enqueue","owner":101,
+            "enqueue":{
+                "id":id,"ownerId":"101","direction":"upload","kind":"url_upload",
+                "url":"http://files.audit.test/a.bin","filename":"a.bin",
+            },
+        }))
+    };
+    for bad in ["../x", "..\\..\\x", "a b", "x/y"] {
+        let reply = enqueue(&mut app, bad);
+        assert_eq!(reply["error"], "Invalid transfer id", "{bad:?}: {reply}");
+    }
+    for good in ["9f1c2b9e-6b0e-4a8e-9a53-0e8e4d1f7c11", "sync-9f1c2b9e"] {
+        let reply = enqueue(&mut app, good);
+        assert_eq!(reply["ok"], "1", "{good}: {reply}");
+    }
     app.stop();
 }
 

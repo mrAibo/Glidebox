@@ -273,9 +273,7 @@ pub struct TransferEnqueueRequest {
 
 impl TransferEnqueueRequest {
     fn validate(&self) -> Result<(), String> {
-        if self.id.trim().is_empty() || self.id.len() > 128 {
-            return Err("Transfer ID is missing or invalid".to_string());
-        }
+        crate::commands::fs::validate_transfer_id(&self.id)?;
         if self.filename.trim().is_empty() {
             return Err("Transfer filename is required".to_string());
         }
@@ -749,6 +747,7 @@ impl TransferLimits {
 
 pub struct TransferEngine {
     app: AppHandle,
+    root: PathBuf,
     store: TransferStore,
     jobs: RwLock<HashMap<String, TransferJob>>,
     startup_jobs: Mutex<Option<Vec<TransferJob>>>,
@@ -772,6 +771,11 @@ impl TransferEngine {
             .path()
             .app_data_dir()
             .map_err(|error| error.to_string())?;
+        Self::initialize_at(app, root)
+    }
+
+    /// The queue over an explicit data directory (the E2E driver's fixture root).
+    pub(crate) fn initialize_at(app: AppHandle, root: PathBuf) -> Result<Arc<Self>, String> {
         let limits = TransferLimits::load(&root);
         let database_path = root.join("transfers.db");
         let (store, loaded_jobs) = TransferStore::open(&database_path)?;
@@ -783,6 +787,7 @@ impl TransferEngine {
 
         Ok(Arc::new(Self {
             app,
+            root,
             store,
             jobs: RwLock::new(jobs),
             startup_jobs: Mutex::new(Some(startup_jobs)),
@@ -940,10 +945,7 @@ impl TransferEngine {
     }
 
     fn account(&self, expected: Option<&str>) -> Result<AccountGuard, String> {
-        AccountGuard::open(
-            &self.app.path().app_data_dir().map_err(|e| e.to_string())?,
-            expected,
-        )
+        AccountGuard::open(&self.root, expected)
     }
 
     fn is_current_owner(&self, job: &TransferJob) -> bool {

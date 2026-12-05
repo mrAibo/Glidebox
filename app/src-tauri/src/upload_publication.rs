@@ -50,6 +50,7 @@ pub(crate) fn new_upload_id() -> NonZeroI64 {
 }
 
 /// The identity of the logical upload this attempt belongs to, if any.
+#[cfg(feature = "native-e2e")]
 pub(crate) fn current_upload_id() -> Option<i64> {
     ATTEMPT.try_with(|attempt| attempt.id.get()).ok()
 }
