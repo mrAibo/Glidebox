@@ -8,10 +8,8 @@ use grammers_tl_types as tl;
 use std::{cell::Cell, future::Future, num::NonZeroI64, path::Path};
 
 /// The queued transport returns only the message identity from the receipt.
-#[cfg(desktop)]
 pub(crate) struct MessageId(pub(crate) i32);
 
-#[cfg(desktop)]
 impl MessageId {
     pub(crate) fn id(self) -> i32 {
         self.0
@@ -21,6 +19,7 @@ impl MessageId {
 struct Attempt {
     id: NonZeroI64,
     reclaimed: bool,
+    #[cfg_attr(not(desktop), allow(dead_code))]
     submitted: Cell<bool>,
 }
 
@@ -28,7 +27,6 @@ tokio::task_local! {
     static ATTEMPT: Attempt;
 }
 
-#[cfg(desktop)]
 pub(crate) async fn with_upload_id<F: Future>(id: NonZeroI64, replay: bool, work: F) -> F::Output {
     ATTEMPT
         .scope(
@@ -40,6 +38,29 @@ pub(crate) async fn with_upload_id<F: Future>(id: NonZeroI64, replay: bool, work
             work,
         )
         .await
+}
+
+/// One identity for every retry of a logical upload, drawn before the first attempt.
+pub(crate) fn new_upload_id() -> NonZeroI64 {
+    loop {
+        if let Some(id) = NonZeroI64::new(rand::random::<i64>()) {
+            return id;
+        }
+    }
+}
+
+/// The identity of the logical upload this attempt belongs to, if any.
+pub(crate) fn current_upload_id() -> Option<i64> {
+    ATTEMPT.try_with(|attempt| attempt.id.get()).ok()
+}
+
+/// Run one publication attempt under `id`; a queued upload keeps its own identity.
+pub(crate) async fn scoped<F: Future>(id: NonZeroI64, work: F) -> F::Output {
+    if queued() {
+        work.await
+    } else {
+        with_upload_id(id, false, work).await
+    }
 }
 
 pub(crate) fn replaying() -> bool {

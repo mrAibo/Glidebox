@@ -446,6 +446,8 @@ pub(super) async fn cmd_upload_file_inner(
     let max_ms = net_config.retry_max_backoff_ms();
     let respect_flood = net_config.should_respect_flood_wait();
     let mut restarted = false;
+    // One identity for every retry of this logical upload (Telegram deduplicates on it).
+    let publication_id = upload_publication::new_upload_id();
 
     loop {
         bytes_counter.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -485,25 +487,29 @@ pub(super) async fn cmd_upload_file_inner(
             }
         };
 
-        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let (media, caption) = (
             upload_publication::document(uploaded_file.clone(), None),
             String::new(),
         );
         #[cfg(any(target_os = "android", target_os = "ios"))]
-        let message = match video_metadata {
-            Some(video) => InputMessage::new()
-                .text(video_caption.clone())
-                .mime_type(video.mime_type)
-                .document(uploaded_file)
-                .attribute(Attribute::Video {
-                    round_message: false,
-                    supports_streaming: true,
-                    duration: video.duration,
-                    w: video.width,
-                    h: video.height,
-                }),
-            None => InputMessage::new().text("").file(uploaded_file),
+        let (media, caption) = match video_metadata.as_ref() {
+            Some(video) => (
+                upload_publication::document(
+                    uploaded_file.clone(),
+                    Some((
+                        video.mime_type,
+                        Attribute::Video {
+                            round_message: false,
+                            supports_streaming: true,
+                            duration: video.duration,
+                            w: video.width,
+                            h: video.height,
+                        },
+                    )),
+                ),
+                video_caption.clone(),
+            ),
+            None => (media, caption),
         };
 
         let mut last_err = String::new();
@@ -526,14 +532,20 @@ pub(super) async fn cmd_upload_file_inner(
                 )
                 .await
             } else {
-                upload_publication::send(&client, &peer, media.clone(), caption.clone()).await
+                upload_publication::scoped(
+                    publication_id,
+                    upload_publication::send(&client, &peer, media.clone(), caption.clone()),
+                )
+                .await
             }
             .map(upload_publication::MessageId);
             #[cfg(any(target_os = "android", target_os = "ios"))]
-            let publication = client
-                .send_message(&peer, message.clone())
-                .await
-                .map_err(map_error);
+            let publication = upload_publication::scoped(
+                publication_id,
+                upload_publication::send(&client, &peer, media.clone(), caption.clone()),
+            )
+            .await
+            .map(upload_publication::MessageId);
             match publication {
                 Ok(sent) => {
                     crate::file_inventory::changed(&transfer_account, folder_id, &[])?;

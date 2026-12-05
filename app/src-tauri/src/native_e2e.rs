@@ -42,6 +42,68 @@ fn error(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
+/// Controlled Telegram boundary: a loopback fixture channel receives the real
+/// `messages.sendMedia` request twice, as a retry loop would after a lost reply.
+/// The identity is drawn once, before the attempts, exactly as the upload loop does.
+async fn publish_logical(request: &Value) -> Result<Value, String> {
+    use grammers_tl_types::{self as tl, Deserializable, Serializable};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let port = request["port"]
+        .as_u64()
+        .and_then(|v| u16::try_from(v).ok())
+        .ok_or("Invalid fixture port")?;
+    let id = crate::upload_publication::new_upload_id();
+    let mut outcomes = Vec::new();
+    for _ in 0..request["attempts"].as_u64().unwrap_or(2) {
+        let attempt = async {
+            let random_id = crate::upload_publication::current_upload_id()
+                .ok_or("Publication attempt has no stable upload id")?;
+            let file = grammers_client::types::media::Uploaded {
+                raw: tl::types::InputFile {
+                    id: 1,
+                    parts: 1,
+                    name: "logical.bin".into(),
+                    md5_checksum: String::new(),
+                }
+                .into(),
+            };
+            crate::upload_publication::publish_with(
+                random_id,
+                tl::types::InputPeerChannel {
+                    channel_id: 91,
+                    access_hash: 1,
+                }
+                .into(),
+                crate::upload_publication::document(file, None).into(),
+                String::new(),
+                |rpc| async move {
+                    let mut socket = tokio::net::TcpStream::connect(("127.0.0.1", port))
+                        .await
+                        .map_err(error)?;
+                    socket.write_all(&rpc.to_bytes()).await.map_err(error)?;
+                    socket.shutdown().await.map_err(error)?;
+                    let mut reply = Vec::new();
+                    socket
+                        .take(4096)
+                        .read_to_end(&mut reply)
+                        .await
+                        .map_err(error)?;
+                    if reply.is_empty() {
+                        return Err("connection reset before upload acknowledgement".into());
+                    }
+                    tl::enums::Updates::from_bytes(&reply).map_err(error)
+                },
+            )
+            .await
+        };
+        outcomes.push(match crate::upload_publication::scoped(id, attempt).await {
+            Ok(message) => json!({"messageId":message}),
+            Err(reason) => json!({"error":reason}),
+        });
+    }
+    Ok(json!({"outcomes":outcomes}))
+}
+
 fn text<'a>(request: &'a Value, key: &str) -> Result<&'a str, String> {
     request[key]
         .as_str()
@@ -1735,6 +1797,7 @@ impl Driver {
             | "claim_transfer_jobs"
             | "fixture_transfer_limits"
             | "fixture_publish_upload"
+            | "fixture_publish_logical_upload"
             | "fixture_recover_scheduled"
             | "fixture_finish_upload"
             | "record_transfer_result"
@@ -5793,6 +5856,7 @@ impl Driver {
                 Ok(json!({"job":job,"hasPromptToken":state.prompt_tokens.contains_key(id)}))
             }
             "fixture_publish_upload" => Box::pin(upload_order::publish(self, &request)).await,
+            "fixture_publish_logical_upload" => publish_logical(&request).await,
             "fixture_recover_scheduled" => upload_order::recover(self, &request).await,
             "fixture_finish_upload" => upload_order::finish(self, &request).await,
             "record_transfer_result" => {

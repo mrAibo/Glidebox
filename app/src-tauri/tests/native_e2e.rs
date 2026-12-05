@@ -12542,3 +12542,94 @@ fn audit_sync_orphan_message_that_is_already_gone_is_taken_off_the_queue() {
     assert_eq!(audit_sync_orphan_channel(&mut app).len(), 1);
     app.stop();
 }
+
+// Telegram is a loopback fixture: it records real serialized messages.sendMedia
+// requests. Device-level and sandbox Telegram acceptance stays a release check.
+fn audit_publication_channel(listener: std::net::TcpListener, lose_first: bool) -> Vec<(i64, i32)> {
+    use grammers_tl_types::{self as tl, Deserializable, Serializable};
+    use std::io::{Read, Write};
+    let mut messages: Vec<(i64, i32)> = Vec::new();
+    listener.set_nonblocking(true).unwrap();
+    for attempt in 0..2 {
+        // Bounded wait: an attempt that never reaches the wire ends the ledger.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let mut socket = loop {
+            match listener.accept() {
+                Ok((socket, _)) => break socket,
+                Err(_) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20))
+                }
+                Err(_) => return messages,
+            }
+        };
+        socket.set_nonblocking(false).unwrap();
+        let mut bytes = Vec::new();
+        (&mut socket).take(4096).read_to_end(&mut bytes).unwrap();
+        let mut wire = tl::Cursor::from_slice(&bytes);
+        let _constructor = u32::deserialize(&mut wire).unwrap();
+        let _flags = u32::deserialize(&mut wire).unwrap();
+        let _peer = tl::enums::InputPeer::deserialize(&mut wire).unwrap();
+        let _media = tl::enums::InputMedia::deserialize(&mut wire).unwrap();
+        let _caption = String::deserialize(&mut wire).unwrap();
+        let random_id = i64::deserialize(&mut wire).unwrap();
+        // Telegram deduplicates on random_id: a fresh one makes a second row.
+        if !messages.iter().any(|(sent, _)| *sent == random_id) {
+            let next = 801 + messages.len() as i32;
+            messages.push((random_id, next));
+        }
+        let id = messages
+            .iter()
+            .find(|(sent, _)| *sent == random_id)
+            .unwrap()
+            .1;
+        if lose_first && attempt == 0 {
+            continue; // accepted and stored, reply never delivered
+        }
+        let reply: tl::enums::Updates = tl::types::UpdateShortSentMessage {
+            id,
+            out: true,
+            pts: 1,
+            pts_count: 1,
+            date: 1,
+            media: None,
+            entities: None,
+            ttl_period: None,
+        }
+        .into();
+        socket.write_all(&reply.to_bytes()).unwrap();
+    }
+    messages
+}
+
+fn audit_publication_run(lose_first: bool) -> (Value, Vec<(i64, i32)>) {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let channel = std::thread::spawn(move || audit_publication_channel(listener, lose_first));
+    let reply =
+        app.ok(json!({"command":"fixture_publish_logical_upload","port":port,"attempts":2}));
+    app.stop();
+    (reply, channel.join().unwrap())
+}
+
+#[test]
+fn audit_publication_lost_reply_retry_reuses_the_random_id_and_posts_one_message() {
+    let (reply, messages) = audit_publication_run(true);
+    assert_eq!(
+        messages.len(),
+        1,
+        "a retry must not create a second message: {reply}"
+    );
+    assert!(reply["outcomes"][0]["error"].is_string(), "{reply}");
+    assert_eq!(reply["outcomes"][1]["messageId"], 801, "{reply}");
+}
+
+#[test]
+fn audit_publication_every_attempt_of_one_upload_carries_the_same_random_id() {
+    let (reply, messages) = audit_publication_run(false);
+    assert_eq!(reply["outcomes"][0]["messageId"], 801, "{reply}");
+    assert_eq!(reply["outcomes"][1]["messageId"], 801, "{reply}");
+    assert_eq!(messages.len(), 1);
+    assert_ne!(messages[0].0, 0);
+}
