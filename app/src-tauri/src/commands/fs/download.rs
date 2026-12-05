@@ -23,6 +23,7 @@ pub async fn cmd_download_file(
     crypto_state: State<'_, crate::crypto::state::CryptoState>,
     db_pool: State<'_, DbConnection>,
 ) -> Result<String, String> {
+    validate_optional_transfer_id(req.transfer_id.as_deref())?;
     let account = capture_transfer_account(
         &app_handle,
         req.transfer_id.as_deref().unwrap_or_default(),

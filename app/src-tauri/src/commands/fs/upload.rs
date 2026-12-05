@@ -5,6 +5,7 @@ pub async fn cmd_cancel_transfer(
     transfer_id: String,
     state: State<'_, TelegramState>,
 ) -> Result<bool, String> {
+    validate_transfer_id(&transfer_id)?;
     log::info!("Cancelling transfer: {}", transfer_id);
     state
         .cancelled_transfers
@@ -132,6 +133,7 @@ pub async fn cmd_upload_file(
     db_pool: State<'_, DbConnection>,
     owner_id: Option<String>,
 ) -> Result<String, String> {
+    validate_optional_transfer_id(transfer_id.as_deref())?;
     upload_local_file(
         path,
         folder_id,
@@ -174,6 +176,7 @@ pub(crate) async fn upload_local_file(
     db_pool: State<'_, DbConnection>,
     owner_id: Option<String>,
 ) -> Result<String, String> {
+    validate_optional_transfer_id(transfer_id.as_deref())?;
     let account = capture_transfer_account(
         &app_handle,
         transfer_id.as_deref().unwrap_or_default(),
@@ -309,6 +312,12 @@ pub(super) async fn cmd_upload_file_inner(
     let protection_mode = UploadProtectionMode::parse(protection_mode.as_deref())?;
     let video_upload_mode = VideoUploadMode::parse(video_upload_mode.as_deref())?;
     let is_encrypted = protection_mode != UploadProtectionMode::Standard;
+
+    // Refuse before the file is read or encrypted, not after Telegram does.
+    let size_limit = policy::telegram_max_file_size(transfer_account.is_premium());
+    if plaintext_size > size_limit {
+        return Err(policy::file_limit_message(size_limit));
+    }
 
     // --- Encrypted upload path ---
     if is_encrypted {
@@ -1013,6 +1022,7 @@ pub async fn initiate_upload(
     db_pool: State<'_, DbConnection>,
     owner_id: Option<String>,
 ) -> Result<String, String> {
+    validate_optional_transfer_id(transfer_id.as_deref())?;
     crate::upload_service::start_foreground_service();
     cmd_upload_file(
         path,

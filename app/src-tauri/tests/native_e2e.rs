@@ -73,6 +73,13 @@ impl Backend {
                 .env("TMP", &scratch)
                 .env("TEMP", &scratch);
         }
+        if root.join(".private-temp-fixture").exists() {
+            let scratch = root.join("private-temp");
+            command
+                .env("TMPDIR", &scratch)
+                .env("TMP", &scratch)
+                .env("TEMP", &scratch);
+        }
         if root.join(".video-upload-empty-path").exists() {
             command.env("PATH", root.join("video-upload-scratch"));
         }
@@ -12182,4 +12189,198 @@ fn audit_limits_url_import_applies_the_account_limit_to_declared_and_streamed_si
     assert_eq!(gate(&mut app, 3_000_000_000)["ok"], true);
     assert_eq!(gate(&mut app, 4_000_000_001)["ok"], false);
     app.stop();
+}
+
+// Transfer ids reach file names and URL imports reach the network. The
+// Telegram, DNS and internet boundaries are controlled fixtures: a SOCKS5 proxy
+// on loopback answers for every remote server, and names resolve through a
+// fixed table. Everything between the command call and those boundaries is
+// production code.
+const AUDIT_PUBLIC_IP: &str = "93.184.216.34";
+
+fn audit_import_backend() -> (Fixture, Backend) {
+    let fixture = Fixture::new();
+    fixture.write(".private-temp-fixture", "");
+    std::fs::create_dir(fixture.path("private-temp")).unwrap();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    for (name, addresses) in [
+        ("files.audit.test", json!([AUDIT_PUBLIC_IP])),
+        ("intranet.audit.test", json!(["10.0.0.5"])),
+        ("loopback.audit.test", json!(["127.0.0.1"])),
+        ("mixed.audit.test", json!([AUDIT_PUBLIC_IP, "10.0.0.5"])),
+    ] {
+        app.ok(json!({"command":"import_host","name":name,"addresses":addresses}));
+    }
+    (fixture, app)
+}
+
+fn audit_names(dir: &Path) -> Vec<String> {
+    let mut names: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn audit_import(app: &mut Backend, host: &str, id: &str, protection: Value) -> Value {
+    app.ok(json!({
+        "command":"transfer_ipc","call":"import","owner":101,
+        "url":format!("http://{host}/a.bin"),"transferId":id,"protection":protection,
+    }))
+}
+
+#[test]
+fn audit_transfer_id_url_import_rejects_path_ids_before_touching_the_filesystem() {
+    let (fixture, mut app) = audit_import_backend();
+    app.ok(json!({"command":"socks_fixture_start","body":"payload"}));
+    // Start the application layer first so only the imports below are measured.
+    let warm = json!({"command":"transfer_ipc","call":"cancel","owner":101,"transferId":"warm-up"});
+    assert_eq!(app.ok(warm)["ok"], "true");
+    let (root_before, temp_before) = (
+        audit_names(&fixture.0),
+        audit_names(&fixture.path("private-temp")),
+    );
+    let too_long = "a".repeat(129);
+    // The protected id would be joined into a staging directory by create_dir_all.
+    for (id, protection) in [
+        ("..\\..\\x", Value::Null),
+        ("../x", Value::Null),
+        ("x/../../escaped", json!("passphrase")),
+        ("", Value::Null),
+        (too_long.as_str(), Value::Null),
+    ] {
+        let reply = audit_import(&mut app, "files.audit.test", id, protection);
+        assert_eq!(reply["error"], "Invalid transfer id", "id {id:?}: {reply}");
+    }
+    assert_eq!(audit_names(&fixture.0), root_before);
+    assert_eq!(audit_names(&fixture.path("private-temp")), temp_before);
+    // Nothing was fetched either: the import stopped at its input.
+    assert_eq!(app.ok(json!({"command":"socks_fixture_seen"})), json!([]));
+    app.stop();
+}
+
+#[test]
+fn audit_transfer_id_upload_download_and_cancel_commands_reject_path_ids() {
+    let (fixture, mut app) = audit_import_backend();
+    fixture.write("small.bin", b"small");
+    let call = |app: &mut Backend, call: &str, id: Value| {
+        app.ok(json!({
+            "command":"transfer_ipc","call":call,"owner":101,
+            "transferId":id,"path":"small.bin",
+        }))
+    };
+    for bad in ["../x", "..\\..\\x", "a b", "x/y"] {
+        for name in ["upload", "download", "cancel"] {
+            let reply = call(&mut app, name, json!(bad));
+            assert_eq!(
+                reply["error"], "Invalid transfer id",
+                "{name} {bad:?}: {reply}"
+            );
+        }
+    }
+    // Ids the application itself makes keep working.
+    for good in [
+        "9f1c2b9e-6b0e-4a8e-9a53-0e8e4d1f7c11",
+        "sync-9f1c2b9e",
+        "arch-extract-all-1733400000000-3",
+        "cache_upload_1",
+    ] {
+        let reply = call(&mut app, "cancel", json!(good));
+        assert_eq!(reply["ok"], "true", "{good}: {reply}");
+    }
+    // An upload may also omit its id.
+    let reply = call(&mut app, "upload", Value::Null);
+    assert_ne!(reply["error"], "Invalid transfer id", "{reply}");
+    app.stop();
+}
+
+#[test]
+fn audit_proxy_connect_target_is_the_checked_public_ip_literal() {
+    let (_fixture, mut app) = audit_import_backend();
+    app.ok(json!({"command":"socks_fixture_start","body":"payload"}));
+    let reply = audit_import(&mut app, "files.audit.test", "proxy-1", Value::Null);
+    // The proxy fixture served the file; Telegram itself is not connected.
+    assert_eq!(reply["error"], "Client not connected", "{reply}");
+    let seen = app.ok(json!({"command":"socks_fixture_seen"}));
+    assert_eq!(
+        seen,
+        json!([{"kind":"ipv4","target":AUDIT_PUBLIC_IP,"port":80,"host":"files.audit.test"}]),
+        "the proxy must be asked for the address that passed the check, not the name"
+    );
+    app.stop();
+}
+
+#[test]
+fn audit_proxy_name_resolving_to_a_private_address_is_refused_before_the_proxy_is_contacted() {
+    let (_fixture, mut app) = audit_import_backend();
+    app.ok(json!({"command":"socks_fixture_start","body":"payload"}));
+    for host in [
+        "intranet.audit.test",
+        "loopback.audit.test",
+        "mixed.audit.test",
+    ] {
+        let reply = audit_import(&mut app, host, "proxy-2", Value::Null);
+        let error = reply["error"].as_str().unwrap_or_default();
+        assert!(error.contains("private or reserved"), "{host}: {reply}");
+    }
+    assert_eq!(app.ok(json!({"command":"socks_fixture_seen"})), json!([]));
+    app.stop();
+}
+
+#[test]
+fn audit_proxy_unresolvable_name_says_dns_and_proxy() {
+    let (_fixture, mut app) = audit_import_backend();
+    app.ok(json!({"command":"socks_fixture_start","body":"payload"}));
+    // `.invalid` never resolves (RFC 6761), with or without network access.
+    let reply = audit_import(&mut app, "no-such-host.invalid", "proxy-3", Value::Null);
+    let error = reply["error"].as_str().unwrap_or_default().to_lowercase();
+    assert!(error.contains("dns") && error.contains("proxy"), "{reply}");
+    assert_eq!(app.ok(json!({"command":"socks_fixture_seen"})), json!([]));
+    app.stop();
+}
+
+/// An upload of a 3 GB sparse file, as the webview starts it.
+fn audit_limits_upload(premium: bool, protection: &str) -> Value {
+    let fixture = Fixture::new();
+    audit_limits_sparse(&fixture.path("big.bin"), 3_000_000_000);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"limits_account","owner":101,"premium":premium}));
+    let reply = app.ok_before(
+        json!({
+            "command":"transfer_ipc","call":"upload","owner":101,
+            "transferId":"limit-1","path":"big.bin","protection":protection,
+        }),
+        AUDIT_LIMITS_LONG,
+    );
+    app.stop();
+    reply
+}
+
+#[test]
+fn audit_limits_upload_rejects_a_3_gb_file_for_an_ordinary_account_before_reading_it() {
+    // "passphrase" would otherwise stop at the missing passphrase, after the
+    // upload had begun to prepare the encrypted envelope.
+    for protection in ["standard", "passphrase"] {
+        let reply = audit_limits_upload(false, protection);
+        let error = reply["error"].as_str().unwrap_or_default();
+        assert!(error.contains("2000000000"), "{protection}: {reply}");
+        assert!(
+            error.contains("2 GB") && error.contains("4 GB"),
+            "{protection}: {reply}"
+        );
+    }
+}
+
+#[test]
+fn audit_limits_upload_lets_a_3_gb_file_through_the_size_check_for_a_premium_account() {
+    // Telegram is not connected, so the upload itself ends otherwise; what
+    // matters is that the size check let the file through.
+    for protection in ["standard", "passphrase"] {
+        let reply = audit_limits_upload(true, protection);
+        let error = reply["error"].as_str().unwrap_or_default();
+        assert!(!error.contains("Telegram limit"), "{protection}: {reply}");
+    }
 }

@@ -1,5 +1,25 @@
 use super::*;
 
+/// Ids from the webview become part of temporary file names, so only the
+/// characters a UUID or the app's own prefixes use are allowed: 1-128 of
+/// `[A-Za-z0-9_-]`. Call this first in every command that takes a transfer id.
+pub(crate) fn validate_transfer_id(id: &str) -> Result<(), String> {
+    if (1..=128).contains(&id.len())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    {
+        Ok(())
+    } else {
+        Err("Invalid transfer id".to_string())
+    }
+}
+
+/// [`validate_transfer_id`] for commands where the id may be left out.
+pub(crate) fn validate_optional_transfer_id(id: Option<&str>) -> Result<(), String> {
+    id.map_or(Ok(()), validate_transfer_id)
+}
+
 #[derive(Clone, serde::Serialize)]
 pub(super) struct ProgressPayload {
     pub(super) id: String,

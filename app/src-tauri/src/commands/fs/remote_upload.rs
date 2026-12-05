@@ -86,8 +86,40 @@ pub(super) fn validate_remote_url_syntax(url: &reqwest::Url) -> Result<(), Strin
     Ok(())
 }
 
+/// Names that native E2E journeys resolve without a DNS server.
+#[cfg(feature = "native-e2e")]
+static FIXTURE_HOSTS: Mutex<Vec<(String, Vec<std::net::IpAddr>)>> = Mutex::new(Vec::new());
+
+#[cfg(feature = "native-e2e")]
+pub(crate) fn fixture_import_host(name: &str, addresses: Vec<std::net::IpAddr>) {
+    FIXTURE_HOSTS
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .push((name.to_string(), addresses));
+}
+
+async fn lookup_remote_host(host: &str, port: u16) -> std::io::Result<Vec<std::net::SocketAddr>> {
+    #[cfg(feature = "native-e2e")]
+    if let Some((_, addresses)) = FIXTURE_HOSTS
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .iter()
+        .find(|(name, _)| name == host)
+    {
+        return Ok(addresses
+            .iter()
+            .map(|address| std::net::SocketAddr::new(*address, port))
+            .collect());
+    }
+    Ok(tokio::net::lookup_host((host, port)).await?.collect())
+}
+
+/// Resolve the host on this device and require every address to be public.
+/// With a proxy the app still looks the name up itself: the proxy is then asked
+/// to connect to a checked address, never to a name it could resolve elsewhere.
 pub(super) async fn resolve_public_remote_addrs(
     url: &reqwest::Url,
+    proxied: bool,
 ) -> Result<Vec<std::net::SocketAddr>, String> {
     validate_remote_url_syntax(url)?;
     let host = url
@@ -96,10 +128,17 @@ pub(super) async fn resolve_public_remote_addrs(
     let port = url
         .port_or_known_default()
         .ok_or_else(|| "The upload URL has no usable port".to_string())?;
-    let mut addresses = tokio::net::lookup_host((host, port))
+    let mut addresses = lookup_remote_host(host, port)
         .await
-        .map_err(|error| format!("Unable to resolve the upload URL hostname: {error}"))?
-        .collect::<Vec<_>>();
+        .map_err(|error| {
+            if proxied {
+                format!(
+                    "Local DNS is unavailable while a proxy is enabled. The app resolves the upload hostname itself to check that it is public, then asks the proxy to connect to that address: {error}"
+                )
+            } else {
+                format!("Unable to resolve the upload URL hostname: {error}")
+            }
+        })?;
     addresses.sort_unstable();
     addresses.dedup();
     if addresses.is_empty() {
@@ -132,7 +171,11 @@ pub(super) async fn validated_remote_get(
 ) -> Result<(reqwest::Url, reqwest::Response), String> {
     let mut current = initial_url;
     for redirect_count in 0..=MAX_REMOTE_REDIRECTS {
-        let addresses = resolve_public_remote_addrs(&current).await?;
+        let proxy_url = net_config
+            .is_proxy_active()
+            .then(|| net_config.effective_proxy_url())
+            .flatten();
+        let addresses = resolve_public_remote_addrs(&current, proxy_url.is_some()).await?;
         let host = current
             .host_str()
             .ok_or_else(|| "The upload URL has no hostname".to_string())?;
@@ -143,12 +186,13 @@ pub(super) async fn validated_remote_get(
             // rebind a public hostname to a private address.
             .resolve_to_addrs(host, &addresses);
 
-        if net_config.is_proxy_active() {
-            if let Some(proxy_url) = net_config.effective_proxy_url() {
-                let proxy = reqwest::Proxy::all(&proxy_url)
-                    .map_err(|error| format!("The configured proxy is invalid: {error}"))?;
-                builder = builder.proxy(proxy);
-            }
+        if let Some(proxy_url) = &proxy_url {
+            // `socks5://` makes reqwest resolve locally, through the pinned
+            // addresses above, so the proxy receives an IP literal. HTTPS keeps
+            // the original name for SNI and the Host header.
+            let proxy = reqwest::Proxy::all(proxy_url)
+                .map_err(|error| format!("The configured proxy is invalid: {error}"))?;
+            builder = builder.proxy(proxy);
         }
 
         let client = builder.build().map_err(|error| error.to_string())?;
@@ -198,6 +242,7 @@ pub async fn cmd_upload_from_url(
     db_pool: State<'_, DbConnection>,
     owner_id: Option<String>,
 ) -> Result<String, String> {
+    validate_transfer_id(&transfer_id)?;
     let account = capture_transfer_account(&app_handle, &transfer_id, owner_id.as_deref()).await?;
     crate::workspace::with_operation_account(
         &account,

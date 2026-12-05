@@ -152,6 +152,102 @@ fn account_file_limit(root: &Path) -> Result<u64, String> {
     ))
 }
 
+/// What the SOCKS5 fixture was asked to connect to, in order.
+static SOCKS_SEEN: std::sync::Mutex<Vec<Value>> = std::sync::Mutex::new(Vec::new());
+
+/// A SOCKS5 proxy standing in for the whole internet: it records the target
+/// each client asks for, then answers that client's HTTP request itself.
+async fn start_socks_fixture(body: Vec<u8>) -> Result<u16, String> {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(error)?;
+    let port = listener.local_addr().map_err(error)?.port();
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let body = body.clone();
+            tokio::spawn(async move {
+                let _ = socks_session(&mut stream, &body).await;
+            });
+        }
+    });
+    Ok(port)
+}
+
+async fn socks_session(stream: &mut tokio::net::TcpStream, body: &[u8]) -> std::io::Result<()> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut greeting = [0u8; 2];
+    stream.read_exact(&mut greeting).await?;
+    stream
+        .read_exact(&mut vec![0u8; greeting[1].into()])
+        .await?;
+    stream.write_all(&[5, 0]).await?; // no authentication
+    let mut request = [0u8; 4];
+    stream.read_exact(&mut request).await?;
+    let (kind, target) = match request[3] {
+        1 => {
+            let mut octets = [0u8; 4];
+            stream.read_exact(&mut octets).await?;
+            ("ipv4", std::net::Ipv4Addr::from(octets).to_string())
+        }
+        3 => {
+            let mut length = [0u8; 1];
+            stream.read_exact(&mut length).await?;
+            let mut name = vec![0u8; length[0].into()];
+            stream.read_exact(&mut name).await?;
+            ("domain", String::from_utf8_lossy(&name).into_owned())
+        }
+        _ => {
+            let mut octets = [0u8; 16];
+            stream.read_exact(&mut octets).await?;
+            ("ipv6", std::net::Ipv6Addr::from(octets).to_string())
+        }
+    };
+    let mut port = [0u8; 2];
+    stream.read_exact(&mut port).await?;
+    let slot = {
+        let mut seen = SOCKS_SEEN.lock().unwrap_or_else(|error| error.into_inner());
+        seen.push(json!({"kind":kind,"target":target,"port":u16::from_be_bytes(port)}));
+        seen.len() - 1
+    };
+    stream.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
+    let mut head = Vec::new();
+    while !head.ends_with(b"\r\n\r\n") {
+        head.push(stream.read_u8().await?);
+    }
+    let head = String::from_utf8_lossy(&head).into_owned();
+    let host = head
+        .lines()
+        .find_map(|line| line.strip_prefix("host: ").or(line.strip_prefix("Host: ")));
+    SOCKS_SEEN.lock().unwrap_or_else(|error| error.into_inner())[slot]["host"] = json!(host);
+    stream
+        .write_all(
+            format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            )
+            .as_bytes(),
+        )
+        .await?;
+    stream.write_all(body).await
+}
+
+/// Run the future `make` builds on a thread with room for it: the real
+/// transfer futures are far larger than the driver's main stack in debug
+/// builds, so they must be created there too, not only polled.
+async fn on_large_stack<T: Send + 'static, F: std::future::Future<Output = T>>(
+    make: impl FnOnce() -> F + Send + 'static,
+) -> Result<T, String> {
+    let runtime = tokio::runtime::Handle::current();
+    let (done, result) = tokio::sync::oneshot::channel();
+    std::thread::Builder::new()
+        .stack_size(256 << 20)
+        .spawn(move || {
+            let _ = done.send(runtime.block_on(make()));
+        })
+        .map_err(error)?;
+    result.await.map_err(error)
+}
+
 fn fixture_password_challenge(marker: &str) -> grammers_client::types::PasswordToken {
     use grammers_tl_types::{enums, types};
     grammers_client::types::PasswordToken::new(types::account::Password {
@@ -1616,6 +1712,9 @@ impl Driver {
             | "limits_account"
             | "remote_import_gate"
             | "sync_state" => self.dispatch_sync(request).await,
+            "transfer_ipc" | "import_host" | "socks_fixture_start" | "socks_fixture_seen" => {
+                self.dispatch_transfer_ipc(request).await
+            }
             "video_upload_prepare"
             | "video_upload_start"
             | "video_upload_observe"
@@ -4875,6 +4974,143 @@ impl Driver {
                 )))
             }
             _ => Err("Unknown diagnostics E2E command".into()),
+        }
+    }
+
+    /// Transfer commands exactly as the webview invokes them, for the signed-in
+    /// fixture account; the Telegram and DNS boundaries are controlled fixtures.
+    async fn dispatch_transfer_ipc(&mut self, request: Value) -> Result<Value, String> {
+        match text(&request, "command")? {
+            "import_host" => {
+                let addresses = request["addresses"]
+                    .as_array()
+                    .ok_or("Missing addresses")?
+                    .iter()
+                    .map(|address| address.as_str().and_then(|text| text.parse().ok()))
+                    .collect::<Option<Vec<std::net::IpAddr>>>()
+                    .ok_or("Invalid fixture address")?;
+                crate::commands::fixture_import_host(text(&request, "name")?, addresses);
+                Ok(Value::Null)
+            }
+            "socks_fixture_start" => {
+                let body = request["body"].as_str().unwrap_or_default().as_bytes();
+                let port = start_socks_fixture(body.to_vec()).await?;
+                *self.network.proxy.write().map_err(error)? = crate::vpn_optimizer::ProxyConfig {
+                    enabled: true,
+                    proxy_type: "socks5".into(),
+                    host: "127.0.0.1".into(),
+                    port,
+                    username: String::new(),
+                    password: String::new(),
+                };
+                Ok(Value::Null)
+            }
+            "socks_fixture_seen" => Ok(json!(*SOCKS_SEEN
+                .lock()
+                .unwrap_or_else(|error| error.into_inner()))),
+            _ => {
+                let app = self.sync_app()?.handle().clone();
+                let owner = request["owner"].as_i64().ok_or("Missing owner")?;
+                let account = AccountGuard::open(&self.root, Some(&owner.to_string()))?;
+                let id = request["transferId"].as_str().map(str::to_string);
+                let protection = request["protection"].as_str().map(str::to_string);
+                let path = request["path"]
+                    .as_str()
+                    .map(|name| child(&self.root, name))
+                    .transpose()?
+                    .map(|path| path.to_string_lossy().into_owned());
+                let url = request["url"].as_str().map(str::to_string);
+                let call = text(&request, "call")?.to_string();
+                let work = move || async move {
+                    let (state, bandwidth, network, crypto, db) = (
+                        app.state::<TelegramState>(),
+                        app.state::<Arc<crate::bandwidth::BandwidthManager>>(),
+                        app.state::<Arc<crate::vpn_optimizer::NetworkConfig>>(),
+                        app.state::<CryptoState>(),
+                        app.state::<crate::db::DbConnection>(),
+                    );
+                    let operation = async {
+                        match call.as_str() {
+                            "cancel" => crate::commands::cmd_cancel_transfer(
+                                id.ok_or("Missing transferId")?,
+                                state,
+                            )
+                            .await
+                            .map(|cancelled| cancelled.to_string()),
+                            "download" => {
+                                let download = serde_json::from_value(json!({
+                                    "owner_id": owner.to_string(),
+                                    "message_id": 1,
+                                    "save_path": "download.bin",
+                                    "folder_id": null,
+                                    "transfer_id": id,
+                                    "prompt_token": null,
+                                }))
+                                .map_err(error)?;
+                                crate::commands::cmd_download_file(
+                                    download,
+                                    app.clone(),
+                                    state,
+                                    bandwidth,
+                                    network,
+                                    crypto,
+                                    db,
+                                )
+                                .await
+                            }
+                            "import" => {
+                                crate::commands::cmd_upload_from_url(
+                                    url.ok_or("Missing url")?,
+                                    None,
+                                    id.ok_or("Missing transferId")?,
+                                    protection,
+                                    None,
+                                    None,
+                                    None,
+                                    None,
+                                    app.clone(),
+                                    state,
+                                    bandwidth,
+                                    network,
+                                    crypto,
+                                    db,
+                                    Some(owner.to_string()),
+                                )
+                                .await
+                            }
+                            "upload" => {
+                                crate::commands::fs::upload_local_file(
+                                    path.ok_or("Missing path")?,
+                                    None,
+                                    id,
+                                    protection,
+                                    None,
+                                    None,
+                                    None,
+                                    None,
+                                    None,
+                                    app.clone(),
+                                    state,
+                                    bandwidth,
+                                    network,
+                                    crypto,
+                                    db,
+                                    Some(owner.to_string()),
+                                )
+                                .await
+                            }
+                            _ => Err("Unknown transfer call".into()),
+                        }
+                    };
+                    crate::workspace::with_operation_account(&account, operation).await
+                };
+                // The failure of a command is the answer under test, not a fixture error.
+                let outcome = on_large_stack(work).await?;
+                Ok(match outcome {
+                    Ok(value) => json!({"ok":value}),
+                    Err(message) => json!({"error":message}),
+                })
+            }
         }
     }
 
