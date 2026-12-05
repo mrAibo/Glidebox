@@ -449,7 +449,8 @@ async fn serve_fmp4(
 
     // Validate token
     match &query.token {
-        Some(t) if t == &token_data.token => {}
+        Some(t)
+            if constant_time_eq::constant_time_eq(t.as_bytes(), token_data.token.as_bytes()) => {}
         _ => return HttpResponse::Forbidden().body("Invalid or missing stream token"),
     }
 

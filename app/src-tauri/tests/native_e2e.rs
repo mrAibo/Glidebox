@@ -3082,6 +3082,161 @@ async fn protected_media_http_delivers_full_and_seeked_authenticated_content_wit
     app.stop();
 }
 
+/// Ranged GET against the protected-media fixture. Returns the bytes delivered
+/// before the body ended and whether the transfer failed (at send or mid-body).
+async fn audit_ranged_body(client: &reqwest::Client, url: &str, range: &str) -> (Vec<u8>, bool) {
+    let Ok(mut response) = client.get(url).header("Range", range).send().await else {
+        return (Vec::new(), true);
+    };
+    let mut received = Vec::new();
+    loop {
+        match response.chunk().await {
+            Ok(Some(chunk)) => received.extend_from_slice(&chunk),
+            Ok(None) => return (received, false),
+            Err(_) => return (received, true),
+        }
+    }
+}
+
+/// Starts a protected-media fixture over a 5.3 MB encrypted file and returns
+/// (fixture, backend, url, plaintext, pristine ciphertext, header length).
+async fn audit_protected_stream() -> (Fixture, Backend, String, Vec<u8>, Vec<u8>, usize) {
+    let fixture = Fixture::new();
+    let content: Vec<u8> = (0..5_300_123).map(|i| (i % 251) as u8).collect();
+    fixture.write("plain.bin", &content);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account", "owner":101}));
+    app.ok(json!({"command":"vault_create", "passphrase":"private fixture passphrase"}));
+    app.ok(
+        json!({"command":"fixture_encrypt", "source":"plain.bin", "destination":"protected.bin"}),
+    );
+    let started = app.ok(json!({"command":"start_media_fixture", "source":"protected.bin", "filename":"private.bin"}));
+    let url = format!(
+        "{}&protected=true&credential={}",
+        started["url"].as_str().unwrap(),
+        started["credential"].as_str().unwrap()
+    );
+    let original = fixture.read("protected.bin");
+    let header = u32::from_le_bytes(original[26..30].try_into().unwrap()) as usize;
+    (fixture, app, url, content, original, header)
+}
+
+const AUDIT_CHUNK: usize = 1_048_576;
+const AUDIT_RECORD: usize = AUDIT_CHUNK + 16;
+
+// Fixture boundary: the Telegram download is a local file; the HTTP route,
+// the TDENC2 decryptor and the vault are the production ones.
+#[tokio::test]
+async fn audit_stream_corruption_range_inside_modified_chunk_never_yields_its_plaintext() {
+    let (fixture, app, url, content, original, header) = audit_protected_stream().await;
+    let client = reqwest::Client::new();
+    // Corrupted chunk 2 covers plaintext 2_097_152..3_145_728.
+    let chunk_start = 2 * AUDIT_CHUNK;
+    // Control: the pristine file serves every probed range completely.
+    for (range, from, to) in [
+        ("bytes=2200000-2300000", 2_200_000, 2_300_000),
+        ("bytes=1048000-2200000", 1_048_000, 2_200_000),
+    ] {
+        let (body, failed) = audit_ranged_body(&client, &url, range).await;
+        assert!(!failed, "{range}");
+        assert_eq!(body, &content[from..=to], "{range}");
+    }
+    // A flipped ciphertext byte and a flipped tag byte of chunk 2.
+    for offset in [
+        header + 2 * AUDIT_RECORD + 500,
+        header + 3 * AUDIT_RECORD - 1,
+    ] {
+        let mut corrupted = original.clone();
+        corrupted[offset] ^= 0x80;
+        fixture.write("protected.bin", &corrupted);
+        // Range entirely inside the modified chunk: nothing may be delivered.
+        let (body, failed) = audit_ranged_body(&client, &url, "bytes=2200000-2300000").await;
+        assert!(failed, "body of a modified chunk must end in an error");
+        assert!(body.is_empty(), "plaintext of the modified chunk leaked");
+        // Range from the clean chunk 1 into chunk 2: only chunk 1 may arrive.
+        let (body, failed) = audit_ranged_body(&client, &url, "bytes=1048000-2200000").await;
+        assert!(failed);
+        assert!(1_048_000 + body.len() <= chunk_start);
+        assert_eq!(body, &content[1_048_000..1_048_000 + body.len()]);
+    }
+    app.stop();
+}
+
+#[tokio::test]
+async fn audit_stream_corruption_swapped_adjacent_chunks_are_never_served() {
+    let (fixture, app, url, content, original, header) = audit_protected_stream().await;
+    let client = reqwest::Client::new();
+    // Swap whole records 1 and 2 (ciphertext and tag together).
+    let (one, two) = (header + AUDIT_RECORD, header + 2 * AUDIT_RECORD);
+    let mut swapped = original.clone();
+    swapped[one..two].copy_from_slice(&original[two..two + AUDIT_RECORD]);
+    swapped[two..two + AUDIT_RECORD].copy_from_slice(&original[one..two]);
+    assert_ne!(swapped, original);
+    fixture.write("protected.bin", &swapped);
+    // Inside the first swapped chunk, and across the swapped boundary.
+    for range in ["bytes=1100000-1200000", "bytes=2000000-2200000"] {
+        let (body, failed) = audit_ranged_body(&client, &url, range).await;
+        assert!(
+            failed,
+            "{range}: swapped chunk must end the body in an error"
+        );
+        assert!(body.is_empty(), "{range}: swapped chunk bytes were served");
+    }
+    // Starting in the untouched chunk 0 and crossing into the swap: the clean
+    // prefix may arrive, but nothing at or after the swapped chunk 1.
+    let (body, failed) = audit_ranged_body(&client, &url, "bytes=1048000-2200000").await;
+    assert!(failed);
+    assert!(1_048_000 + body.len() <= AUDIT_CHUNK);
+    assert_eq!(body, &content[1_048_000..1_048_000 + body.len()]);
+    fixture.write("protected.bin", &original);
+    let (body, failed) = audit_ranged_body(&client, &url, "bytes=2000000-2200000").await;
+    assert!(!failed);
+    assert_eq!(body, &content[2_000_000..=2_200_000]);
+    app.stop();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_stream_token_same_length_mismatch_is_rejected() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    let fmp4_root = fixture.path("transcode/fmp4/101_0_42");
+    std::fs::create_dir_all(&fmp4_root).unwrap();
+    std::fs::write(fmp4_root.join("output.mp4"), (0..64).collect::<Vec<u8>>()).unwrap();
+    let url = app.ok(json!({"command":"start_http"}))["url"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+    let token = "synthetic-e2e-stream-token";
+    // Same length as the real token, differing in the first, middle and last byte.
+    for wrong in [
+        "Xynthetic-e2e-stream-token",
+        "synthetic-e2e-Xtream-token",
+        "synthetic-e2e-stream-tokeX",
+    ] {
+        assert_eq!(wrong.len(), token.len());
+        for route in ["stream/home/1", "fmp4/101_0_42/output.mp4"] {
+            let response = client
+                .get(format!("{url}/{route}?token={wrong}"))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status(), 403, "{route} {wrong}");
+        }
+    }
+    let ok = client
+        .get(format!("{url}/fmp4/101_0_42/output.mp4?token={token}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ok.status(), 200);
+    app.stop();
+}
+
 #[tokio::test]
 async fn media_resolution_cache_reuses_concurrent_seeks_and_rejects_a_stale_account_session() {
     let fixture = Fixture::new();

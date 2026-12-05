@@ -708,7 +708,9 @@ async fn stream_media(
     account_root: web::Data<crate::share_routes::ShareAccountRoot>,
     crypto_state: web::Data<crate::crypto::state::CryptoState>,
 ) -> impl Responder {
-    if query.token.as_deref() != Some(token_data.token.as_str()) {
+    if !query.token.as_deref().is_some_and(|token| {
+        constant_time_eq::constant_time_eq(token.as_bytes(), token_data.token.as_bytes())
+    }) {
         return HttpResponse::Forbidden().body("Invalid or missing stream token");
     }
     let (folder_id_str, message_id) = path.into_inner();
