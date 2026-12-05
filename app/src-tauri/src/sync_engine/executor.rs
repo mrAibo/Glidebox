@@ -797,6 +797,26 @@ pub async fn execute(
                                                                     {
                                                                         log::warn!("Folder sync could not journal an upload yet: {error}");
                                                                     }
+                                                                    // The hash just confirmed
+                                                                    // is what Telegram holds.
+                                                                    // A protected file is
+                                                                    // checked by its envelope.
+                                                                    if !protected {
+                                                                        if let Err(error) = crate::db::record_content_hash(
+                                                                            db.clone(),
+                                                                            account.owner,
+                                                                            commands::file_inventory::folder_key(Some(pair.channel_id)),
+                                                                            message_id,
+                                                                            crate::db::ContentHash {
+                                                                                sha256: local.hash.clone(),
+                                                                                size: local.file_size,
+                                                                            },
+                                                                        )
+                                                                        .await
+                                                                        {
+                                                                            log::warn!("Folder sync could not record a content hash: {error}");
+                                                                        }
+                                                                    }
                                                                     // A protected file keeps its
                                                                     // envelope marker as caption:
                                                                     // writing the path there would

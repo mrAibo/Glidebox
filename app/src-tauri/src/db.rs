@@ -404,8 +404,66 @@ pub(crate) fn init_db_at(dir: &std::path::Path) -> Result<DbConnection, String> 
         db_migrations::install_sync_orphans(&conn)
     })?;
 
+    retry_initialization_step("content hash migration", || {
+        db_migrations::install_content_hashes(&conn)
+    })?;
+
     log::info!("SQLite database initialized successfully using sqlite crate.");
     Ok(Arc::new(Mutex::new(conn)))
+}
+
+/// What a plain file held when it was uploaded: its SHA-256 and byte length.
+pub(crate) struct ContentHash {
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// Remember the SHA-256 of an uploaded file. Telegram message numbers are
+/// unique per folder, so the account and folder name one message.
+pub(crate) async fn record_content_hash(
+    db: DbConnection,
+    owner: i64,
+    folder_key: String,
+    message_id: i32,
+    hash: ContentHash,
+) -> Result<(), String> {
+    with_connection(db, move |connection| {
+        let mut statement = connection
+            .prepare("INSERT OR REPLACE INTO file_content_hashes (account_owner, folder_key, message_id, sha256, size) VALUES (?, ?, ?, ?, ?)")
+            .map_err(|error| error.to_string())?;
+        statement.bind((1, owner)).map_err(|error| error.to_string())?;
+        statement.bind((2, folder_key.as_str())).map_err(|error| error.to_string())?;
+        statement.bind((3, i64::from(message_id))).map_err(|error| error.to_string())?;
+        statement.bind((4, hash.sha256.as_str())).map_err(|error| error.to_string())?;
+        statement.bind((5, hash.size as i64)).map_err(|error| error.to_string())?;
+        statement.next().map(|_| ()).map_err(|error| error.to_string())
+    })
+    .await
+}
+
+/// The hash recorded for a message, if this installation uploaded it.
+pub(crate) async fn content_hash(
+    db: DbConnection,
+    owner: i64,
+    folder_key: String,
+    message_id: i32,
+) -> Result<Option<ContentHash>, String> {
+    with_connection(db, move |connection| {
+        let mut statement = connection
+            .prepare("SELECT sha256, size FROM file_content_hashes WHERE account_owner = ? AND folder_key = ? AND message_id = ?")
+            .map_err(|error| error.to_string())?;
+        statement.bind((1, owner)).map_err(|error| error.to_string())?;
+        statement.bind((2, folder_key.as_str())).map_err(|error| error.to_string())?;
+        statement.bind((3, i64::from(message_id))).map_err(|error| error.to_string())?;
+        if let sqlite::State::Row = statement.next().map_err(|error| error.to_string())? {
+            return Ok(Some(ContentHash {
+                sha256: statement.read::<String, _>(0).map_err(|error| error.to_string())?,
+                size: statement.read::<i64, _>(1).map_err(|error| error.to_string())? as u64,
+            }));
+        }
+        Ok(None)
+    })
+    .await
 }
 
 fn encryption_column_exists(conn: &sqlite::Connection, column_name: &str) -> Result<bool, String> {

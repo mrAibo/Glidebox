@@ -342,9 +342,9 @@ fn database_upgrade_preserves_legacy_rows_and_backup_across_process_restarts() {
         )).unwrap();
     drop(database);
     let mut app = Backend::start(&fixture.0);
-    assert_eq!(app.ok(json!({"command":"database"}))["version"], 5);
+    assert_eq!(app.ok(json!({"command":"database"}))["version"], 6);
     app.stop();
-    let backup = fixture.path("shares.db.pre-migration-v5");
+    let backup = fixture.path("shares.db.pre-migration-v6");
     assert!(backup.is_file());
     let backup_database = sqlite::open(backup).unwrap();
     let mut query = backup_database
@@ -360,7 +360,7 @@ fn database_upgrade_preserves_legacy_rows_and_backup_across_process_restarts() {
     drop(integrity);
     drop(backup_database);
     let mut app = Backend::start(&fixture.0);
-    assert_eq!(app.ok(json!({"command":"database"}))["version"], 5);
+    assert_eq!(app.ok(json!({"command":"database"}))["version"], 6);
     app.stop();
     let database = sqlite::open(fixture.path("shares.db")).unwrap();
     let mut query = database
@@ -371,6 +371,18 @@ fn database_upgrade_preserves_legacy_rows_and_backup_across_process_restarts() {
     assert_eq!(query.read::<i64, _>(1).unwrap(), 123);
     assert_eq!(query.read::<Option<i64>, _>(2).unwrap(), None);
     drop(query);
+    // The content-hash table arrives with the upgrade, keyed by account.
+    let mut hashes = database
+        .prepare(
+            "SELECT name FROM pragma_table_info('file_content_hashes') WHERE pk > 0 ORDER BY pk",
+        )
+        .unwrap();
+    let mut key = Vec::new();
+    while hashes.next().unwrap() == sqlite::State::Row {
+        key.push(hashes.read::<String, _>(0).unwrap());
+    }
+    assert_eq!(key, ["account_owner", "folder_key", "message_id"]);
+    drop(hashes);
     database
         .execute("INSERT INTO app_schema_migrations VALUES(999,'future','future',1,'future')")
         .unwrap();
@@ -12632,4 +12644,337 @@ fn audit_publication_every_attempt_of_one_upload_carries_the_same_random_id() {
     assert_eq!(reply["outcomes"][1]["messageId"], 801, "{reply}");
     assert_eq!(messages.len(), 1);
     assert_ne!(messages[0].0, 0);
+}
+
+// Telegram downloads and the integrity check. Telegram is a controlled fixture
+// (no live account): it keeps uploaded bytes, serves them in chunks, and can
+// answer a chunk with a flood limit or a dropped connection. The production
+// upload and download commands, the retry loop, hashing, SQLite and file
+// publication run unchanged. Real flood limits stay a release acceptance check.
+fn audit_download_payload() -> Vec<u8> {
+    (0..65_536_usize).map(|i| (i * 31 % 251) as u8).collect()
+}
+
+fn audit_sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// A signed-in fixture account and the payload on disk.
+fn audit_download_backend() -> (Fixture, Backend) {
+    let fixture = Fixture::new();
+    fixture.write("payload.bin", audit_download_payload());
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    (fixture, app)
+}
+
+/// Configure the fixture Telegram; it serves 16 KiB chunks (four of payload).
+fn audit_telegram(app: &mut Backend, settings: Value) -> Value {
+    let mut request = json!({"command":"telegram_fixture","chunk":16_384});
+    for (key, value) in settings.as_object().unwrap() {
+        request[key] = value.clone();
+    }
+    app.ok(request)
+}
+
+/// A transfer command as the webview issues it, answered with its outcome.
+fn audit_transfer(app: &mut Backend, call: &str, id: &str, extra: Value) -> Value {
+    let mut request = json!({"command":"transfer_ipc","call":call,"owner":101,"transferId":id});
+    for (key, value) in extra.as_object().unwrap() {
+        request[key] = value.clone();
+    }
+    app.ok_before(request, Duration::from_secs(120))
+}
+
+/// A file another device uploaded: this installation never hashed it.
+fn audit_foreign_message(app: &mut Backend) -> i64 {
+    audit_telegram(app, json!({"put":"payload.bin"}))["messageId"]
+        .as_i64()
+        .unwrap()
+}
+
+/// The id of the message a standard upload of `payload.bin` created.
+fn audit_upload_payload(app: &mut Backend, id: &str) -> i64 {
+    let reply = audit_transfer(
+        app,
+        "upload",
+        id,
+        json!({"path":"payload.bin","protection":"standard"}),
+    );
+    reply["ok"]
+        .as_str()
+        .unwrap_or_else(|| panic!("upload failed: {reply}"))
+        .parse()
+        .unwrap()
+}
+
+fn audit_restore(app: &mut Backend, message: i64, id: &str) -> Value {
+    audit_transfer(
+        app,
+        "download",
+        id,
+        json!({"messageId":message,"savePath":"restored.bin"}),
+    )
+}
+
+/// Every chunk request Telegram answered: (chunk, milliseconds since the
+/// fixture started, whether it failed).
+fn audit_chunk_requests(app: &mut Backend) -> Vec<(i64, i64, bool)> {
+    app.ok(json!({"command":"telegram_requests"}))
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|request| {
+            (
+                request["chunk"].as_i64().unwrap(),
+                request["atMs"].as_i64().unwrap(),
+                request["error"].is_string(),
+            )
+        })
+        .collect()
+}
+
+/// "Check integrity" as the file menu runs it: the reported status.
+fn audit_verify(app: &mut Backend, owner: i64, message: i64, id: &str) -> String {
+    let reply = app.ok_before(
+        json!({
+            "command":"transfer_ipc","call":"verify","owner":owner,
+            "transferId":id,"messageId":message,
+        }),
+        Duration::from_secs(120),
+    );
+    let report: Value = serde_json::from_str(reply["ok"].as_str().unwrap_or("null"))
+        .unwrap_or_else(|_| panic!("no integrity report: {reply}"));
+    report["status"].as_str().unwrap().to_string()
+}
+
+fn audit_download_leftovers(fixture: &Fixture) -> Vec<String> {
+    audit_names(&fixture.0)
+        .into_iter()
+        .filter(|name| name.ends_with(".tdpart") || name == "restored.bin")
+        .collect()
+}
+
+#[test]
+fn audit_download_flood_wait_waits_the_seconds_telegram_names_and_the_file_completes() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({"fail":[{"chunk":1,"times":1,"flood":2}]}));
+    let message = audit_foreign_message(&mut app);
+    let reply = audit_restore(&mut app, message, "flood-1");
+    assert!(reply["error"].is_null(), "{reply}");
+    assert_eq!(fixture.read("restored.bin"), audit_download_payload());
+    let requests = audit_chunk_requests(&mut app);
+    let failed = requests.iter().position(|request| request.2).unwrap();
+    // The next request after the limit comes no earlier than the 2 s asked for.
+    let waited = requests[failed + 1].1 - requests[failed].1;
+    assert!(waited >= 2_000, "retried after {waited} ms: {requests:?}");
+    assert_eq!(requests[failed + 1].0, 1, "the same chunk is asked again");
+    app.stop();
+}
+
+#[test]
+fn audit_download_flood_wait_repeated_limits_do_not_use_up_the_retry_budget() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({"fail":[{"chunk":2,"times":2,"flood":1}]}));
+    let message = audit_foreign_message(&mut app);
+    let reply = audit_restore(&mut app, message, "flood-2");
+    assert!(reply["error"].is_null(), "{reply}");
+    assert_eq!(fixture.read("restored.bin"), audit_download_payload());
+    let requests = audit_chunk_requests(&mut app);
+    assert_eq!(requests.iter().filter(|request| request.2).count(), 2);
+    for pair in requests.windows(2).filter(|pair| pair[0].2) {
+        assert!(pair[1].1 - pair[0].1 >= 1_000, "{requests:?}");
+    }
+    app.stop();
+}
+
+#[test]
+fn audit_download_flood_wait_cancel_during_the_wait_stops_without_publishing() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({"fail":[{"chunk":1,"times":1,"flood":30}]}));
+    let message = audit_foreign_message(&mut app);
+    let started = Instant::now();
+    let reply = audit_transfer(
+        &mut app,
+        "download",
+        "flood-3",
+        json!({"messageId":message,"savePath":"restored.bin","cancelInWaitMs":300}),
+    );
+    // The 30 s wait ends when the transfer is cancelled, not when it runs out.
+    assert!(started.elapsed() < Duration::from_secs(15), "{reply}");
+    assert!(
+        reply["error"]
+            .as_str()
+            .is_some_and(|error| error.contains("cancelled")),
+        "{reply}"
+    );
+    assert_eq!(audit_download_leftovers(&fixture), Vec::<String>::new());
+    // A cancelled transfer asks Telegram for nothing more.
+    let requests = audit_chunk_requests(&mut app);
+    assert!(requests.last().unwrap().2, "{requests:?}");
+    app.stop();
+}
+
+#[test]
+fn audit_download_flood_wait_ordinary_errors_wait_longer_each_time() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(
+        &mut app,
+        json!({
+            "retry":{"attempts":4,"baseMs":300,"maxMs":10_000},
+            "fail":[{"chunk":1,"times":3,"error":"connection reset by peer"}],
+        }),
+    );
+    let message = audit_foreign_message(&mut app);
+    let reply = audit_restore(&mut app, message, "flood-4");
+    assert!(reply["error"].is_null(), "{reply}");
+    assert_eq!(fixture.read("restored.bin"), audit_download_payload());
+    let requests = audit_chunk_requests(&mut app);
+    let failed: Vec<_> = (0..requests.len()).filter(|i| requests[*i].2).collect();
+    assert_eq!(failed.len(), 3, "{requests:?}");
+    // 300 ms, then 600 ms, then 1200 ms (plus up to a quarter of jitter).
+    for (retry, expected) in [300, 600, 1_200].into_iter().enumerate() {
+        let waited = requests[failed[retry] + 1].1 - requests[failed[retry]].1;
+        assert!(
+            waited >= expected,
+            "retry {retry} waited {waited} ms: {requests:?}"
+        );
+    }
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_upload_stores_the_sha256_of_the_source() {
+    let (_fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({}));
+    let message = audit_upload_payload(&mut app, "hash-1");
+    let hash = app.ok(json!({"command":"content_hash","owner":101,"messageId":message}));
+    assert_eq!(
+        hash["sha256"],
+        audit_sha256(&audit_download_payload()),
+        "{hash}"
+    );
+    assert_eq!(hash["size"], 65_536, "{hash}");
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_sync_upload_stores_the_local_hash() {
+    let fixture = Fixture::new();
+    let folder = sync_folder(&fixture);
+    let file = folder.join("f.txt");
+    std::fs::write(&file, "content that sync uploads").unwrap();
+    settle(&file);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel"}));
+    let pass = audit_sync_orphan_pass(&mut app, pair);
+    assert!(
+        pass["error"].is_null() && pass["executionError"].is_null(),
+        "{pass}"
+    );
+    let states = app.ok(json!({"command":"sync_state","pairId":pair}));
+    assert_eq!(states[0]["status"], "synced", "{states}");
+    let local_hash = states[0]["localHash"].as_str().unwrap().to_string();
+    assert_eq!(local_hash, audit_sha256(b"content that sync uploads"));
+    // The mapping's channel is the folder the file lives in.
+    let hash = app.ok(json!({
+        "command":"content_hash","owner":101,"folder":4242,
+        "messageId":states[0]["messageId"],
+    }));
+    assert_eq!(hash["sha256"], local_hash, "{hash}");
+    assert_eq!(hash["size"], 25, "{hash}");
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_download_publishes_a_file_that_matches_its_recorded_hash() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({}));
+    let message = audit_upload_payload(&mut app, "hash-2");
+    let hash = app.ok(json!({"command":"content_hash","owner":101,"messageId":message}));
+    assert_eq!(
+        hash["sha256"],
+        audit_sha256(&audit_download_payload()),
+        "{hash}"
+    );
+    let reply = audit_restore(&mut app, message, "hash-3");
+    assert!(reply["error"].is_null(), "{reply}");
+    assert_eq!(fixture.read("restored.bin"), audit_download_payload());
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_download_refuses_a_damaged_file_and_removes_the_partial() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({}));
+    let message = audit_upload_payload(&mut app, "hash-4");
+    // One byte changes in the third chunk: same size, same chunk layout.
+    audit_telegram(
+        &mut app,
+        json!({"corrupt":{"messageId":message,"offset":40_000}}),
+    );
+    let reply = audit_restore(&mut app, message, "hash-5");
+    assert!(
+        reply["error"]
+            .as_str()
+            .is_some_and(|error| error.starts_with("Integrity check failed")),
+        "{reply}"
+    );
+    assert_eq!(audit_download_leftovers(&fixture), Vec::<String>::new());
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_download_without_a_recorded_hash_is_published() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({}));
+    let message = audit_foreign_message(&mut app);
+    let reply = audit_restore(&mut app, message, "hash-6");
+    assert!(reply["error"].is_null(), "{reply}");
+    assert_eq!(fixture.read("restored.bin"), audit_download_payload());
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_verify_on_request_reports_match_mismatch_and_unknown() {
+    let (fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({}));
+    let uploaded = audit_upload_payload(&mut app, "verify-1");
+    let foreign = audit_foreign_message(&mut app);
+    assert_eq!(audit_verify(&mut app, 101, uploaded, "verify-2"), "match");
+    assert_eq!(audit_verify(&mut app, 101, foreign, "verify-3"), "unknown");
+    audit_telegram(
+        &mut app,
+        json!({"corrupt":{"messageId":uploaded,"offset":7}}),
+    );
+    assert_eq!(
+        audit_verify(&mut app, 101, uploaded, "verify-4"),
+        "mismatch"
+    );
+    // Checking streams the file and keeps nothing.
+    assert_eq!(audit_download_leftovers(&fixture), Vec::<String>::new());
+    app.stop();
+}
+
+#[test]
+fn audit_integrity_hash_belongs_to_the_account_that_uploaded() {
+    let (_fixture, mut app) = audit_download_backend();
+    audit_telegram(&mut app, json!({}));
+    let message = audit_upload_payload(&mut app, "owner-1");
+    // Another account sees the same message number in its own library.
+    app.ok(json!({"command":"seed_account","owner":102}));
+    assert_eq!(
+        app.ok(json!({"command":"content_hash","owner":102,"messageId":message})),
+        Value::Null
+    );
+    assert_eq!(audit_verify(&mut app, 102, message, "owner-2"), "unknown");
+    app.ok(json!({"command":"seed_account","owner":101}));
+    assert_eq!(audit_verify(&mut app, 101, message, "owner-3"), "match");
+    app.stop();
 }

@@ -128,9 +128,8 @@ pub(super) async fn cmd_download_file_owned(
         return skipped.response();
     }
 
-    let client_opt = { state.client.lock().await.clone() };
     #[cfg(debug_assertions)]
-    if client_opt.is_none() {
+    if state.client.lock().await.is_none() && !fixture_active() {
         log::info!(
             "[MOCK] Downloaded message {} from {:?} to {}",
             message_id,
@@ -152,66 +151,52 @@ pub(super) async fn cmd_download_file_owned(
         }
         return publication.response();
     }
-    let client = client_opt.ok_or_else(|| "Client not connected".to_string())?;
-    transfer_account.validate_client(&client).await?;
-
     envelope_account.validate()?;
-    let peer = resolve_peer(&client, folder_id, &state.peer_cache).await?;
-    envelope_account.validate()?;
-    let messages = client
-        .get_messages_by_id(&peer, &[message_id])
-        .await
-        .map_err(|e| e.to_string())?;
-    envelope_account.validate()?;
-    let msg = messages
-        .into_iter()
-        .flatten()
-        .next()
-        .ok_or_else(|| "Message not found".to_string())?;
-    let media = msg
-        .media()
-        .ok_or_else(|| "No media in message".to_string())?;
-    let encrypted_mode = resolve_remote_envelope(
+    let (download_source, declared_size) = match open_remote_file(
+        &state,
         &envelope_account,
-        &client,
         folder_id,
         message_id,
-        &media,
-        msg.text(),
     )
     .await?
-    .map(|record| record.protection_mode);
-
-    if let Some(protection_mode) = encrypted_mode.as_deref() {
-        if !crypto_state.get_features().read_enabled {
-            return Err(
-                "[ENCRYPTION_EXPERIMENTAL_UNSUPPORTED] This file uses the quarantined experimental encryption format. Its ciphertext has been preserved, but this build will not attempt unsafe decryption."
-                    .to_string(),
-            );
-        }
-        if protection_mode == "vault" && crypto_state.is_locked() {
-            return Err("[VAULT_LOCKED] Unlock the vault before downloading this file".to_string());
-        }
-        transfer_account.validate()?;
-        return cmd_download_encrypted_file(
-            message_id,
-            folder_id,
-            actual_save_path,
-            tid,
-            app_handle,
-            state,
-            bw_state,
-            net_config,
-            crypto_state,
-            db_pool,
+    {
+        RemoteFile::Encrypted {
             client,
-            prompt_token,
-            encrypted_android_file_name,
-            collision_policy,
-        )
-        .await;
-    }
-    let declared_size = media_size(&media);
+            protection_mode,
+        } => {
+            if !crypto_state.get_features().read_enabled {
+                return Err(
+                        "[ENCRYPTION_EXPERIMENTAL_UNSUPPORTED] This file uses the quarantined experimental encryption format. Its ciphertext has been preserved, but this build will not attempt unsafe decryption."
+                            .to_string(),
+                    );
+            }
+            if protection_mode == "vault" && crypto_state.is_locked() {
+                return Err(
+                    "[VAULT_LOCKED] Unlock the vault before downloading this file".to_string(),
+                );
+            }
+            transfer_account.validate()?;
+            return cmd_download_encrypted_file(
+                message_id,
+                folder_id,
+                actual_save_path,
+                tid,
+                app_handle,
+                state,
+                bw_state,
+                net_config,
+                crypto_state,
+                db_pool,
+                client,
+                prompt_token,
+                encrypted_android_file_name,
+                collision_policy,
+                false,
+            )
+            .await;
+        }
+        RemoteFile::Plain { source, size } => (source, size),
+    };
     let expected_file_size = (declared_size > 0).then_some(declared_size);
     let total_size = declared_size;
 
@@ -234,7 +219,6 @@ pub(super) async fn cmd_download_file_owned(
 
     // Stream into a private sibling file. The destination remains untouched
     // until the complete payload has been flushed, synced, and verified.
-    let mut download_iter = client.iter_download(&media);
     let destination = std::path::PathBuf::from(&actual_save_path);
     let parent = destination
         .parent()
@@ -251,49 +235,15 @@ pub(super) async fn cmd_download_file_owned(
     let mut downloaded: u64 = 0;
     let mut last_emit_time = std::time::Instant::now();
     let mut last_emit_bytes: u64 = 0;
-    let mut chunk_retry_budget = net_config.retry_attempts();
-    let mut chunks_received: i32 = 0;
+    let mut chunks = ChunkReader::new(download_source, &app_handle, &state, &net_config, &tid);
+    let mut content_hash = Sha256::new();
 
-    while let Some(chunk) = download_iter.next().await.transpose() {
-        // Check cancellation
-        if state.cancelled_transfers.read().await.contains(&tid) {
-            state.cancelled_transfers.write().await.remove(&tid);
-            return Err("Transfer cancelled".to_string());
-        }
-
-        let bytes = match chunk {
-            Ok(b) => {
-                chunk_retry_budget = net_config.retry_attempts(); // reset on success
-                chunks_received += 1;
-                b
-            }
-            Err(e) => {
-                let err = map_error(&e);
-                if chunk_retry_budget > 0 {
-                    chunk_retry_budget -= 1;
-                    log::warn!(
-                        "Download chunk error (retries left: {}): {}",
-                        chunk_retry_budget,
-                        err
-                    );
-                    let delay = backoff_ms(
-                        0,
-                        net_config.retry_base_backoff_ms(),
-                        net_config.retry_max_backoff_ms(),
-                    );
-                    tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
-                    // The iterator is spent after an error and would report
-                    // end of stream. Resume after the chunks already written.
-                    download_iter = client.iter_download(&media).skip_chunks(chunks_received);
-                    continue;
-                }
-                return Err(format!("Download chunk error: {}", err));
-            }
-        };
+    while let Some(bytes) = chunks.next().await? {
         pace_download(&net_config, &transfer_account, &state, &tid, bytes.len()).await?;
         tokio::io::AsyncWriteExt::write_all(&mut file, &bytes)
             .await
             .map_err(|error| format!("Failed to write download staging file: {error}"))?;
+        content_hash.update(&bytes);
         downloaded += bytes.len() as u64;
 
         // Time-based progress emission (every 250ms)
@@ -355,6 +305,21 @@ pub(super) async fn cmd_download_file_owned(
                 "Incomplete download before saving: expected {} bytes, received {} bytes",
                 expected, downloaded
             ));
+        }
+    }
+    // A file this installation uploaded is checked before it is published: on
+    // a mismatch the guard removes the partial file and nothing is saved.
+    if let Some(recorded) = recorded_content_hash(
+        db_pool.inner().clone(),
+        &transfer_account,
+        folder_id,
+        message_id,
+    )
+    .await
+    {
+        let actual = format!("{:x}", content_hash.finalize());
+        if actual != recorded.sha256 {
+            return Err(integrity_failure(&recorded.sha256, &actual));
         }
     }
     transfer_account.validate()?;
@@ -507,6 +472,7 @@ pub(super) async fn cmd_download_encrypted_file(
     prompt_token: Option<u64>,
     _android_file_name: Option<String>,
     collision_policy: DownloadCollisionPolicy,
+    verify_only: bool,
 ) -> Result<String, String> {
     let transfer_account = capture_transfer_account(&app_handle, &tid, None).await?;
     transfer_account.validate_client(&client).await?;
@@ -554,7 +520,13 @@ pub(super) async fn cmd_download_encrypted_file(
         );
     }
 
-    let mut download_iter = client.iter_download(&media);
+    let mut chunks = ChunkReader::new(
+        ChunkSource::telegram(client.clone(), media),
+        &app_handle,
+        &state,
+        &net_config,
+        &tid,
+    );
     let mut downloaded_ciphertext = 0u64;
     let mut header_bytes = Vec::with_capacity(policy::MAX_HEADER_LENGTH);
     let mut expected_header_length: Option<usize> = None;
@@ -590,46 +562,11 @@ pub(super) async fn cmd_download_encrypted_file(
     let mut output_file: Option<tokio::fs::File> = None;
     let mut plaintext_written = 0u64;
     let mut decoded_metadata: Option<DecodedProtectedFileMetadata> = None;
-    let mut chunk_retry_budget = net_config.retry_attempts();
-    let mut chunks_received: i32 = 0;
 
-    while let Some(chunk) = download_iter.next().await.transpose() {
-        if state.cancelled_transfers.read().await.contains(&tid) {
-            state.cancelled_transfers.write().await.remove(&tid);
-            return Err("Transfer cancelled".to_string());
-        }
+    while let Some(bytes) = chunks.next().await? {
         // A dropped connection retries the same chunk, as plain downloads do.
         // Nothing has been fed to the decryptor for a failed chunk, so the
         // authenticated stream continues from exactly where it stopped.
-        let bytes = match chunk {
-            Ok(bytes) => {
-                chunk_retry_budget = net_config.retry_attempts();
-                chunks_received += 1;
-                bytes
-            }
-            Err(error) => {
-                let error = map_error(&error);
-                if chunk_retry_budget > 0 {
-                    chunk_retry_budget -= 1;
-                    log::warn!(
-                        "Encrypted download chunk error (retries left: {}): {}",
-                        chunk_retry_budget,
-                        error
-                    );
-                    let delay = backoff_ms(
-                        0,
-                        net_config.retry_base_backoff_ms(),
-                        net_config.retry_max_backoff_ms(),
-                    );
-                    tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
-                    // The iterator is spent after an error and would report
-                    // end of stream. Resume after the chunks already decrypted.
-                    download_iter = client.iter_download(&media).skip_chunks(chunks_received);
-                    continue;
-                }
-                return Err(format!("Download chunk error: {}", error));
-            }
-        };
         pace_download(&net_config, &transfer_account, &state, &tid, bytes.len()).await?;
         downloaded_ciphertext = downloaded_ciphertext.saturating_add(bytes.len() as u64);
         if downloaded_ciphertext > ciphertext_size {
@@ -738,12 +675,14 @@ pub(super) async fn cmd_download_encrypted_file(
                             }
                             decoded_metadata = Some(metadata);
                         }
-                        let std_file =
-                            create_private_partial_file(&part_path).map_err(|error| {
-                                format!("Failed to create secure partial file: {}", error)
-                            })?;
-                        partial_guard = Some(PartialFileGuard::new(part_path.clone()));
-                        output_file = Some(tokio::fs::File::from_std(std_file));
+                        if !verify_only {
+                            let std_file =
+                                create_private_partial_file(&part_path).map_err(|error| {
+                                    format!("Failed to create secure partial file: {}", error)
+                                })?;
+                            partial_guard = Some(PartialFileGuard::new(part_path.clone()));
+                            output_file = Some(tokio::fs::File::from_std(std_file));
+                        }
                         decryptor = Some(reader);
                     }
                 }
@@ -759,12 +698,11 @@ pub(super) async fn cmd_download_encrypted_file(
                 .map_err(|error| format!("Encrypted record authentication failed: {}", error))?;
             if !plaintext.is_empty() {
                 use tokio::io::AsyncWriteExt;
-                output_file
-                    .as_mut()
-                    .ok_or_else(|| "Secure partial file is unavailable".to_string())?
-                    .write_all(&plaintext)
-                    .await
-                    .map_err(|error| format!("Failed to write verified plaintext: {}", error))?;
+                if let Some(file) = output_file.as_mut() {
+                    file.write_all(&plaintext).await.map_err(|error| {
+                        format!("Failed to write verified plaintext: {}", error)
+                    })?;
+                }
                 plaintext_written = plaintext_written.saturating_add(plaintext.len() as u64);
                 zeroize::Zeroize::zeroize(&mut plaintext);
             }
@@ -806,6 +744,11 @@ pub(super) async fn cmd_download_encrypted_file(
         return Err("Verified plaintext length mismatch".to_string());
     }
 
+    if verify_only {
+        // Every record and the final record authenticated: the file is intact.
+        bandwidth_reservation.commit();
+        return Ok("verified".to_string());
+    }
     use tokio::io::AsyncWriteExt;
     let mut file = output_file
         .take()

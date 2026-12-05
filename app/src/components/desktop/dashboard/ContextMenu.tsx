@@ -1,11 +1,12 @@
 import i18n from '../../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Eye, HardDrive, Trash2, FolderOpen, Pencil, Play, FileText, Link, Copy, ArrowRightLeft, Star, Pin } from 'lucide-react';
+import { Eye, HardDrive, Trash2, FolderOpen, Pencil, Play, FileText, Link, Copy, ArrowRightLeft, Star, Pin, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TelegramFile, TelegramFolder } from '../../../types';
 import { toast } from 'sonner';
 import { describeFileActions, resolvePublicFolderUsername } from './fileActionDescriptors';
 import { requestFileOrganization } from '../../../services/workspace';
+import { verifyFileIntegrity } from '../../../services/fileIntegrity';
 
 interface ContextMenuProps {
     x: number;
@@ -22,6 +23,20 @@ interface ContextMenuProps {
     activeFolderId?: number | null;
     onToggleFavorite?: () => void;
     onTogglePinned?: () => void;
+}
+
+async function checkIntegrity(file: TelegramFile, activeFolderId: number | null) {
+    const name = file.name;
+    const toastId = toast.loading(i18n.t('files.integrity_checking', { name }));
+    try {
+        const status = await verifyFileIntegrity(file, activeFolderId);
+        if (status === 'match') toast.success(i18n.t('files.integrity_match', { name }), { id: toastId });
+        else if (status === 'mismatch') toast.error(i18n.t('files.integrity_mismatch', { name }), { id: toastId });
+        else toast.info(i18n.t('files.integrity_unknown', { name }), { id: toastId });
+    } catch {
+        // Backend text may carry paths or identifiers; the interface shows its own wording.
+        toast.error(i18n.t('files.integrity_failed', { name }), { id: toastId });
+    }
 }
 
 export function ContextMenu({ x, y, file, onClose, onDownload, onDelete, onPreview, onShare, onRename, onMove, folders, activeFolderId, onToggleFavorite, onTogglePinned }: ContextMenuProps) {
@@ -128,6 +143,13 @@ export function ContextMenu({ x, y, file, onClose, onDownload, onDelete, onPrevi
                 <button onClick={onTogglePinned} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-telegram-text transition-colors hover:bg-telegram-hover">
                     <Pin className={`h-4 w-4 ${file.is_pinned ? 'fill-blue-400 text-blue-400' : 'text-blue-400'}`} />
                     {file.is_pinned ? i18n.t('navigation_copy.unpin') : i18n.t('navigation_copy.pin')}
+                </button>
+            )}
+
+            {!actions.isFolder && (
+                <button onClick={() => { void checkIntegrity(file, activeFolderId ?? null); onClose(); }} className="flex items-center gap-2 px-2 py-1.5 text-sm text-telegram-text hover:bg-telegram-hover rounded transition-colors text-left w-full">
+                    <ShieldCheck className="w-4 h-4 text-green-500" />
+                    {t('files.verify_integrity')}
                 </button>
             )}
 

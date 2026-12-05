@@ -1777,9 +1777,13 @@ impl Driver {
             | "limits_account"
             | "remote_import_gate"
             | "sync_state" => self.dispatch_sync(request).await,
-            "transfer_ipc" | "import_host" | "socks_fixture_start" | "socks_fixture_seen" => {
-                self.dispatch_transfer_ipc(request).await
-            }
+            "transfer_ipc"
+            | "import_host"
+            | "socks_fixture_start"
+            | "socks_fixture_seen"
+            | "telegram_fixture"
+            | "telegram_requests"
+            | "content_hash" => self.dispatch_transfer_ipc(request).await,
             "video_upload_prepare"
             | "video_upload_start"
             | "video_upload_observe"
@@ -5074,11 +5078,64 @@ impl Driver {
             "socks_fixture_seen" => Ok(json!(*SOCKS_SEEN
                 .lock()
                 .unwrap_or_else(|error| error.into_inner()))),
+            "telegram_fixture" => {
+                // A controlled Telegram file store: failing chunk requests,
+                // damaged bytes, and files another device uploaded (no hash).
+                if let Some(retry) = request.get("retry").filter(|value| value.is_object()) {
+                    let mut vpn = self.network.vpn.write().map_err(error)?;
+                    vpn.enabled = true;
+                    vpn.retry_attempts = retry["attempts"].as_u64().unwrap_or(1) as u32;
+                    vpn.retry_base_backoff_ms = retry["baseMs"].as_u64().unwrap_or(1000);
+                    vpn.retry_max_backoff_ms = retry["maxMs"].as_u64().unwrap_or(30_000);
+                }
+                let mut reply = crate::commands::fs::fixture_telegram::configure(&request)?;
+                if let Some(name) = request["put"].as_str() {
+                    let bytes = std::fs::read(child(&self.root, name)?).map_err(error)?;
+                    reply["messageId"] = json!(crate::commands::fs::fixture_telegram::store(
+                        request["folder"].as_i64(),
+                        bytes
+                    ));
+                }
+                Ok(reply)
+            }
+            "telegram_requests" => Ok(crate::commands::fs::fixture_telegram::requests()),
+            "content_hash" => {
+                // The SHA-256 recorded for one message, read straight from SQLite.
+                let owner = request["owner"].as_i64().ok_or("Missing owner")?;
+                let folder =
+                    crate::commands::file_inventory::folder_key(request["folder"].as_i64());
+                let message = request["messageId"].as_i64().ok_or("Missing messageId")?;
+                let db = crate::db::init_db_at(&self.root)?;
+                crate::db::with_connection(db, move |connection| {
+                    let mut table = connection
+                        .prepare("SELECT COUNT(*) FROM sqlite_master WHERE name = 'file_content_hashes'")
+                        .map_err(error)?;
+                    table.next().map_err(error)?;
+                    if table.read::<i64, _>(0).map_err(error)? == 0 {
+                        return Ok(Value::Null);
+                    }
+                    let mut query = connection
+                        .prepare("SELECT sha256, size FROM file_content_hashes WHERE account_owner = ? AND folder_key = ? AND message_id = ?")
+                        .map_err(error)?;
+                    query.bind((1, owner)).map_err(error)?;
+                    query.bind((2, folder.as_str())).map_err(error)?;
+                    query.bind((3, message)).map_err(error)?;
+                    if let sqlite::State::Row = query.next().map_err(error)? {
+                        return Ok(json!({
+                            "sha256": query.read::<String, _>(0).map_err(error)?,
+                            "size": query.read::<i64, _>(1).map_err(error)?,
+                        }));
+                    }
+                    Ok(Value::Null)
+                })
+                .await
+            }
             _ => {
                 let app = self.sync_app()?.handle().clone();
                 let owner = request["owner"].as_i64().ok_or("Missing owner")?;
                 let account = AccountGuard::open(&self.root, Some(&owner.to_string()))?;
                 let id = request["transferId"].as_str().map(str::to_string);
+                let id_for_cancel = id.clone();
                 let protection = request["protection"].as_str().map(str::to_string);
                 let path = request["path"]
                     .as_str()
@@ -5087,6 +5144,14 @@ impl Driver {
                     .map(|path| path.to_string_lossy().into_owned());
                 let url = request["url"].as_str().map(str::to_string);
                 let call = text(&request, "call")?.to_string();
+                let message_id = request["messageId"].as_i64().unwrap_or(1) as i32;
+                let folder_id = request["folder"].as_i64();
+                let save_path = match request["savePath"].as_str() {
+                    Some(name) => child(&self.root, name)?.to_string_lossy().into_owned(),
+                    None => "download.bin".to_string(),
+                };
+                // Cancel this long after the first answered flood wait began.
+                let cancel_in_wait = request["cancelInWaitMs"].as_u64();
                 let work = move || async move {
                     let (state, bandwidth, network, crypto, db) = (
                         app.state::<TelegramState>(),
@@ -5106,14 +5171,14 @@ impl Driver {
                             "download" => {
                                 let download = serde_json::from_value(json!({
                                     "owner_id": owner.to_string(),
-                                    "message_id": 1,
-                                    "save_path": "download.bin",
-                                    "folder_id": null,
+                                    "message_id": message_id,
+                                    "save_path": save_path,
+                                    "folder_id": folder_id,
                                     "transfer_id": id,
                                     "prompt_token": null,
                                 }))
                                 .map_err(error)?;
-                                crate::commands::cmd_download_file(
+                                let download = crate::commands::cmd_download_file(
                                     download,
                                     app.clone(),
                                     state,
@@ -5121,8 +5186,59 @@ impl Driver {
                                     network,
                                     crypto,
                                     db,
+                                );
+                                match cancel_in_wait {
+                                    None => download.await,
+                                    Some(after_ms) => {
+                                        // The webview's cancel button, pressed while
+                                        // the download waits out a flood limit.
+                                        let cancel = async {
+                                            while !crate::commands::fs::fixture_telegram::requests()
+                                                .as_array()
+                                                .is_some_and(|requests| {
+                                                    requests
+                                                        .iter()
+                                                        .any(|request| request["error"].is_string())
+                                                })
+                                            {
+                                                tokio::time::sleep(Duration::from_millis(10)).await;
+                                            }
+                                            tokio::time::sleep(Duration::from_millis(after_ms))
+                                                .await;
+                                            crate::commands::cmd_cancel_transfer(
+                                                id_for_cancel.ok_or("Missing transferId")?,
+                                                app.state::<TelegramState>(),
+                                            )
+                                            .await
+                                            .map(|_| String::new())
+                                        };
+                                        let (downloaded, _cancelled) =
+                                            tokio::join!(download, cancel);
+                                        downloaded
+                                    }
+                                }
+                            }
+                            "verify" => {
+                                // "Check integrity" in the file menu.
+                                let request = serde_json::from_value(json!({
+                                    "owner_id": owner.to_string(),
+                                    "message_id": message_id,
+                                    "folder_id": folder_id,
+                                    "transfer_id": id,
+                                    "prompt_token": null,
+                                }))
+                                .map_err(error)?;
+                                let report = crate::commands::cmd_verify_file_integrity(
+                                    request,
+                                    app.clone(),
+                                    state,
+                                    bandwidth,
+                                    network,
+                                    crypto,
+                                    db,
                                 )
-                                .await
+                                .await?;
+                                serde_json::to_string(&report).map_err(error)
                             }
                             "import" => {
                                 crate::commands::cmd_upload_from_url(
@@ -5147,7 +5263,7 @@ impl Driver {
                             "upload" => {
                                 crate::commands::fs::upload_local_file(
                                     path.ok_or("Missing path")?,
-                                    None,
+                                    folder_id,
                                     id,
                                     protection,
                                     None,
@@ -5479,7 +5595,7 @@ impl Driver {
                 let db = crate::db::init_db_at(&self.root)?;
                 crate::db::with_connection(db, move |connection| {
                     let mut query = connection
-                        .prepare("SELECT relative_path, sync_status, message_id, remote_hash, local_mtime, file_size FROM sync_state WHERE pair_id = ? ORDER BY relative_path")
+                        .prepare("SELECT relative_path, sync_status, message_id, remote_hash, local_mtime, file_size, local_hash FROM sync_state WHERE pair_id = ? ORDER BY relative_path")
                         .map_err(error)?;
                     query.bind((1, pair_id)).map_err(error)?;
                     let mut rows = Vec::new();
@@ -5491,6 +5607,7 @@ impl Driver {
                             "remoteHashRecorded": query.read::<Option<String>, _>(3).map_err(error)?.is_some_and(|hash| !hash.is_empty()),
                             "localMtimeRecorded": query.read::<Option<i64>, _>(4).map_err(error)?.is_some(),
                             "fileSize": query.read::<i64, _>(5).map_err(error)?,
+                            "localHash": query.read::<Option<String>, _>(6).map_err(error)?,
                         }));
                     }
                     Ok(json!(rows))

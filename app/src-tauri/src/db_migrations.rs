@@ -3,7 +3,7 @@ use sqlite::{Connection, State};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-const APPLICATION_SCHEMA_VERSION: i64 = 5;
+const APPLICATION_SCHEMA_VERSION: i64 = 6;
 const BASELINE_SCHEMA_VERSION: i64 = 1;
 const ENCRYPTION_SCHEMA_VERSION: i64 = 3;
 const BASELINE_NAME: &str = "baseline_known_schema";
@@ -20,6 +20,10 @@ const SYNC_ORPHANS_MIGRATION_NAME: &str = "sync_upload_orphans";
 const SYNC_ORPHANS_MIGRATION_DEFINITION: &str =
     "5:sync_upload_orphans:sync_orphans(pair_id,message_id,relative_path,created_at,last_error)";
 
+const CONTENT_HASH_MIGRATION_NAME: &str = "file_content_hashes";
+const CONTENT_HASH_MIGRATION_DEFINITION: &str =
+    "6:file_content_hashes:file_content_hashes(account_owner,folder_key,message_id,sha256,size)";
+
 const MIGRATION_LEDGER_SQL: &str = "CREATE TABLE app_schema_migrations (
         version INTEGER PRIMARY KEY,
         name TEXT NOT NULL,
@@ -33,6 +37,7 @@ const KNOWN_TABLES: &[&str] = &[
     "encrypted_files",
     "encryption_profiles",
     "file_activity",
+    "file_content_hashes",
     "file_inventory",
     "file_inventory_state",
     "folder_metadata",
@@ -154,6 +159,14 @@ const SYNC_LOG_COLUMNS: &[&str] = &[
     "relative_path",
     "detail",
     "created_at",
+];
+
+const CONTENT_HASH_COLUMNS: &[&str] = &[
+    "account_owner",
+    "folder_key",
+    "message_id",
+    "sha256",
+    "size",
 ];
 
 const SYNC_ORPHAN_COLUMNS: &[&str] = &[
@@ -290,6 +303,7 @@ pub fn inspect_schema(conn: &Connection) -> Result<SchemaLayout, String> {
         validate_file_inventory_migration(conn, has_file_inventory)?;
         validate_share_owner_migration(conn)?;
         validate_sync_orphans_migration(conn)?;
+        validate_content_hashes_migration(conn)?;
         if !(has_groups && has_encryption && has_file_activity) {
             return Err(
                 "Managed database is missing tables required by its recorded schema version. No changes were made."
@@ -632,6 +646,83 @@ pub fn install_sync_orphans(conn: &Connection) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         statement
             .bind((2, sync_orphans_checksum().as_str()))
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind((3, crate::app_time::unix_seconds()))
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind((4, env!("CARGO_PKG_VERSION")))
+            .map_err(|e| e.to_string())?;
+        statement.next().map_err(|e| e.to_string())?;
+        Ok(())
+    })();
+    let result = result.and_then(|()| conn.execute("COMMIT").map_err(|e| e.to_string()));
+    if result.is_err() {
+        let _ = conn.execute("ROLLBACK");
+    }
+    result
+}
+
+fn content_hashes_checksum() -> String {
+    format!(
+        "{:x}",
+        Sha256::digest(CONTENT_HASH_MIGRATION_DEFINITION.as_bytes())
+    )
+}
+
+fn validate_content_hashes_migration(conn: &Connection) -> Result<(), String> {
+    let has_table = table_exists(conn, "file_content_hashes")?;
+    let mut statement = conn
+        .prepare("SELECT name, checksum FROM app_schema_migrations WHERE version=6")
+        .map_err(|e| e.to_string())?;
+    let recorded = matches!(statement.next().map_err(|e| e.to_string())?, State::Row);
+    if recorded != has_table {
+        return Err(
+            "Content hash table and its migration record do not match. No changes were made."
+                .into(),
+        );
+    }
+    if recorded {
+        validate_columns(conn, "file_content_hashes", CONTENT_HASH_COLUMNS)?;
+        if statement.read::<String, _>(0).map_err(|e| e.to_string())? != CONTENT_HASH_MIGRATION_NAME
+            || statement.read::<String, _>(1).map_err(|e| e.to_string())?
+                != content_hashes_checksum()
+        {
+            return Err(
+                "Content hash migration does not match this build. No changes were made.".into(),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// SHA-256 of what each of an account's plain files held when it was uploaded.
+/// Additive: no existing table or row is touched. The account is part of the
+/// key, so one account's hash is never offered for another's message.
+pub fn install_content_hashes(conn: &Connection) -> Result<(), String> {
+    validate_content_hashes_migration(conn)?;
+    if table_exists(conn, "file_content_hashes")? {
+        return Ok(());
+    }
+    conn.execute("BEGIN IMMEDIATE").map_err(|e| e.to_string())?;
+    let result = (|| {
+        conn.execute(
+            "CREATE TABLE file_content_hashes (
+                account_owner INTEGER NOT NULL,
+                folder_key TEXT NOT NULL,
+                message_id INTEGER NOT NULL,
+                sha256 TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                PRIMARY KEY (account_owner, folder_key, message_id)
+            )",
+        )
+        .map_err(|e| e.to_string())?;
+        let mut statement = conn.prepare("INSERT INTO app_schema_migrations(version,name,checksum,applied_at,app_version) VALUES(6,?,?,?,?)").map_err(|e| e.to_string())?;
+        statement
+            .bind((1, CONTENT_HASH_MIGRATION_NAME))
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind((2, content_hashes_checksum().as_str()))
             .map_err(|e| e.to_string())?;
         statement
             .bind((3, crate::app_time::unix_seconds()))

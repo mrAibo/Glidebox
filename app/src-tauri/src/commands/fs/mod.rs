@@ -40,9 +40,13 @@ use tokio::sync::oneshot;
 
 mod common;
 mod download;
+mod download_source;
 mod file_ops;
+#[cfg(feature = "native-e2e")]
+pub(crate) mod fixture_telegram;
 mod folder_tools;
 mod folders;
+mod integrity;
 mod listing;
 mod remote_upload;
 mod transfer_support;
@@ -50,9 +54,14 @@ mod upload;
 
 pub(crate) use common::*;
 pub use download::*;
+use download_source::{
+    fixture_active, integrity_failure, open_remote_file, recorded_content_hash, ChunkReader,
+    ChunkSource, RemoteFile,
+};
 pub use file_ops::*;
 pub use folder_tools::*;
 pub use folders::*;
+pub use integrity::*;
 pub use listing::*;
 pub use remote_upload::*;
 pub(crate) use transfer_support::*;

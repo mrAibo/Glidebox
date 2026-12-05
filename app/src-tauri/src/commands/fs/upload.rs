@@ -388,6 +388,32 @@ pub(super) async fn cmd_upload_file_inner(
     };
 
     let client_opt = { state.client.lock().await.clone() };
+    // The native E2E driver's Telegram keeps what the production reader sends.
+    #[cfg(feature = "native-e2e")]
+    if client_opt.is_none() && fixture_active() {
+        let (reader, _) =
+            ProgressReader::with_counter(&path, Arc::new(std::sync::atomic::AtomicU64::new(0)))
+                .await?;
+        let mut reader = reader.hashing();
+        let mut bytes = Vec::new();
+        tokio::io::AsyncReadExt::read_to_end(&mut reader, &mut bytes)
+            .await
+            .map_err(|error| error.to_string())?;
+        let sent = fixture_telegram::store(folder_id, bytes)
+            .ok_or_else(|| "The Telegram fixture is not enabled".to_string())?;
+        upload_reservation.commit();
+        if let Some(hash) = reader.content_hash(size) {
+            remember_content_hash(
+                &transfer_account,
+                db_pool.inner().clone(),
+                folder_id,
+                sent,
+                hash,
+            )
+            .await;
+        }
+        return Ok(sent.to_string());
+    }
     #[cfg(debug_assertions)]
     if client_opt.is_none() && !upload_publication::queued() {
         log::info!("[MOCK] Uploaded file {} to {:?}", path, folder_id);
@@ -451,8 +477,9 @@ pub(super) async fn cmd_upload_file_inner(
 
     loop {
         bytes_counter.store(0, std::sync::atomic::Ordering::Relaxed);
-        let (mut reader, file_size) =
+        let (reader, file_size) =
             ProgressReader::with_counter(&path, bytes_counter.clone()).await?;
+        let mut reader = reader.hashing();
         if file_size != size {
             return Err("Source file size changed before the upload started".to_string());
         }
@@ -550,6 +577,17 @@ pub(super) async fn cmd_upload_file_inner(
                 Ok(sent) => {
                     crate::file_inventory::changed(&transfer_account, folder_id, &[])?;
                     upload_reservation.commit();
+                    let message_id = sent.id();
+                    if let Some(hash) = reader.content_hash(size) {
+                        remember_content_hash(
+                            &transfer_account,
+                            db_pool.inner().clone(),
+                            folder_id,
+                            message_id,
+                            hash,
+                        )
+                        .await;
+                    }
                     if let Some(resumable) = &resumable {
                         // Published: there is nothing left to continue.
                         if let Err(error) = resumable.discard().await {
@@ -568,7 +606,7 @@ pub(super) async fn cmd_upload_file_inner(
                             },
                         );
                     }
-                    return Ok(sent.id().to_string());
+                    return Ok(message_id.to_string());
                 }
                 Err(err) => {
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]

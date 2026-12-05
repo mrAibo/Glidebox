@@ -977,11 +977,26 @@ pub(super) async fn cmd_upload_from_url_owned(
         }
     }
 
+    // The imported bytes were not hashed while they were read; read the staged file once more.
+    let content_hash = match sent_id {
+        Some(_) => hash_local_file(&temp_file_path).await.ok(),
+        None => None,
+    };
     let _ = tokio::fs::remove_file(&temp_file_path).await;
 
     if let Some(id) = sent_id {
         upload_reservation.commit();
         download_reservation.commit();
+        if let Some(hash) = content_hash {
+            remember_content_hash(
+                &transfer_account,
+                db_pool.inner().clone(),
+                folder_id,
+                id,
+                hash,
+            )
+            .await;
+        }
         let _ = app_handle.emit(
             "remote-upload-progress",
             RemoteProgressPayload {

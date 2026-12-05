@@ -34,6 +34,9 @@ pub(super) struct ProgressPayload {
 pub(super) struct ProgressReader {
     pub(super) inner: tokio::io::BufReader<tokio::fs::File>,
     pub(super) bytes_read: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    /// SHA-256 of what has been read, kept only for plain uploads whose
+    /// content hash is recorded.
+    hash: Option<Sha256>,
 }
 
 impl ProgressReader {
@@ -49,8 +52,74 @@ impl ProgressReader {
         let reader = Self {
             inner: tokio::io::BufReader::new(file),
             bytes_read: counter.clone(),
+            hash: None,
         };
         Ok((reader, size, counter))
+    }
+
+    /// Hash the bytes as they are read, so the upload is read only once.
+    pub(super) fn hashing(mut self) -> Self {
+        self.hash = Some(Sha256::new());
+        self
+    }
+
+    /// The hash of the whole source, once exactly `size` bytes have been read.
+    pub(super) fn content_hash(&self, size: u64) -> Option<crate::db::ContentHash> {
+        let hash = self.hash.as_ref()?;
+        (self.bytes_read.load(std::sync::atomic::Ordering::Relaxed) == size).then(|| {
+            crate::db::ContentHash {
+                sha256: format!("{:x}", hash.clone().finalize()),
+                size,
+            }
+        })
+    }
+}
+
+/// SHA-256 and length of a local file, read once in blocks off the async runtime.
+pub(super) async fn hash_local_file(
+    path: &std::path::Path,
+) -> Result<crate::db::ContentHash, String> {
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        use std::io::Read;
+        let mut file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+        let (mut hash, mut size) = (Sha256::new(), 0u64);
+        let mut block = vec![0u8; 1 << 20];
+        loop {
+            let read = file.read(&mut block).map_err(|error| error.to_string())?;
+            if read == 0 {
+                return Ok(crate::db::ContentHash {
+                    sha256: format!("{:x}", hash.finalize()),
+                    size,
+                });
+            }
+            hash.update(&block[..read]);
+            size += read as u64;
+        }
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Remember what a published plain file held. Failing to write it only costs
+/// the later check, never the upload that already succeeded.
+pub(super) async fn remember_content_hash(
+    account: &crate::workspace::AccountGuard,
+    db: DbConnection,
+    folder_id: Option<i64>,
+    message_id: i32,
+    hash: crate::db::ContentHash,
+) {
+    if let Err(error) = crate::db::record_content_hash(
+        db,
+        account.owner,
+        crate::commands::file_inventory::folder_key(folder_id),
+        message_id,
+        hash,
+    )
+    .await
+    {
+        log::warn!("Could not record the content hash of message {message_id}: {error}");
     }
 }
 
@@ -69,6 +138,7 @@ impl ProgressReader {
             Self {
                 inner: tokio::io::BufReader::new(file),
                 bytes_read: counter,
+                hash: None,
             },
             size,
         ))
@@ -282,6 +352,9 @@ impl tokio::io::AsyncRead for ProgressReader {
             let delta = (after - before) as u64;
             self.bytes_read
                 .fetch_add(delta, std::sync::atomic::Ordering::Relaxed);
+            if let Some(hash) = self.hash.as_mut() {
+                hash.update(&buf.filled()[before..after]);
+            }
         }
         result
     }

@@ -1408,6 +1408,7 @@ pub fn run() {
             commands::cmd_connect,
             commands::cmd_delete_file,
             commands::cmd_download_file,
+            commands::cmd_verify_file_integrity,
             commands::cmd_move_files,
             commands::cmd_create_folder,
             commands::cmd_delete_folder,
