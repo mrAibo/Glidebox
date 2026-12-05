@@ -268,8 +268,9 @@ pub async fn preview_pair(
     }) {
         warnings.push("Older comparison data needs a one-time reconciliation. The plan includes those changes; simultaneous local changes remain conflicts".into());
     }
-    if operations.iter().any(|operation| matches!(operation, SyncOperation::Upload { local, .. } if local.file_size > super::executor::TELEGRAM_MAX_FILE_BYTES)) {
-        warnings.push("Files over the 2 GB sync upload limit will be skipped and reported in the mapping status".into());
+    let limit = crate::crypto::policy::telegram_max_file_size(account.is_premium());
+    if operations.iter().any(|operation| matches!(operation, SyncOperation::Upload { local, .. } if local.file_size > limit)) {
+        warnings.push("Files over the Telegram sync upload limit (2 GB; 4 GB with Telegram Premium) will be skipped and reported in the mapping status".into());
     }
     let review_token = uuid::Uuid::new_v4().to_string();
     let now = Instant::now();

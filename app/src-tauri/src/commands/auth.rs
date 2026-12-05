@@ -281,6 +281,7 @@ pub async fn cmd_check_connection(
     if let Some(client) = client_msg_opt {
         // Ping (e.g., get_me)
         if let Ok(user) = client.get_me().await {
+            crate::workspace::AccountGuard::note_user(&user);
             publish_connection_ready(&app_handle, &state, checked_generation, user.bare_id());
             return Ok(true);
         }
@@ -309,6 +310,7 @@ pub async fn cmd_check_connection(
                 let (client, generation) = current_connection(&state).await?;
                 // Double check
                 if let Ok(user) = client.get_me().await {
+                    crate::workspace::AccountGuard::note_user(&user);
                     publish_connection_ready(&app_handle, &state, generation, user.bare_id());
                     log::info!("Auto-reconnect successful.");
                     return Ok(true);
@@ -357,6 +359,7 @@ pub async fn cmd_reconnect_with_network_settings(
     // 3. Verify the new connection works
     match client.get_me().await {
         Ok(user) => {
+            crate::workspace::AccountGuard::note_user(&user);
             publish_connection_ready(&app_handle, &state, generation, user.bare_id());
             log::info!("Reconnect successful — verified via get_me().");
             Ok(true)
@@ -1216,6 +1219,8 @@ pub(crate) async fn submit_two_step_password(
             log::info!("2FA Success.");
             *phone = None;
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            crate::workspace::AccountGuard::note_user(&user);
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             captured.complete_verified(&authenticated_peer(&user), None)?;
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             state
@@ -1340,6 +1345,8 @@ pub async fn cmd_auth_qr_poll(state: State<'_, TelegramState>) -> Result<AuthRes
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             let user = client.get_me().await.map_err(map_auth_error)?;
             *state.phone_login.lock().await = None;
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            crate::workspace::AccountGuard::note_user(&user);
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             captured.complete_verified(&authenticated_peer(&user), None)?;
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

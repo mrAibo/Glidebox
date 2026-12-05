@@ -483,7 +483,7 @@ export function useFileUpload(
                         protection: i.protection ? { ...i.protection, promptToken: undefined } : protection,
                     } : i));
                     toast.warning(t('settings.encryption_mode_passphrase'));
-                } else if (errMsg.includes('FILE_TOO_BIG') || errMsg.includes('too large') || errMsg.includes('2 GB')) {
+                } else if (errMsg.includes('FILE_TOO_BIG') || errMsg.includes('too large') || errMsg.includes('2 GB') || errMsg.includes('Telegram limit')) {
                     setUploadQueue(q => q.map(i => i.id === item.id ? { ...i, status: 'error', error: errMsg } : i));
                     toast.error(t('action_errors.file_limit'));
                 } else if (isAndroidPlatform && isTransientNetworkError(errMsg)) {

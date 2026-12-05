@@ -1417,7 +1417,7 @@
     "storage_question": "Where are my files stored?",
     "storage_answer": "Files are Telegram messages in Saved Messages or private channels created as folders. Telegram Drive does not operate a separate cloud storage account.",
     "limits_question": "What are the practical limits?",
-    "limits_answer": "A single Telegram object is limited to 2 GB in this app. Very large folders may take time to index; the live message count shows sync progress.",
+    "limits_answer": "A single Telegram object is limited to 2 GB in this app (4 GB with Telegram Premium). Very large folders may take time to index; the live message count shows sync progress.",
     "protection_question": "What does Store & protect do?",
     "protection_answer": "It encrypts file bytes locally before upload. Keep your vault passphrase and recovery bundle safe: Telegram cannot recover protected files for you.",
     "sharing_question": "How does sharing work?",
@@ -1500,7 +1500,7 @@
     "password": "That two-step verification password is incorrect. Check it and try again.",
     "verify_bundle": "Check the passphrase and your copy of the bundle.",
     "replace_keys": "This bundle lacks keys used by your vault. Replacing the vault can make files using those keys unreadable. Continue?",
-    "file_limit": "This file exceeds the Telegram size limit. Split it before uploading."
+    "file_limit": "This file exceeds the Telegram size limit (2 GB, or 4 GB with Telegram Premium). Split it before uploading."
   },
   "backups": {
     "title": "Backups",

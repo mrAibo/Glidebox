@@ -1417,7 +1417,7 @@
     "storage_question": "Saan nakaimbak ang mga file ko?",
     "storage_answer": "Mga Telegram message ang mga file sa Saved Messages o pribadong channel na ginawa bilang folder. Walang hiwalay na cloud storage account na pinatatakbo ang Telegram Drive.",
     "limits_question": "Ano ang mga praktikal na limitasyon?",
-    "limits_answer": "Limitado sa 2 GB ang isang Telegram object sa app na ito. Maaaring matagal ang pag-index ng napakalaking folder; ipinapakita ng live na bilang ng mensahe ang pag-usad ng sync.",
+    "limits_answer": "Limitado sa 2 GB ang isang Telegram object sa app na ito (4 GB sa Telegram Premium). Maaaring matagal ang pag-index ng napakalaking folder; ipinapakita ng live na bilang ng mensahe ang pag-usad ng sync.",
     "protection_question": "Ano ang ginagawa ng I-imbak at protektahan?",
     "protection_answer": "Lokal nitong ini-encrypt ang mga byte ng file bago i-upload. Ingatan ang vault passphrase at recovery bundle: hindi mababawi ng Telegram ang mga protektadong file para sa iyo.",
     "sharing_question": "Paano gumagana ang pagbabahagi?",
@@ -1500,7 +1500,7 @@
     "password": "Hindi maberipika ang password.",
     "verify_bundle": "Suriin ang passphrase at ang kopya mo ng bundle.",
     "replace_keys": "May mga susi na wala sa bundle na ito. Kapag pinalitan ang vault, maaaring hindi na mabasa ang mga file na gumagamit ng mga susing iyon. Magpatuloy?",
-    "file_limit": "Lampas ang file sa limitasyon ng laki ng Telegram. Hatiin ito bago i-upload."
+    "file_limit": "Lampas ang file sa limitasyon ng laki ng Telegram (2 GB, o 4 GB sa Telegram Premium). Hatiin ito bago i-upload."
   },
   "backups": {
     "title": "Mga backup",

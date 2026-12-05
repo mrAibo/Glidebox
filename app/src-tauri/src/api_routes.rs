@@ -5,7 +5,7 @@ use crate::commands::preview::THUMBNAIL_EXTS;
 use crate::commands::utils::{map_error, media_size, resolve_peer};
 use crate::commands::TelegramState;
 use crate::commands::{create_folder_inner, delete_folder_inner, rename_folder_inner};
-use crate::crypto::policy::TELEGRAM_MAX_FILE_SIZE;
+use crate::crypto::policy::{file_limit_message, telegram_max_file_size};
 use crate::models::FolderMetadata;
 use crate::vpn_optimizer::NetworkConfig;
 use crate::workspace::AccountGuard;
@@ -1630,6 +1630,7 @@ async fn api_upload_file(
     let mut file_seen = false;
     let mut folder_seen = false;
     let mut file_size = 0_u64;
+    let size_limit = telegram_max_file_size(account.is_premium());
 
     loop {
         let mut field = match payload.try_next().await {
@@ -1664,14 +1665,10 @@ async fn api_upload_file(
                     }
                 };
                 file_size = match file_size.checked_add(data.len() as u64) {
-                    Some(total) if total <= TELEGRAM_MAX_FILE_SIZE => total,
+                    Some(total) if total <= size_limit => total,
                     _ => {
                         let _ = tokio::fs::remove_file(&temp_path).await;
-                        return json_error(
-                            "FILE_TOO_LARGE",
-                            "File exceeds Telegram's upload size limit",
-                            413,
-                        );
+                        return json_error("FILE_TOO_LARGE", &file_limit_message(size_limit), 413);
                     }
                 };
                 if let Err(e) = file.write_all(&data).await {

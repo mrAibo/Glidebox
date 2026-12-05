@@ -1,6 +1,5 @@
 use super::*;
 
-pub(super) const MAX_ZIP_SOURCE_BYTES: u64 = 2_147_483_648;
 pub(super) const MAX_ZIP_FILE_COUNT: usize = 100_000;
 
 pub(super) fn zip_artifact_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
@@ -51,7 +50,27 @@ pub async fn cmd_zip_folder(folder_path: String, app: tauri::AppHandle) -> Resul
     } else {
         folder_path
     };
+    // Without a known Premium flag the ordinary limit applies.
+    let premium = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())
+        .and_then(|root| crate::workspace::AccountGuard::open(&root, None))
+        .is_ok_and(|account| account.is_premium());
+    zip_folder_at(
+        zip_artifact_root(&app)?,
+        folder_path,
+        policy::telegram_max_file_size(premium),
+    )
+    .await
+}
 
+/// Archive `folder_path` below `zip_root`, refusing sources or archives above `limit` bytes.
+pub(crate) async fn zip_folder_at(
+    zip_root: std::path::PathBuf,
+    folder_path: String,
+    limit: u64,
+) -> Result<String, String> {
     let src = std::path::Path::new(&folder_path)
         .canonicalize()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
@@ -64,7 +83,6 @@ pub async fn cmd_zip_folder(folder_path: String, app: tauri::AppHandle) -> Resul
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "folder".to_string());
 
-    let zip_root = zip_artifact_root(&app)?;
     let artifact_directory = zip_root.join(uuid::Uuid::new_v4().to_string());
     std::fs::create_dir(&artifact_directory)
         .map_err(|error| format!("Unable to create private ZIP staging: {error}"))?;
@@ -103,8 +121,11 @@ pub async fn cmd_zip_folder(folder_path: String, app: tauri::AppHandle) -> Resul
                     .map_err(|error| format!("Unable to read {}: {error}", entry.path().display()))?
                     .len();
                 source_bytes = source_bytes.saturating_add(size);
-                if source_bytes > MAX_ZIP_SOURCE_BYTES {
-                    return Err("Folder upload exceeds the 2 GB source safety limit".to_string());
+                if source_bytes > limit {
+                    return Err(format!(
+                        "Folder is too large to archive. {}",
+                        policy::file_limit_message(limit)
+                    ));
                 }
             }
             entries.push(entry);
@@ -156,8 +177,11 @@ pub async fn cmd_zip_folder(folder_path: String, app: tauri::AppHandle) -> Resul
             .finish()
             .map_err(|e| format!("Failed to finalize zip: {}", e))?;
         let size = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
-        if size > MAX_ZIP_SOURCE_BYTES {
-            return Err("Created ZIP exceeds the 2 GB upload safety limit".to_string());
+        if size > limit {
+            return Err(format!(
+                "Created ZIP is too large to upload. {}",
+                policy::file_limit_message(limit)
+            ));
         }
         Ok::<(String, u64), String>((out_path.to_string_lossy().to_string(), size))
     })

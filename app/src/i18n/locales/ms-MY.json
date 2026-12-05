@@ -1417,7 +1417,7 @@
     "storage_question": "Di manakah fail saya disimpan?",
     "storage_answer": "Fail ialah mesej Telegram dalam Mesej Tersimpan atau saluran peribadi yang dicipta sebagai folder. Telegram Drive tidak mengendalikan akaun storan awan berasingan.",
     "limits_question": "Apakah had praktikalnya?",
-    "limits_answer": "Satu objek Telegram terhad kepada 2 GB dalam aplikasi ini. Folder sangat besar mungkin mengambil masa untuk diindeks; jumlah mesej langsung menunjukkan kemajuan penyegerakan.",
+    "limits_answer": "Satu objek Telegram terhad kepada 2 GB dalam aplikasi ini (4 GB dengan Telegram Premium). Folder sangat besar mungkin mengambil masa untuk diindeks; jumlah mesej langsung menunjukkan kemajuan penyegerakan.",
     "protection_question": "Apakah fungsi Simpan dan lindungi?",
     "protection_answer": "Menyulitkan bait fail setempat sebelum muat naik. Simpan frasa laluan peti besi dan berkas pemulihan dengan selamat: Telegram tidak boleh memulihkan fail dilindungi untuk anda.",
     "sharing_question": "Bagaimanakah perkongsian berfungsi?",
@@ -1500,7 +1500,7 @@
     "password": "Kata laluan tidak dapat disahkan.",
     "verify_bundle": "Semak frasa laluan dan salinan berkas pemulihan anda.",
     "replace_keys": "Berkas ini tidak mengandungi semua kunci. Menggantikan peti besi boleh menyebabkan fail yang menggunakan kunci tersebut tidak dapat dibaca. Teruskan?",
-    "file_limit": "Fail melebihi had saiz Telegram. Bahagikannya sebelum dimuat naik."
+    "file_limit": "Fail melebihi had saiz Telegram (2 GB, atau 4 GB dengan Telegram Premium). Bahagikannya sebelum dimuat naik."
   },
   "backups": {
     "title": "Sandaran",

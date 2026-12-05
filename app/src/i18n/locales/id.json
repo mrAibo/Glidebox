@@ -1417,7 +1417,7 @@
     "storage_question": "Di mana berkas saya disimpan?",
     "storage_answer": "Berkas merupakan pesan Telegram di Pesan Tersimpan atau kanal privat yang dibuat sebagai folder. Telegram Drive tidak mengoperasikan akun penyimpanan awan terpisah.",
     "limits_question": "Apa batas praktisnya?",
-    "limits_answer": "Satu objek Telegram dibatasi 2 GB di aplikasi ini. Folder yang sangat besar mungkin memerlukan waktu untuk diindeks; jumlah pesan langsung menunjukkan kemajuan sinkronisasi.",
+    "limits_answer": "Satu objek Telegram dibatasi 2 GB di aplikasi ini (4 GB dengan Telegram Premium). Folder yang sangat besar mungkin memerlukan waktu untuk diindeks; jumlah pesan langsung menunjukkan kemajuan sinkronisasi.",
     "protection_question": "Apa fungsi Simpan dan lindungi?",
     "protection_answer": "Byte berkas dienkripsi secara lokal sebelum diunggah. Simpan frasa sandi brankas dan paket pemulihan dengan aman: Telegram tidak dapat memulihkan berkas yang dilindungi untuk Anda.",
     "sharing_question": "Bagaimana cara berbagi?",
@@ -1500,7 +1500,7 @@
     "password": "Kata sandi tidak dapat diverifikasi.",
     "verify_bundle": "Periksa frasa sandi dan salinan bundel Anda.",
     "replace_keys": "Beberapa kunci tidak ada dalam bundel ini. Mengganti brankas dapat membuat berkas yang memakai kunci tersebut tidak bisa dibaca. Lanjutkan?",
-    "file_limit": "Berkas melebihi batas ukuran Telegram. Pecah berkas sebelum mengunggah."
+    "file_limit": "Berkas melebihi batas ukuran Telegram (2 GB, atau 4 GB dengan Telegram Premium). Pecah berkas sebelum mengunggah."
   },
   "backups": {
     "title": "Cadangan",

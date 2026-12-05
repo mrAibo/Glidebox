@@ -133,6 +133,25 @@ const UPLOAD_FOLDER: i64 = 4242;
 
 // Only the Telegram challenge exchange is synthetic. The command consumes the
 // real native token, checks the session generation and persists the verified peer.
+/// The fixture account's wire-form `users.User` as `get_me()` returns it.
+fn fixture_self_user(id: i64, premium: bool) -> Result<grammers_client::types::User, String> {
+    use grammers_tl_types::Deserializable;
+    let flags: u32 = (1 << 10) | (u32::from(premium) << 28);
+    let mut bytes = 0x3177_4388_u32.to_le_bytes().to_vec();
+    bytes.extend(flags.to_le_bytes());
+    bytes.extend(0_u32.to_le_bytes());
+    bytes.extend(id.to_le_bytes());
+    let raw = grammers_tl_types::enums::User::from_bytes(&bytes).map_err(error)?;
+    Ok(grammers_client::types::User::from_raw(raw))
+}
+
+/// Upload limit of the account signed in under the fixture root.
+fn account_file_limit(root: &Path) -> Result<u64, String> {
+    Ok(crate::crypto::policy::telegram_max_file_size(
+        AccountGuard::open(root, None)?.is_premium(),
+    ))
+}
+
 fn fixture_password_challenge(marker: &str) -> grammers_client::types::PasswordToken {
     use grammers_tl_types::{enums, types};
     grammers_client::types::PasswordToken::new(types::account::Password {
@@ -1183,6 +1202,8 @@ impl Driver {
             app.manage(disconnected().as_ref().clone());
             app.manage(db.clone());
             app.manage(self.crypto.clone());
+            app.manage(self.network.clone());
+            app.manage(self.bandwidth.clone());
             app.manage(Arc::new(NativeSyncFixture::new(self.root.clone())));
             app.manage(SyncEngine::new(db, app.handle().clone()));
             NativeSyncFixture::install_listener(app.handle());
@@ -1590,6 +1611,10 @@ impl Driver {
             | "sync_set_preferences"
             | "sync_cycle"
             | "sync_record"
+            | "sync_execute"
+            | "zip_folder_fixture"
+            | "limits_account"
+            | "remote_import_gate"
             | "sync_state" => self.dispatch_sync(request).await,
             "video_upload_prepare"
             | "video_upload_start"
@@ -4992,6 +5017,72 @@ impl Driver {
                 let uploaded = sync_engine::uploaded_tree(&uploads, &uploaded_files);
                 sync_engine::record_results(&db, pair_id, &prepared, results, &uploaded).await?;
                 Ok(json!({"journaledUploads": uploads.len(), "verifiedUploads": uploaded.len()}))
+            }
+            "sync_execute" => {
+                // The production executor runs the planned operations for the
+                // signed-in fixture account; Telegram itself is not connected.
+                let (pair_id, operations) = {
+                    let (pair_id, prepared) =
+                        self.planned_sync.as_ref().ok_or("Run sync_cycle first")?;
+                    (*pair_id, prepared.operations.clone())
+                };
+                let app = self.sync_app()?.handle().clone();
+                let db = crate::db::init_db_at(&self.root)?;
+                let pair = sync_config::load_pairs(db.clone(), false)
+                    .await?
+                    .into_iter()
+                    .find(|pair| pair.id == pair_id)
+                    .ok_or("Sync mapping was not found")?;
+                let settings = sync_config::load_settings(db.clone()).await?;
+                let account = AccountGuard::open(&self.root, Some("101"))?;
+                // The real upload future is far larger than the driver's main
+                // stack in debug builds, so poll it on a thread with room.
+                let runtime = tokio::runtime::Handle::current();
+                let (done, results) = tokio::sync::oneshot::channel();
+                std::thread::Builder::new()
+                    .stack_size(256 << 20)
+                    .spawn(move || {
+                        let _ = done.send(runtime.block_on(sync_engine::executor::execute(
+                            &app, &db, &pair, &settings, operations, &account,
+                        )));
+                    })
+                    .map_err(error)?;
+                let results = results.await.map_err(error)?;
+                serde_json::to_value(results).map_err(error)
+            }
+            "zip_folder_fixture" => {
+                // Production archiver below a private fixture root, limited as
+                // the signed-in fixture account would be.
+                let folder = child(&self.root, text(&request, "folder")?)?;
+                let limit = account_file_limit(&self.root)?;
+                std::fs::create_dir_all(self.root.join("zips")).map_err(error)?;
+                let path = crate::commands::zip_folder_at(
+                    self.root.join("zips"),
+                    folder.to_str().ok_or("Fixture path is not UTF-8")?.into(),
+                    limit,
+                )
+                .await?;
+                Ok(json!({"zipBytes": std::fs::metadata(path).map_err(error)?.len()}))
+            }
+            "limits_account" => {
+                // `get_me()` answers with the wire form of the signed-in user;
+                // the flag is read from it exactly as production does.
+                if let Some(premium) = request["premium"].as_bool() {
+                    let owner = request["owner"].as_i64().ok_or("Missing owner")?;
+                    AccountGuard::note_user(&fixture_self_user(owner, premium)?);
+                }
+                Ok(json!({
+                    "limit": account_file_limit(&self.root)?,
+                    "envelopeCap": crate::crypto::policy::MAX_CIPHERTEXT_SIZE,
+                }))
+            }
+            "remote_import_gate" => {
+                // The size gate every URL import applies to a declared,
+                // streamed or final size. The HTTP fetch itself refuses
+                // loopback fixtures by design, so the gate is driven directly.
+                let size = request["size"].as_u64().ok_or("Missing size")?;
+                crate::commands::ensure_remote_size(size, account_file_limit(&self.root)?)?;
+                Ok(Value::Null)
             }
             "sync_state" => {
                 let pair_id = request["pairId"].as_i64().ok_or("Missing pairId")?;

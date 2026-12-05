@@ -1417,7 +1417,7 @@
     "storage_question": "我的文件存储在哪里？",
     "storage_answer": "文件是收藏夹或作为文件夹创建的私有频道中的 Telegram 消息。Telegram Drive 不运营独立的云存储账户。",
     "limits_question": "实际限制有哪些？",
-    "limits_answer": "此应用中单个 Telegram 对象上限为 2 GB。大型文件夹可能需要较长索引时间；实时消息计数显示同步进度。",
+    "limits_answer": "此应用中单个 Telegram 对象上限为 2 GB（使用 Telegram Premium 为 4 GB）。大型文件夹可能需要较长索引时间；实时消息计数显示同步进度。",
     "protection_question": "存储并保护有什么作用？",
     "protection_answer": "上传前在本地加密文件字节。请妥善保管保险库口令和恢复包：Telegram 无法为您恢复受保护的文件。",
     "sharing_question": "共享如何工作？",
@@ -1500,7 +1500,7 @@
     "password": "密码验证失败。",
     "verify_bundle": "请检查口令和已保存的恢复包副本。",
     "replace_keys": "此恢复包缺少部分密钥。替换保险库可能导致使用这些密钥的文件无法读取。要继续吗？",
-    "file_limit": "文件超过 Telegram 的大小限制，请分割后再上传。"
+    "file_limit": "文件超过 Telegram 的大小限制（2 GB，使用 Telegram Premium 为 4 GB），请分割后再上传。"
   },
   "backups": {
     "title": "备份",

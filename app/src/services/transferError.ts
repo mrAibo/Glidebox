@@ -6,7 +6,7 @@ interface Failure { error?: string; errorCategory?: TransferErrorCategory | null
 // Older queue entries and transfers running before native persistence can carry
 // only a message. Match known reasons without exposing paths or remote errors.
 const reasons: [RegExp, string][] = [
-  [/FILE_TOO_BIG|too large|2 GB|TelegramLimit/i, 'action_errors.file_limit'],
+  [/FILE_TOO_BIG|too large|2 GB|Telegram limit|TelegramLimit/i, 'action_errors.file_limit'],
   [/FLOOD_WAIT|Telegram cooling down/i, 'activity.category_rate_limit'],
   [/passphrase required|credentials required|VAULT_LOCKED|KEY_REQUIRED/i, 'activity.category_unlock'],
   [/save this (upload|download) for background recovery/i, 'activity.category_persistence'],

@@ -1424,7 +1424,7 @@
     "storage_question": "Onde meus arquivos são armazenados?",
     "storage_answer": "Os arquivos são mensagens do Telegram em Mensagens salvas ou canais privados criados como pastas. O Telegram Drive não opera uma conta separada de armazenamento na nuvem.",
     "limits_question": "Quais são os limites práticos?",
-    "limits_answer": "Um objeto do Telegram é limitado a 2 GB neste aplicativo. Pastas muito grandes podem levar tempo para indexar; a contagem de mensagens em tempo real mostra o progresso da sincronização.",
+    "limits_answer": "Um objeto do Telegram é limitado a 2 GB neste aplicativo (4 GB com o Telegram Premium). Pastas muito grandes podem levar tempo para indexar; a contagem de mensagens em tempo real mostra o progresso da sincronização.",
     "protection_question": "O que Armazenar e proteger faz?",
     "protection_answer": "Criptografa os bytes do arquivo localmente antes do envio. Guarde a senha do cofre e o pacote de recuperação: o Telegram não pode recuperar arquivos protegidos para você.",
     "sharing_question": "Como funciona o compartilhamento?",
@@ -1507,7 +1507,7 @@
     "password": "Não foi possível verificar a senha.",
     "verify_bundle": "Confira a frase secreta e a sua cópia do pacote.",
     "replace_keys": "Faltam chaves neste pacote. Substituir o cofre pode tornar ilegíveis os arquivos que usam essas chaves. Continuar?",
-    "file_limit": "O arquivo excede o limite de tamanho do Telegram. Divida-o antes de enviar."
+    "file_limit": "O arquivo excede o limite de tamanho do Telegram (2 GB, ou 4 GB com o Telegram Premium). Divida-o antes de enviar."
   },
   "backups": {
     "title": "Cópias de segurança",

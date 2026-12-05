@@ -1417,7 +1417,7 @@
     "storage_question": "Tệp của tôi được lưu ở đâu?",
     "storage_answer": "Tệp là tin nhắn Telegram trong Tin nhắn đã lưu hoặc kênh riêng tư được tạo làm thư mục. Telegram Drive không vận hành tài khoản lưu trữ đám mây riêng.",
     "limits_question": "Giới hạn thực tế là gì?",
-    "limits_answer": "Một đối tượng Telegram trong ứng dụng này bị giới hạn ở 2 GB. Thư mục rất lớn có thể cần thời gian lập chỉ mục; số tin nhắn trực tiếp cho biết tiến trình đồng bộ.",
+    "limits_answer": "Một đối tượng Telegram trong ứng dụng này bị giới hạn ở 2 GB (4 GB với Telegram Premium). Thư mục rất lớn có thể cần thời gian lập chỉ mục; số tin nhắn trực tiếp cho biết tiến trình đồng bộ.",
     "protection_question": "Lưu và bảo vệ làm gì?",
     "protection_answer": "Mã hóa các byte tệp cục bộ trước khi tải lên. Giữ an toàn cụm mật khẩu kho và gói khôi phục: Telegram không thể khôi phục tệp được bảo vệ cho bạn.",
     "sharing_question": "Chia sẻ hoạt động thế nào?",
@@ -1500,7 +1500,7 @@
     "password": "Không thể xác minh mật khẩu.",
     "verify_bundle": "Kiểm tra cụm mật khẩu và bản sao gói khôi phục của bạn.",
     "replace_keys": "Gói này thiếu một số khóa. Việc thay thế kho có thể khiến các tệp dùng những khóa đó không đọc được. Tiếp tục?",
-    "file_limit": "Tệp vượt quá giới hạn kích thước của Telegram. Hãy chia nhỏ trước khi tải lên."
+    "file_limit": "Tệp vượt quá giới hạn kích thước của Telegram (2 GB, hoặc 4 GB với Telegram Premium). Hãy chia nhỏ trước khi tải lên."
   },
   "backups": {
     "title": "Sao lưu",

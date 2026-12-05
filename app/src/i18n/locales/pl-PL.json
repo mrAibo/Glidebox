@@ -1431,7 +1431,7 @@
     "storage_question": "Gdzie są przechowywane moje pliki?",
     "storage_answer": "Pliki są wiadomościami Telegram w Zapisanych wiadomościach lub prywatnych kanałach utworzonych jako foldery. Telegram Drive nie prowadzi osobnego konta magazynu w chmurze.",
     "limits_question": "Jakie są praktyczne ograniczenia?",
-    "limits_answer": "Jeden obiekt Telegram w tej aplikacji jest ograniczony do 2 GB. Indeksowanie bardzo dużych folderów może potrwać; bieżąca liczba wiadomości pokazuje postęp synchronizacji.",
+    "limits_answer": "Jeden obiekt Telegram w tej aplikacji jest ograniczony do 2 GB (4 GB z Telegram Premium). Indeksowanie bardzo dużych folderów może potrwać; bieżąca liczba wiadomości pokazuje postęp synchronizacji.",
     "protection_question": "Co robi Zapisz i chroń?",
     "protection_answer": "Szyfruje bajty pliku lokalnie przed wysłaniem. Chroń hasło sejfu i pakiet odzyskiwania: Telegram nie może odzyskać Twoich chronionych plików.",
     "sharing_question": "Jak działa udostępnianie?",
@@ -1514,7 +1514,7 @@
     "password": "Nie udało się zweryfikować hasła.",
     "verify_bundle": "Sprawdź hasło i swoją kopię pakietu.",
     "replace_keys": "W pakiecie brakuje kluczy. Zastąpienie sejfu może uniemożliwić odczyt plików, które ich używają. Kontynuować?",
-    "file_limit": "Plik przekracza limit rozmiaru Telegrama. Podziel go przed wysłaniem."
+    "file_limit": "Plik przekracza limit rozmiaru Telegrama (2 GB, a z Telegram Premium 4 GB). Podziel go przed wysłaniem."
   },
   "backups": {
     "title": "Kopie zapasowe",

@@ -1417,7 +1417,7 @@
     "storage_question": "Dosyalarım nerede depolanır?",
     "storage_answer": "Dosyalar, Kayıtlı Mesajlar’daki veya klasör olarak oluşturulan özel kanallardaki Telegram mesajlarıdır. Telegram Drive ayrı bir bulut depolama hesabı işletmez.",
     "limits_question": "Pratik sınırlar nelerdir?",
-    "limits_answer": "Bu uygulamada tek bir Telegram nesnesi 2 GB ile sınırlıdır. Çok büyük klasörleri dizine eklemek zaman alabilir; canlı mesaj sayısı eşitleme ilerlemesini gösterir.",
+    "limits_answer": "Bu uygulamada tek bir Telegram nesnesi 2 GB ile sınırlıdır (Telegram Premium ile 4 GB). Çok büyük klasörleri dizine eklemek zaman alabilir; canlı mesaj sayısı eşitleme ilerlemesini gösterir.",
     "protection_question": "Depola ve koru ne yapar?",
     "protection_answer": "Yüklemeden önce dosya baytlarını yerel olarak şifreler. Kasa parolanızı ve kurtarma paketinizi güvenle saklayın: Telegram korunan dosyalarınızı kurtaramaz.",
     "sharing_question": "Paylaşım nasıl çalışır?",
@@ -1500,7 +1500,7 @@
     "password": "Parola doğrulanamadı.",
     "verify_bundle": "Parola ifadesini ve paketin elinizdeki kopyasını kontrol edin.",
     "replace_keys": "Pakette bazı anahtarlar eksik. Kasayı değiştirirseniz bu anahtarları kullanan dosyalar okunamayabilir. Devam edilsin mi?",
-    "file_limit": "Dosya Telegram boyut sınırını aşıyor. Yüklemeden önce bölün."
+    "file_limit": "Dosya Telegram boyut sınırını aşıyor (2 GB, Telegram Premium ile 4 GB). Yüklemeden önce bölün."
   },
   "backups": {
     "title": "Yedekler",

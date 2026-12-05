@@ -424,6 +424,9 @@ fn read_session_identity(path: &Path) -> Result<Option<i64>, String> {
     read().map_err(|_| UNAVAILABLE.to_string())
 }
 
+/// Premium flag per account, filled from `get_me()`. Unknown means not Premium.
+static PREMIUM_ACCOUNTS: std::sync::Mutex<Vec<(i64, bool)>> = std::sync::Mutex::new(Vec::new());
+
 #[derive(Clone)]
 pub struct AccountGuard {
     pub root: PathBuf,
@@ -432,6 +435,26 @@ pub struct AccountGuard {
 }
 
 impl AccountGuard {
+    /// Whether this account has Telegram Premium (larger upload limit).
+    /// Only known after the account's `get_me()`; until then the answer is `false`.
+    pub(crate) fn is_premium(&self) -> bool {
+        let accounts = PREMIUM_ACCOUNTS.lock().unwrap_or_else(|e| e.into_inner());
+        accounts
+            .iter()
+            .any(|(owner, premium)| *owner == self.owner && *premium)
+    }
+
+    /// Remember the Premium flag the signed-in user reports about itself.
+    pub(crate) fn note_user(user: &grammers_client::types::User) {
+        let premium = match &user.raw {
+            grammers_tl_types::enums::User::User(user) => user.premium,
+            _ => false,
+        };
+        let mut accounts = PREMIUM_ACCOUNTS.lock().unwrap_or_else(|e| e.into_inner());
+        accounts.retain(|(owner, _)| *owner != user.bare_id());
+        accounts.push((user.bare_id(), premium));
+    }
+
     /// Compare captured sessions without opening SQLite under another lock.
     pub(crate) fn same_session(&self, other: &Self) -> bool {
         self.root == other.root && self.owner == other.owner && self.generation == other.generation
@@ -468,6 +491,7 @@ impl AccountGuard {
     pub async fn validate_client(&self, client: &grammers_client::Client) -> Result<(), String> {
         self.validate()?;
         let user = client.get_me().await.map_err(|e| e.to_string())?;
+        Self::note_user(&user);
         self.validate_client_owner(user.bare_id())
     }
 

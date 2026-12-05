@@ -18,12 +18,15 @@ use std::{
 };
 use tauri::{Emitter, Manager};
 
-pub const TELEGRAM_MAX_FILE_BYTES: u64 = 2_000_000_000;
-
-fn validate_upload_size(file_size: u64) -> Result<(), String> {
-    if file_size > TELEGRAM_MAX_FILE_BYTES {
+fn validate_upload_size(
+    file_size: u64,
+    account: &crate::workspace::AccountGuard,
+) -> Result<(), String> {
+    let limit = crate::crypto::policy::telegram_max_file_size(account.is_premium());
+    if file_size > limit {
         Err(format!(
-            "Skipped: file is {file_size} bytes; Telegram sync limit is {TELEGRAM_MAX_FILE_BYTES} bytes"
+            "Skipped: file is {file_size} bytes. {}",
+            crate::crypto::policy::file_limit_message(limit)
         ))
     } else {
         Ok(())
@@ -669,79 +672,82 @@ pub async fn execute(
             Err(error) => Err(error),
             Ok(()) => match operation {
                 SyncOperation::Upload { local, .. } => {
-                    match validate_upload_size(local.file_size) {
+                    match validate_upload_size(local.file_size, account) {
                         Err(error) => Err(error),
                         Ok(()) => match safe_local_path(root, &path) {
                             Ok(local_path) if local_path.is_file() => {
                                 match tokio::fs::metadata(&local_path).await {
                                     Err(error) => Err(error.to_string()),
-                                    Ok(metadata) => match validate_upload_size(metadata.len()) {
-                                        Err(error) => Err(error),
-                                        Ok(()) => {
-                                            match upload(
-                                                app,
-                                                pair,
-                                                &local_path,
-                                                &path,
-                                                settings,
-                                                account,
-                                            )
-                                            .await
-                                            {
-                                                Ok(UploadedFile {
-                                                    message_id,
-                                                    protected,
-                                                }) => {
-                                                    let verify_path = local_path.clone();
-                                                    let current_hash =
-                                                        tokio::task::spawn_blocking(move || {
-                                                            super::hash_file(&verify_path)
-                                                        })
-                                                        .await
-                                                        .map_err(|error| error.to_string())
-                                                        .and_then(|result| result);
-                                                    match current_hash {
-                                                        Err(error) => Err(error),
-                                                        Ok(current_hash)
-                                                            if current_hash != local.hash =>
-                                                        {
-                                                            let _ = delete_remote(
-                                                                app,
-                                                                pair.channel_id,
-                                                                message_id,
-                                                                account,
+                                    Ok(metadata) => {
+                                        match validate_upload_size(metadata.len(), account) {
+                                            Err(error) => Err(error),
+                                            Ok(()) => {
+                                                match upload(
+                                                    app,
+                                                    pair,
+                                                    &local_path,
+                                                    &path,
+                                                    settings,
+                                                    account,
+                                                )
+                                                .await
+                                                {
+                                                    Ok(UploadedFile {
+                                                        message_id,
+                                                        protected,
+                                                    }) => {
+                                                        let verify_path = local_path.clone();
+                                                        let current_hash =
+                                                            tokio::task::spawn_blocking(
+                                                                move || {
+                                                                    super::hash_file(&verify_path)
+                                                                },
                                                             )
-                                                            .await;
-                                                            Err("Local file changed during upload; uploaded attempt was discarded and will be retried".to_string())
-                                                        }
-                                                        Ok(_) => match account.validate() {
+                                                            .await
+                                                            .map_err(|error| error.to_string())
+                                                            .and_then(|result| result);
+                                                        match current_hash {
                                                             Err(error) => Err(error),
-                                                            Ok(()) => {
-                                                                uploaded_message_id =
-                                                                    Some(message_id);
-                                                                // Recorded now, not after
-                                                                // the whole batch: if the
-                                                                // engine stops before then,
-                                                                // the next cycle still
-                                                                // knows this message is
-                                                                // this file.
-                                                                if let Err(error) =
-                                                                    super::journal_upload(
-                                                                        db, pair.id, &path, &local,
-                                                                        message_id,
-                                                                    )
-                                                                    .await
-                                                                {
-                                                                    log::warn!("Folder sync could not journal an upload yet: {error}");
-                                                                }
-                                                                // A protected file keeps its
-                                                                // envelope marker as caption:
-                                                                // writing the path there would
-                                                                // expose it and is refused for
-                                                                // envelopes. Its path is mapped
-                                                                // by the journaled message id.
-                                                                if !protected {
-                                                                    crate::workspace::with_operation_account(account, commands::fs::cmd_rename_file(
+                                                            Ok(current_hash)
+                                                                if current_hash != local.hash =>
+                                                            {
+                                                                let _ = delete_remote(
+                                                                    app,
+                                                                    pair.channel_id,
+                                                                    message_id,
+                                                                    account,
+                                                                )
+                                                                .await;
+                                                                Err("Local file changed during upload; uploaded attempt was discarded and will be retried".to_string())
+                                                            }
+                                                            Ok(_) => match account.validate() {
+                                                                Err(error) => Err(error),
+                                                                Ok(()) => {
+                                                                    uploaded_message_id =
+                                                                        Some(message_id);
+                                                                    // Recorded now, not after
+                                                                    // the whole batch: if the
+                                                                    // engine stops before then,
+                                                                    // the next cycle still
+                                                                    // knows this message is
+                                                                    // this file.
+                                                                    if let Err(error) =
+                                                                        super::journal_upload(
+                                                                            db, pair.id, &path,
+                                                                            &local, message_id,
+                                                                        )
+                                                                        .await
+                                                                    {
+                                                                        log::warn!("Folder sync could not journal an upload yet: {error}");
+                                                                    }
+                                                                    // A protected file keeps its
+                                                                    // envelope marker as caption:
+                                                                    // writing the path there would
+                                                                    // expose it and is refused for
+                                                                    // envelopes. Its path is mapped
+                                                                    // by the journaled message id.
+                                                                    if !protected {
+                                                                        crate::workspace::with_operation_account(account, commands::fs::cmd_rename_file(
                                                         message_id,
                                                         Some(pair.channel_id),
                                                         path.clone(),
@@ -750,17 +756,18 @@ pub async fn execute(
                                                         app.clone(),
                                                         Some(account.owner.to_string()),
                                                     )).await.map(|_| ())
-                                                                } else {
-                                                                    Ok(())
+                                                                    } else {
+                                                                        Ok(())
+                                                                    }
                                                                 }
-                                                            }
-                                                        },
+                                                            },
+                                                        }
                                                     }
+                                                    Err(error) => Err(error),
                                                 }
-                                                Err(error) => Err(error),
                                             }
                                         }
-                                    },
+                                    }
                                 }
                             }
                             Ok(_) => Err("Local file disappeared before upload".to_string()),

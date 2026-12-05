@@ -1424,7 +1424,7 @@
     "storage_question": "¿Dónde se guardan mis archivos?",
     "storage_answer": "Los archivos son mensajes de Telegram en Mensajes guardados o en canales privados creados como carpetas. Telegram Drive no ofrece una cuenta de almacenamiento en la nube separada.",
     "limits_question": "¿Cuáles son los límites prácticos?",
-    "limits_answer": "Un objeto de Telegram está limitado a 2 GB en esta aplicación. Las carpetas muy grandes pueden tardar en indexarse; el recuento de mensajes en directo muestra el progreso de sincronización.",
+    "limits_answer": "Un objeto de Telegram está limitado a 2 GB en esta aplicación (4 GB con Telegram Premium). Las carpetas muy grandes pueden tardar en indexarse; el recuento de mensajes en directo muestra el progreso de sincronización.",
     "protection_question": "¿Qué hace Almacenar y proteger?",
     "protection_answer": "Cifra los bytes del archivo localmente antes de subirlo. Guarda bien la contraseña de la bóveda y el paquete de recuperación: Telegram no puede recuperar los archivos protegidos por ti.",
     "sharing_question": "¿Cómo funciona compartir?",
@@ -1507,7 +1507,7 @@
     "password": "No se pudo verificar la contraseña.",
     "verify_bundle": "Comprueba la frase de contraseña y la copia del paquete.",
     "replace_keys": "Faltan claves en este paquete. Si sustituyes la bóveda, los archivos que usan esas claves podrían quedar ilegibles. ¿Continuar?",
-    "file_limit": "El archivo supera el límite de tamaño de Telegram. Divídelo antes de subirlo."
+    "file_limit": "El archivo supera el límite de tamaño de Telegram (2 GB, o 4 GB con Telegram Premium). Divídelo antes de subirlo."
   },
   "backups": {
     "title": "Copias de seguridad",

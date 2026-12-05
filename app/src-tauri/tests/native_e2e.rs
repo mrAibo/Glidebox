@@ -12040,3 +12040,146 @@ fn folder_sync_full_waiting_preserves_pending_remote_cleanup_journal() {
 fn folder_sync_incremental_waiting_preserves_pending_remote_cleanup_journal() {
     folder_sync_waiting_preserves_pending_remote_cleanup_journal_journey("incremental");
 }
+
+// Telegram limits for ordinary and Premium accounts. The Telegram boundary is
+// a controlled fixture (no live account); the sparse files are real local files.
+const AUDIT_LIMITS_LONG: Duration = Duration::from_secs(600);
+
+fn audit_limits_sparse(path: &Path, bytes: u64) {
+    std::fs::File::create(path).unwrap().set_len(bytes).unwrap();
+    settle(path);
+}
+
+/// Plan and run one sync upload of a 3 GB sparse file; returns the executor result.
+fn audit_limits_sync_upload(premium: Option<bool>) -> Value {
+    let fixture = Fixture::new();
+    let folder = sync_folder(&fixture);
+    audit_limits_sparse(&folder.join("big.bin"), 3_000_000_000);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    if let Some(premium) = premium {
+        app.ok(json!({"command":"limits_account","owner":101,"premium":premium}));
+    }
+    app.ok(json!({"command":"database"}));
+    let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok_before(
+        json!({"command":"sync_cycle","pairId":pair,"remoteFiles":[]}),
+        AUDIT_LIMITS_LONG,
+    );
+    let results = app.ok_before(json!({"command":"sync_execute"}), AUDIT_LIMITS_LONG);
+    app.stop();
+    results[0].clone()
+}
+
+#[test]
+fn audit_limits_sync_rejects_a_3_gb_file_for_an_ordinary_account_and_names_both_limits() {
+    let result = audit_limits_sync_upload(Some(false));
+    assert_eq!(result["action"], "upload", "{result}");
+    assert_eq!(result["success"], false, "{result}");
+    let detail = result["detail"].as_str().unwrap();
+    assert!(detail.contains("2000000000"), "{detail}");
+    assert!(
+        detail.contains("2 GB") && detail.contains("4 GB"),
+        "{detail}"
+    );
+}
+
+fn audit_limits_files_below(dir: &Path) -> usize {
+    std::fs::read_dir(dir).map_or(0, |entries| {
+        entries
+            .map(|entry| entry.unwrap().path())
+            .map(|path| {
+                if path.is_dir() {
+                    audit_limits_files_below(&path)
+                } else {
+                    1
+                }
+            })
+            .sum()
+    })
+}
+
+/// A folder of two sparse files, 2.05 GB in total: over the ordinary limit.
+fn audit_limits_zip(premium: Option<bool>) -> (Fixture, Value) {
+    let fixture = Fixture::new();
+    let tree = fixture.path("tree");
+    std::fs::create_dir(&tree).unwrap();
+    audit_limits_sparse(&tree.join("a.bin"), 1_025_000_000);
+    audit_limits_sparse(&tree.join("b.bin"), 1_025_000_000);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    if let Some(premium) = premium {
+        app.ok(json!({"command":"limits_account","owner":101,"premium":premium}));
+    }
+    let reply = app.request_before(
+        json!({"command":"zip_folder_fixture","folder":"tree"}),
+        AUDIT_LIMITS_LONG,
+    );
+    app.stop();
+    (fixture, reply)
+}
+
+#[test]
+fn audit_limits_folder_over_the_limit_is_rejected_before_the_archive_is_created() {
+    let (fixture, reply) = audit_limits_zip(Some(false));
+    assert_eq!(reply["ok"], false, "the folder must be refused: {reply}");
+    let error = reply["error"].as_str().unwrap();
+    assert!(error.contains("2 GB") && error.contains("4 GB"), "{error}");
+    assert_eq!(audit_limits_files_below(&fixture.path("zips")), 0);
+}
+
+#[test]
+fn audit_limits_premium_account_may_archive_the_same_folder() {
+    let (fixture, reply) = audit_limits_zip(Some(true));
+    assert_eq!(reply["ok"], true, "{reply}");
+    assert_eq!(audit_limits_files_below(&fixture.path("zips")), 1);
+}
+
+#[test]
+fn audit_limits_sync_accepts_a_3_gb_file_for_a_premium_account() {
+    let result = audit_limits_sync_upload(Some(true));
+    // Telegram is not connected in the fixture, so the upload itself fails;
+    // what matters is that the size gate let the file through.
+    let detail = result["detail"].as_str().unwrap_or_default();
+    assert!(!detail.contains("Telegram limit"), "{result}");
+}
+
+#[test]
+fn audit_limits_premium_flag_from_get_me_selects_the_account_limit() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    // Before get_me() answered nothing is known, so the ordinary limit applies.
+    let unknown = app.ok(json!({"command":"limits_account"}));
+    assert_eq!(unknown["limit"], 2_000_000_000);
+    // Envelopes up to the Premium limit stay readable after Premium ends.
+    assert_eq!(unknown["envelopeCap"], 4_000_000_000_u64);
+    let premium = app.ok(json!({"command":"limits_account","owner":101,"premium":true}));
+    assert_eq!(premium["limit"], 4_000_000_000_u64);
+    let lapsed = app.ok(json!({"command":"limits_account","owner":101,"premium":false}));
+    assert_eq!(lapsed["limit"], 2_000_000_000);
+    app.stop();
+}
+
+#[test]
+fn audit_limits_url_import_applies_the_account_limit_to_declared_and_streamed_sizes() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    let gate = |app: &mut Backend, size: u64| {
+        app.request(json!({"command":"remote_import_gate","size":size}))
+    };
+    app.ok(json!({"command":"limits_account","owner":101,"premium":false}));
+    // 2.05 GB passed the old 2 GiB import cap but not the 2 GB upload limit.
+    assert_eq!(gate(&mut app, 2_000_000_000)["ok"], true);
+    let refused = gate(&mut app, 2_050_000_000);
+    assert_eq!(refused["ok"], false, "{refused}");
+    let error = refused["error"].as_str().unwrap();
+    assert!(error.contains("2 GB") && error.contains("4 GB"), "{error}");
+    app.ok(json!({"command":"limits_account","owner":101,"premium":true}));
+    assert_eq!(gate(&mut app, 3_000_000_000)["ok"], true);
+    assert_eq!(gate(&mut app, 4_000_000_001)["ok"], false);
+    app.stop();
+}

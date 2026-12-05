@@ -80,7 +80,6 @@ zeroize = { version = "1", features = ["derive"] }
 getrandom = "0.2"
 zip = { version = "9.0", default-features = false, features = ["deflate"] }
 sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
-path-clean = "1"
 walkdir = "2"
 sqlite = { version = "0.37.0", features = ["bundled"] }
 mp4parse = "0.17"

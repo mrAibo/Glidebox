@@ -80,11 +80,29 @@ pub const ARGON2_PARALLELISM_FLOOR: u32 = 1;
 pub const ARGON2_PARALLELISM_CEILING: u32 = 8;
 pub const ARGON2_OUTPUT_LENGTH: usize = 32; // 256-bit output
 
-/// Telegram's approximate 2 GiB file size limit.
-pub const TELEGRAM_MAX_FILE_SIZE: u64 = 2_000_000_000;
+/// Telegram's file size limit for ordinary accounts (2 GiB with a safety margin).
+pub const TELEGRAM_FREE_MAX_FILE_SIZE: u64 = 2_000_000_000;
 
-/// Maximum ciphertext size after encryption (must stay under Telegram limit).
-pub const MAX_CIPHERTEXT_SIZE: u64 = TELEGRAM_MAX_FILE_SIZE;
+/// Telegram's file size limit for Premium accounts (4 GiB with the same margin).
+pub const TELEGRAM_PREMIUM_MAX_FILE_SIZE: u64 = 4_000_000_000;
+
+/// The one place that decides how large an upload may be for an account.
+pub fn telegram_max_file_size(premium: bool) -> u64 {
+    if premium {
+        TELEGRAM_PREMIUM_MAX_FILE_SIZE
+    } else {
+        TELEGRAM_FREE_MAX_FILE_SIZE
+    }
+}
+
+/// User-facing refusal for a file above `limit`. "2 GB" is matched by the
+/// frontend to show the localized limit message.
+pub fn file_limit_message(limit: u64) -> String {
+    format!("File exceeds the Telegram limit of {limit} bytes (2 GB; 4 GB with Telegram Premium)")
+}
+
+/// Largest envelope that is still read. Files stay readable after Premium ends.
+pub const MAX_CIPHERTEXT_SIZE: u64 = TELEGRAM_PREMIUM_MAX_FILE_SIZE;
 
 /// Key slot kinds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

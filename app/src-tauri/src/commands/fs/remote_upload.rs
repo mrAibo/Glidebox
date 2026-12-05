@@ -10,7 +10,18 @@ pub(super) struct RemoteProgressPayload {
     pub(super) total_bytes: u64,
 }
 
-pub(super) const MAX_REMOTE_UPLOAD_BYTES: u64 = 2_147_483_648;
+/// Refuse an imported file above the account's Telegram limit.
+pub(crate) fn ensure_remote_size(size: u64, limit: u64) -> Result<(), String> {
+    if size > limit {
+        Err(format!(
+            "Downloaded file is too large. {}",
+            policy::file_limit_message(limit)
+        ))
+    } else {
+        Ok(())
+    }
+}
+
 pub(super) const MAX_REMOTE_REDIRECTS: usize = 10;
 
 pub(super) fn is_public_remote_ip(address: std::net::IpAddr) -> bool {
@@ -229,6 +240,7 @@ pub(super) async fn cmd_upload_from_url_owned(
     db_pool: State<'_, DbConnection>,
 ) -> Result<String, String> {
     let transfer_account = capture_transfer_account(&app_handle, &transfer_id, None).await?;
+    let size_limit = policy::telegram_max_file_size(transfer_account.is_premium());
 
     let initial_url =
         reqwest::Url::parse(&url).map_err(|error| format!("Invalid upload URL: {error}"))?;
@@ -288,9 +300,7 @@ pub(super) async fn cmd_upload_from_url_owned(
         .map_err(|error| format!("Could not prepare private staging storage: {error}"))?;
 
     if let Some(sz) = known_size {
-        if sz > MAX_REMOTE_UPLOAD_BYTES {
-            return Err("Exceeds 2GB Telegram limit.".into());
-        }
+        ensure_remote_size(sz, size_limit)?;
         let free_space = tokio::task::spawn_blocking({
             let temp_dir = temp_dir.clone();
             move || {
@@ -467,12 +477,9 @@ pub(super) async fn cmd_upload_from_url_owned(
             let next_size = downloaded
                 .checked_add(chunk.len() as u64)
                 .ok_or("Remote file size overflowed")?;
-            if next_size > MAX_REMOTE_UPLOAD_BYTES
-                || known_size.is_some_and(|size| next_size > size)
-            {
-                return Err(
-                    "Downloaded file exceeds its declared size or 2GB Telegram limit".into(),
-                );
+            ensure_remote_size(next_size, size_limit)?;
+            if known_size.is_some_and(|size| next_size > size) {
+                return Err("Downloaded file exceeds its declared size".into());
             }
             if known_size.is_none() {
                 download_reservation.resize(next_size)?;
@@ -482,13 +489,6 @@ pub(super) async fn cmd_upload_from_url_owned(
                 return Err(e.to_string());
             }
             downloaded += chunk.len() as u64;
-
-            // Dynamic 2GB check when total size is unknown
-            if downloaded > MAX_REMOTE_UPLOAD_BYTES {
-                drop(file);
-                let _ = tokio::fs::remove_file(&temp_file_path).await;
-                return Err("Downloaded file exceeds 2GB Telegram limit.".to_string());
-            }
 
             let now = std::time::Instant::now();
             let dt = now.duration_since(last_emit_time).as_secs_f64();
@@ -547,9 +547,9 @@ pub(super) async fn cmd_upload_from_url_owned(
         return Err("Downloaded file is empty".to_string());
     }
 
-    if actual_size > MAX_REMOTE_UPLOAD_BYTES {
+    if let Err(error) = ensure_remote_size(actual_size, size_limit) {
         let _ = tokio::fs::remove_file(&temp_file_path).await;
-        return Err("Downloaded file exceeds 2GB Telegram limit.".to_string());
+        return Err(error);
     }
 
     if known_size.is_some_and(|size| size != actual_size) {
