@@ -1,5 +1,7 @@
 # Release acceptance: owner checklist
 
+**Current version: desktop 4.3.0.** The status column below still records the 4.0.0 owner decision. No owner decision for 4.3.0 is recorded here, so no row counts as passed or waived for 4.3.0 until the owner updates the status column.
+
 For desktop 4.0.0, every manual platform, installed-upgrade, real WebView, live Telegram acceptance row below is **not run for 4.0.0 by owner decision**. These rows are not passed by local fixtures or automated CI. Automated builds and suites still must pass. No manual platform or live-service exercise is authorized in this release cycle.
 
 The steps below remain a future acceptance runbook. Record source revision, installed version, OS/device/WebView, exact artifact/checksum/signature, date and sanitized evidence if a later owner decision authorizes them. Never expose sessions, API hashes, payment credentials, recovery codes or private keys. TDENC2 remains frozen-format beta with independent cryptographic review pending. Desktop 4.0.0 and Android/Google TV 4.1.0 preview are independent version lines; no Android build or release occurs here.

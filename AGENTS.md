@@ -4,7 +4,7 @@ Architecture, data flow, module boundaries and conventions: see [Docs/architectu
 
 ## Behavioral tests are end-to-end only
 
-Use end-to-end regression tests for future work. Do not add or restore unit-test suites, Vitest, Testing Library, inline Rust test modules, or Android JVM unit tests. `npm test` and `test:e2e` in each JavaScript project run the same E2E suite; native journeys run through the dedicated `native_e2e` target. See [TESTING.md](TESTING.md) for commands and coverage boundaries.
+Use end-to-end regression tests for future work. Do not add or restore unit-test suites, Vitest, Testing Library, inline Rust test modules, or Android JVM unit tests. `npm test` and `test:e2e` in `app/package.json` (the only JavaScript project) run the same E2E suite; native journeys run through the dedicated `native_e2e` target. See [TESTING.md](TESTING.md) for commands and coverage boundaries.
 
 Exercise user-visible browser journeys, native child-process/HTTP/storage lifecycles, or Android device journeys. Test through application boundaries; renaming an isolated function test to E2E does not meet this policy. External Telegram boundaries may use controlled fixtures, but describe that limitation and keep required real-device/sandbox release acceptance.
 
