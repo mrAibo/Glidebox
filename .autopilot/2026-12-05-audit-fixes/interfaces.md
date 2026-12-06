@@ -18,7 +18,7 @@
 | Форматирование | `cargo fmt --manifest-path app/src-tauri/Cargo.toml --all -- --check` |
 | Clippy | `cargo clippy --locked --manifest-path app/src-tauri/Cargo.toml --features native-e2e --lib --all-targets -- -D warnings` |
 | Политика тестов | `node scripts/check-test-policy.cjs` |
-| Локализации (если трогались `app/src/locales`) | `npm run i18n:check --prefix app` (нужен `npm ci --prefix app`) |
+| Локализации (если трогались `app/src/i18n/locales`) | `npm run i18n:check --prefix app` (нужен `npm ci --prefix app`) |
 | Типы фронта (если трогался `app/src`) | `npm run build:verify --prefix app` |
 
 Полная проверка: `cargo test --locked --manifest-path app/src-tauri/Cargo.toml --features native-e2e --test native_e2e`
@@ -64,3 +64,36 @@
 ## Что построили сданные таски
 
 (заполняется по мере сдачи)
+
+### T01 (лимиты, Premium)
+- `crypto/policy.rs`: `TELEGRAM_FREE_MAX_FILE_SIZE`, `TELEGRAM_PREMIUM_MAX_FILE_SIZE`, `telegram_max_file_size(premium: bool) -> u64`, `file_limit_message(limit: u64) -> String`; `MAX_CIPHERTEXT_SIZE` = Premium.
+- Флаг Premium: методы `AccountGuard::is_premium(&self) -> bool` и `AccountGuard::note_user(&grammers_client::types::User)` (свободной `account_is_premium` нет — `workspace/mod.rs` вне зоны). Только в памяти; до первого `get_me` — `false`.
+- `commands::fs`: `zip_folder_at(PathBuf, String, u64)`, `ensure_remote_size(u64, u64)`.
+- Локали лежат в `app/src/i18n/locales/`, не `app/src/i18n/locales/`.
+- Открыто для T02/T04: в `commands/fs/upload.rs` нет предпроверки лимита — зашифрованный файл 2–4 ГБ у обычного аккаунта дойдёт до Telegram. Брать лимит из `telegram_max_file_size(guard.is_premium())`.
+
+### T02 (transfer_id, прокси, предпроверка лимита загрузки)
+- `commands/fs/transfer_support.rs`: `validate_transfer_id(&str) -> Result<(), String>`, `validate_optional_transfer_id(Option<&str>) -> Result<(), String>`.
+- `remote_upload.rs`: `resolve_public_remote_addrs(&reqwest::Url, proxied: bool) -> Result<Vec<SocketAddr>, String>`; фикстура (cfg native-e2e) `fixture_import_host(name, Vec<IpAddr>)`.
+- `upload.rs`: предпроверка размера открытого текста против `telegram_max_file_size(is_premium)` до чтения и шифрования (закрывает B01, ждёт ре-ревью).
+- reqwest 0.12.28 с `socks5://` уже отдаёт прокси закреплённый IP; красным на старом коде был только R12.
+
+### T03 (сироты синхронизации)
+- Миграция v5 `sync_upload_orphans`: `db_migrations::install_sync_orphans(&Connection)`, таблица `sync_orphans(pair_id, message_id, relative_path, created_at, last_error, PK(pair_id, message_id))`. Версия схемы теперь 5; бэкап миграции `pre-migration-v5` (существующий тест апгрейда обновлён 4→5).
+- `insert_remote_file` и `build_remote_tree` принимают `&HashSet<i32>` id сирот. Приватный модуль `sync_engine::orphans`: `discard_upload`, `retry`, `ids`.
+- Следующая миграция (T05) — v6.
+
+### T04 (стабильный random_id)
+- `upload_publication.rs`: `new_upload_id() -> NonZeroI64`, `current_upload_id() -> Option<i64>`, `async fn scoped<F: Future>(id, work) -> F::Output`; `#[cfg(desktop)]` снят с `with_upload_id` и `MessageId`. Фикстура `fixture_publish_logical_upload`.
+
+### T05 (FLOOD при скачивании, хеш SHA-256)
+- Миграция v6 `db_migrations::install_content_hashes`; таблица `file_content_hashes(account_owner, folder_key, message_id, sha256, size, PK первых трёх)`; `db::ContentHash`, `db::record_content_hash`, `db::content_hash`.
+- `cmd_verify_file_integrity(req{owner_id?, message_id, folder_id?, transfer_id?, prompt_token?}) -> {status: match|mismatch|unknown}`; ошибка скачивания `Integrity check failed: …`.
+- Фронт: `services/fileIntegrity.ts` `verifyFileIntegrity(file, activeFolderId)`; пункт в `ContextMenu.tsx`; ключи `files.verify_integrity|integrity_*`.
+- Новые модули `commands/fs/download_source.rs`, `fixture_telegram.rs`, `integrity.rs`.
+
+### T06 (стрим)
+- Публичных интерфейсов нет. Защита от порчи/перестановки чанков уже была (AAD привязывает индекс); тесты audit_stream_* охранные. Токены в server.rs и fmp4_remux.rs — constant_time_eq.
+
+### F1 (ремонт ветки)
+- `TransferEngine::initialize_at(AppHandle, PathBuf) -> Result<Arc<Self>, String>`; поле `root` у TransferEngine; `initialize` прежний. Постановка в очередь вызывает `validate_transfer_id` (текст `Invalid transfer id`).
