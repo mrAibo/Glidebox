@@ -13,6 +13,7 @@
 
 - Files left behind by a rolled-back folder sync are tracked as orphans and deleted again on the next pass.
 - Mobile uploads keep one stable Telegram send ID across retries, so a retry cannot post the file twice.
+- Groundwork for running Android transfers on the desktop transfer queue: the queue can now hold jobs back on device conditions (network, roaming, charging, battery, free storage) using the same rules as the Android app. Desktop behaviour is unchanged; Android does not use it yet.
 
 ### Security
 

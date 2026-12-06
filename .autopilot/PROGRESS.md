@@ -30,3 +30,4 @@
 
 <!-- дата — что — почему; пишет обычная сессия, следующая сборка разбирает -->
 - 2026-12-06 — документация по аудиту Gemini: в app/bundle-budget.json ссылки на удалённые отчёты DESKTOP_4.1.3–4.1.5 заменены указанием на коммит b6b2f27; TESTING.md и AGENTS.md — один JS-проект (app/package.json); Docs/RELEASE_ACCEPTANCE.md — пометка, что статусы относятся к 4.0.0, а решения по 4.3.0 нет — устаревшие формулировки вводили в заблуждение
+- 2026-12-06 — Vorarbeit Android → transfer_engine: neues transfer_conditions.rs (Rust-Port von androidTransferPolicy.ts), claim_ready_jobs hält Jobs bei blockierenden Gerätebedingungen zurück; Desktop übergibt None (unverändert). Native-E2E device_conditions_hold_queued_transfers_until_the_device_allows_them. Offen: Android-Toolchain fehlt auf dem Rechner; cfg-Gate, JNI-Umgebung im Scheduler, Wartegrund in der UI, Entfernen der TS-Queue

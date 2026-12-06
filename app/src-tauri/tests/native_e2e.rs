@@ -11857,6 +11857,72 @@ fn verify_ordered_upload_dispatch() {
     app.stop();
 }
 
+// The Android environment comes from a controlled fixture; reading it through
+// JNI on a real device remains a device acceptance check.
+#[test]
+fn device_conditions_hold_queued_transfers_until_the_device_allows_them() {
+    const GIB: u64 = 1024 * 1024 * 1024;
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    for (id, direction, total) in [
+        ("up", "upload", 1000),
+        ("small", "download", 1000),
+        ("big", "download", 4 * GIB),
+    ] {
+        let mut job = retry_upload_fixture(id, "101", "pending");
+        job["direction"] = json!(direction);
+        job["totalBytes"] = json!(total);
+        if direction == "download" {
+            job["kind"] = json!("download");
+        }
+        app.ok(json!({"command":"save_transfer","job":job}));
+    }
+    let environment = |metered: bool, roaming: bool| {
+        json!({
+            "connected":true,"metered":metered,"roaming":roaming,"charging":false,
+            "batteryLow":false,"storageLow":false,"freeBytes":3 * GIB,
+            "powerSaveMode":false,"backgroundRestricted":false,"isTelevision":false
+        })
+    };
+    let mut claim = |device: Option<Value>| -> Vec<String> {
+        let mut request = json!({"command":"claim_transfer_jobs"});
+        if let Some(device) = device {
+            request["device"] = device;
+        }
+        let mut ids: Vec<String> = app
+            .ok(request)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| id.as_str().unwrap().to_owned())
+            .collect();
+        ids.sort();
+        ids
+    };
+
+    // Roaming is refused by default; Wi-Fi-only refuses a metered network.
+    assert!(claim(Some(
+        json!({"environment":environment(false, true),"settings":{}})
+    ))
+    .is_empty());
+    assert!(claim(Some(json!({
+        "environment":environment(true, false),
+        "settings":{"androidWifiOnlyTransfers":true}
+    })))
+    .is_empty());
+    // Allowed network: the 4 GiB download needs more than 3 GiB free and keeps waiting.
+    assert_eq!(
+        claim(Some(
+            json!({"environment":environment(true, false),"settings":{}})
+        )),
+        ["small", "up"]
+    );
+    // Desktop reports no device conditions and is never held back.
+    assert_eq!(claim(None), ["big"]);
+    app.stop();
+}
+
 #[test]
 fn retry_failed_uploads_preserves_other_states_account_scope_and_durable_inputs() {
     verify_missing_settings_store_recovery();

@@ -83,6 +83,8 @@ mod startup_smoke;
 pub mod temp_artifacts;
 mod traffic;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod transfer_conditions;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod transfer_engine;
 pub mod vpn_optimizer;
 

@@ -11,6 +11,7 @@ use crate::commands::download_destination::{
 use crate::commands::{self, fs::DownloadFileRequest, TelegramState};
 use crate::crypto::state::CryptoState;
 use crate::db::DbConnection;
+use crate::transfer_conditions::DeviceConditions;
 use crate::vpn_optimizer::NetworkConfig;
 pub(crate) use crate::workspace::operation_account;
 use crate::workspace::AccountGuard;
@@ -1148,6 +1149,8 @@ impl TransferEngine {
             &account,
             limits,
             connected,
+            // shortcut: desktop reports no device conditions; Android supplies them when it moves onto this engine.
+            None,
         )
         .await;
         drop(jobs);
@@ -1820,6 +1823,7 @@ pub(crate) async fn claim_ready_jobs(
     account: &AccountGuard,
     limits: TransferLimits,
     connected: bool,
+    device: Option<&DeviceConditions>,
 ) -> Vec<TransferJob> {
     if !connected {
         return Vec::new();
@@ -1853,8 +1857,13 @@ pub(crate) async fn claim_ready_jobs(
             if job.owner_id.as_deref() != Some(&owner) {
                 return None;
             }
+            let required_bytes = match job.direction {
+                TransferDirection::Download => job.total_bytes,
+                TransferDirection::Upload => 0,
+            };
             let ready = !job.persistence_pending
                 && !active.contains_key(&job.id)
+                && device.is_none_or(|device| device.block_reason(required_bytes).is_none())
                 && (matches!(
                     job.status,
                     TransferStatus::Pending | TransferStatus::WaitingForNetwork

@@ -5963,6 +5963,18 @@ impl Driver {
             }
             "claim_transfer_jobs" => {
                 let account = AccountGuard::open(&self.root, None)?;
+                // The controlled platform boundary reports device conditions;
+                // the production policy and claim path evaluate them.
+                let device = match request.get("device") {
+                    Some(device) => Some(crate::transfer_conditions::DeviceConditions {
+                        environment: serde_json::from_value(device["environment"].clone())
+                            .map_err(error)?,
+                        rules: crate::transfer_conditions::DeviceTransferRules::from_settings(
+                            &device["settings"],
+                        ),
+                    }),
+                    None => None,
+                };
                 let state = self.transfer_retry()?;
                 let jobs = crate::transfer_engine::claim_ready_jobs(
                     &state.store,
@@ -5971,6 +5983,7 @@ impl Driver {
                     &account,
                     state.limits,
                     request["online"].as_bool().unwrap_or(true),
+                    device.as_ref(),
                 )
                 .await;
                 Ok(json!(jobs
