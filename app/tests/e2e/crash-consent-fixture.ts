@@ -25,7 +25,7 @@ export async function exerciseCrashConsent(page: Page, openPrivacy: () => Promis
     error.name = name;
     window.dispatchEvent(new ErrorEvent('error', { error }));
   }, name);
-  const queue = () => page.evaluate(() => JSON.parse(localStorage.getItem('telegram-drive-crash-reports') || '[]').map((entry: any) => entry.errorType));
+  const queue = () => page.evaluate(() => JSON.parse(localStorage.getItem('glidebox-crash-reports') || '[]').map((entry: any) => entry.errorType));
   const sent = () => page.evaluate(() => (window as any).__crashTransport.sent);
   await consent.click();
   await expect(consent).toBeChecked();

@@ -8,7 +8,7 @@
 use keyring::Entry;
 
 #[cfg(not(target_os = "android"))]
-const KEYRING_SERVICE: &str = "com.mraibo.telegramdrive.telegram-api";
+const KEYRING_SERVICE: &str = "com.mraibo.glidebox.telegram-api";
 #[cfg(not(target_os = "android"))]
 const LEGACY_KEYRING_SERVICE: &str = "com.cameronamer.telegramdrive.telegram-api";
 const API_HASH_ACCOUNT: &str = "api-hash-v1";

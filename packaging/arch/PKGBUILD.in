@@ -32,7 +32,7 @@ _deb_name='@DEB_NAME@'
 source=(
   "${_deb_name}"
   'glidebox'
-  'com.mraibo.telegramdrive.desktop'
+  'com.mraibo.glidebox.desktop'
   'UPSTREAM-LICENSE-NOTICE'
 )
 noextract=("${_deb_name}")
@@ -70,11 +70,11 @@ package() {
 
   rm -f "${pkgdir}/usr/share/applications/Glidebox.desktop"
   install -Dm644 \
-    "${srcdir}/com.mraibo.telegramdrive.desktop" \
-    "${pkgdir}/usr/share/applications/com.mraibo.telegramdrive.desktop"
+    "${srcdir}/com.mraibo.glidebox.desktop" \
+    "${pkgdir}/usr/share/applications/com.mraibo.glidebox.desktop"
 
   while IFS= read -r -d '' icon; do
-    mv "${icon}" "${icon%/app.png}/com.mraibo.telegramdrive.png"
+    mv "${icon}" "${icon%/app.png}/com.mraibo.glidebox.png"
   done < <(find "${pkgdir}/usr/share/icons/hicolor" -type f -path '*/apps/app.png' -print0)
 
   install -Dm644 \

@@ -13,8 +13,8 @@ use std::task::{Context, Poll};
 use tokio::io::{AsyncRead, ReadBuf};
 use zeroize::Zeroize;
 
-const CHUNK_AAD_DOMAIN: &[u8] = b"telegram-drive:tdenc2:chunk";
-const FINAL_AAD_DOMAIN: &[u8] = b"telegram-drive:tdenc2:final";
+const CHUNK_AAD_DOMAIN: &[u8] = b"glidebox:tdenc2:chunk";
+const FINAL_AAD_DOMAIN: &[u8] = b"glidebox:tdenc2:final";
 
 pub struct EncryptionSession {
     pub file_uuid: [u8; 16],

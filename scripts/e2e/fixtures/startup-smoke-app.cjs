@@ -12,9 +12,9 @@ if (mode === 'descendant') {
   fs.writeFileSync(evidence, String(process.pid));
   setInterval(() => fs.fsyncSync(lock), 100);
 } else {
-  const root = process.env.TELEGRAM_DRIVE_STARTUP_SMOKE_ROOT;
-  const token = process.env.TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN;
-  const identifier = `com.mraibo.telegramdrive.smoke.${/^\d/.test(token) ? 'r' : ''}${token}`;
+  const root = process.env.GLIDEBOX_STARTUP_SMOKE_ROOT;
+  const token = process.env.GLIDEBOX_STARTUP_SMOKE_TOKEN;
+  const identifier = `com.mraibo.glidebox.smoke.${/^\d/.test(token) ? 'r' : ''}${token}`;
   fs.writeFileSync(evidence, JSON.stringify({ root, token, identifier,
     USERPROFILE: process.env.USERPROFILE, APPDATA: process.env.APPDATA, LOCALAPPDATA: process.env.LOCALAPPDATA }));
   if (mode === 'orphan') {

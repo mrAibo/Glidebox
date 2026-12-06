@@ -699,7 +699,7 @@ pub async fn cmd_scan_folders(
                         let is_drive_folder = matches!(
                             full.full_chat,
                             tl::enums::ChatFull::Full(ref details)
-                                if details.about.contains("[telegram-drive-folder]")
+                                if details.about.contains("[glidebox-folder]")
                         );
                         if is_drive_folder {
                             log::info!(" -> MATCH via About: {}", name);

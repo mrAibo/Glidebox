@@ -166,7 +166,7 @@ fn sanitize_settings(settings: Value) -> Result<Value, String> {
 
 fn aad(envelope: &EncryptedSettingsEnvelope) -> String {
     format!(
-        "telegram-drive:settings-sync:v1:{}:{}",
+        "glidebox:settings-sync:v1:{}:{}",
         envelope.updated_at, envelope.device_id
     )
 }

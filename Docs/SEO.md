@@ -1,7 +1,7 @@
 # Product website SEO
 
 The canonical product website is **https://mraibo.github.io/Telegram-Drive/**. GitHub Pages
-publishes `Docs/Telegram-Drive.html` as `/index.html` through
+publishes `Docs/Glidebox.html` as `/index.html` through
 `.github/workflows/pages.yml`, along with `Docs/assets/`, `Docs/robots.txt`, and
 `Docs/sitemap.xml`. Markdown documentation in `Docs/` is not published by this
 workflow.

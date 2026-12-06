@@ -16,7 +16,7 @@ struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
         let path = std::env::temp_dir().join(format!(
-            "telegram-drive-native-e2e-{}",
+            "glidebox-native-e2e-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir(&path).unwrap();
@@ -27,7 +27,7 @@ impl Fixture {
         }
         std::fs::write(
             path.join(".native-e2e-fixture"),
-            "telegram-drive-synthetic-e2e\n",
+            "glidebox-synthetic-e2e\n",
         )
         .unwrap();
         Self(path)
@@ -209,7 +209,7 @@ impl Drop for Backend {
 #[test]
 fn identifier_change_moves_legacy_data_and_never_overwrites_existing_data() {
     let fixture = Fixture::new();
-    let (old, new) = ("com.cameronamer.telegramdrive", "com.mraibo.telegramdrive");
+    let (old, new) = ("com.cameronamer.telegramdrive", "com.mraibo.glidebox");
     let (moved, kept, empty) = (
         fixture.path("moved"),
         fixture.path("kept"),
@@ -253,7 +253,7 @@ fn identifier_change_moves_legacy_data_and_never_overwrites_existing_data() {
 #[test]
 fn real_app_start_migrates_legacy_data_before_the_webview_creates_its_directory() {
     let fixture = Fixture::new();
-    let (old, new) = ("com.cameronamer.telegramdrive", "com.mraibo.telegramdrive");
+    let (old, new) = ("com.cameronamer.telegramdrive", "com.mraibo.glidebox");
     let (data, config) = (fixture.path("data"), fixture.path("config"));
     for base in [&data, &config] {
         std::fs::create_dir_all(base.join(old)).unwrap();
@@ -1405,7 +1405,7 @@ fn the_log_file_is_redacted_bounded_and_named_in_the_startup_failure_report() {
     let mut app = Backend::start(&fixture.0);
     assert_eq!(
         app.ok(json!({"command":"log_start"}))["path"],
-        "telegram-drive.log"
+        "glidebox.log"
     );
     app.ok(json!({"command":"log_emit","level":"info","message":"opened folder Holiday Photos"}));
     app.ok(json!(
@@ -1418,7 +1418,7 @@ fn the_log_file_is_redacted_bounded_and_named_in_the_startup_failure_report() {
         }
     ));
     app.ok(json!({"command":"log_emit","level":"error","message":"two\nline failure api_hash=deadbeefcafe"}));
-    let log = String::from_utf8(fixture.read("logs/telegram-drive.log")).unwrap();
+    let log = String::from_utf8(fixture.read("logs/glidebox.log")).unwrap();
     let lines: Vec<&str> = log.lines().collect();
     assert_eq!(
         lines.len(),
@@ -1448,7 +1448,7 @@ fn the_log_file_is_redacted_bounded_and_named_in_the_startup_failure_report() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(fixture.path("logs/telegram-drive.log"))
+        let mode = std::fs::metadata(fixture.path("logs/glidebox.log"))
             .unwrap()
             .permissions()
             .mode();
@@ -1479,16 +1479,16 @@ fn the_log_file_is_redacted_bounded_and_named_in_the_startup_failure_report() {
         report.contains("older version was installed over a newer one"),
         "{report}"
     );
-    assert!(report.contains("telegram-drive.log"), "{report}");
+    assert!(report.contains("glidebox.log"), "{report}");
 
     // The file is bounded: once it reaches its limit it rotates once.
     let filler = "bounded log line ".repeat(40);
     app.ok(json!({"command":"log_emit","level":"warn","message":filler,"repeat":2_000}));
     app.stop();
-    let current = std::fs::metadata(fixture.path("logs/telegram-drive.log"))
+    let current = std::fs::metadata(fixture.path("logs/glidebox.log"))
         .unwrap()
         .len();
-    let previous = std::fs::metadata(fixture.path("logs/telegram-drive.previous.log"))
+    let previous = std::fs::metadata(fixture.path("logs/glidebox.previous.log"))
         .unwrap()
         .len();
     assert!(current <= 1024 * 1024, "current log is {current} bytes");
@@ -1510,7 +1510,7 @@ fn staging_files_live_in_a_private_directory_that_rejects_planted_links() {
         .as_str()
         .unwrap()
         .to_string();
-    assert!(name.starts_with("telegram-drive-staging-"), "{name}");
+    assert!(name.starts_with("glidebox-staging-"), "{name}");
     let staging = fixture.path("shared-tmp").join(&name);
     assert_eq!(
         std::fs::metadata(&staging).unwrap().permissions().mode() & 0o777,
@@ -3718,7 +3718,7 @@ fn archive_staging_propagates_download_failures_instead_of_accepting_a_complete_
             entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with("telegram-drive-staging")
+                .starts_with("glidebox-staging")
         })
         .unwrap()
         .path();
@@ -3767,7 +3767,7 @@ fn zip_preview_and_extraction_use_private_files_verify_crc_limits_and_cleanup_ca
             entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with("telegram-drive-staging")
+                .starts_with("glidebox-staging")
         })
         .unwrap()
         .path()
@@ -4674,7 +4674,7 @@ fn cache_pool_scope_does_not_adopt_similarly_named_parent_directories() {
     fixture.write("previews/unrelated.bin", vec![8; 10_000]);
     fixture.write(
         "previews/thumbnails/instance/.native-e2e-fixture",
-        b"telegram-drive-synthetic-e2e\n",
+        b"glidebox-synthetic-e2e\n",
     );
     fixture.write("previews/thumbnails/instance/source.bin", vec![7; 10_000]);
     let mut app = Backend::start(&fixture.path("previews/thumbnails/instance"));
@@ -10965,7 +10965,7 @@ fn video_upload_cancellation_during_ffmpeg_fallback_stops_the_owned_process() {
     std::fs::create_dir(&resources).unwrap();
     fixture.write(
         "broken-sidecar/.native-e2e-fixture",
-        b"telegram-drive-synthetic-e2e\n",
+        b"glidebox-synthetic-e2e\n",
     );
     fixture.write("broken-sidecar/ffmpeg-mode", b"fail");
     #[cfg(windows)]
@@ -11172,7 +11172,7 @@ fn assert_video_upload_scratch_empty(fixture: &Fixture) {
                 && entry
                     .file_name()
                     .to_string_lossy()
-                    .starts_with("telegram-drive-staging"),
+                    .starts_with("glidebox-staging"),
             "Unexpected decoder scratch artifact: {:?}",
             entry.path()
         );

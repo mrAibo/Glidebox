@@ -36,14 +36,14 @@ async function main() {
   if (options.token !== undefined && !/^[a-fA-F0-9]{32}$/.test(options.token)) throw new Error('Invalid smoke run token');
   if (options.bundleType !== undefined && !['app', 'appimage', 'deb', 'rpm', 'nsis', 'msi'].includes(options.bundleType)) throw new Error('Invalid expected bundle type');
   const executable = fs.realpathSync(options.executable);
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'telegram-drive-packaged-smoke-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glidebox-packaged-smoke-'));
   fs.chmodSync(root, 0o700);
   // Keep the normal suffix alpha-leading (124 random bits). Explicit numeric
   // nonces are escaped for D-Bus; the authentication token itself is unchanged.
   const token = options.token ?? ('a' + randomBytes(16).toString('hex').slice(1));
-  const identifier = `com.mraibo.telegramdrive.smoke.${/^\d/.test(token) ? 'r' : ''}${token}`;
+  const identifier = `com.mraibo.glidebox.smoke.${/^\d/.test(token) ? 'r' : ''}${token}`;
   fs.writeFileSync(path.join(root, '.packaged-startup-smoke'), `${token}\n`, { mode: 0o600 });
-  const environment = { ...process.env, TELEGRAM_DRIVE_STARTUP_SMOKE_ROOT: root, TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN: token, TELEGRAM_DRIVE_SMOKE_DISPOSABLE_USER: '1',
+  const environment = { ...process.env, GLIDEBOX_STARTUP_SMOKE_ROOT: root, GLIDEBOX_STARTUP_SMOKE_TOKEN: token, GLIDEBOX_SMOKE_DISPOSABLE_USER: '1',
     XDG_DATA_HOME: path.join(root, 'data'), XDG_CONFIG_HOME: path.join(root, 'config'), XDG_CACHE_HOME: path.join(root, 'cache'), TMPDIR: path.join(root, 'tmp'), TMP: path.join(root, 'tmp'), TEMP: path.join(root, 'tmp') };
   // Windows KnownFolder resolution belongs to the disposable OS account.
   // Replacing its profile variables can make SHGetKnownFolderPath fail.

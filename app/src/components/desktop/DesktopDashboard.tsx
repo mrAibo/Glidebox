@@ -103,8 +103,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const captureMutationScope = useActionScope(accountId);
 
     useEffect(() => {
-        if (sessionStorage.getItem('telegram-drive-recovered-session') !== 'true') return;
-        sessionStorage.removeItem('telegram-drive-recovered-session');
+        if (sessionStorage.getItem('glidebox-recovered-session') !== 'true') return;
+        sessionStorage.removeItem('glidebox-recovered-session');
         const timer = window.setTimeout(() => {
             toast.success('We recovered your session — transfers are still queued.');
         }, 500);
@@ -266,8 +266,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             setSettingsInitialTab(tab);
             setShowSettings(true);
         };
-        window.addEventListener('telegram-drive-open-settings', openSettings);
-        return () => window.removeEventListener('telegram-drive-open-settings', openSettings);
+        window.addEventListener('glidebox-open-settings', openSettings);
+        return () => window.removeEventListener('glidebox-open-settings', openSettings);
     }, []);
 
     const { data: allFiles = [], isLoading, error } = useQuery({

@@ -13,8 +13,8 @@ targets = [
 # workspace dependencies still fail this check.
 unmaintained = "workspace"
 ignore = [
-  { id = "RUSTSEC-2024-0429", reason = "Transitive Linux GTK stack; the affected VariantStrIter API is not used by Telegram Drive and a compatible Tauri replacement is not available." },
-  { id = "RUSTSEC-2026-0258", reason = "Actix 4 selects the older h2 0.3 line and the http2 feature is enabled, but every Telegram Drive HTTP server binds 127.0.0.1 only, so exposure is limited to local processes; a compatible Actix h2 upgrade is monitored." },
+  { id = "RUSTSEC-2024-0429", reason = "Transitive Linux GTK stack; the affected VariantStrIter API is not used by Glidebox and a compatible Tauri replacement is not available." },
+  { id = "RUSTSEC-2026-0258", reason = "Actix 4 selects the older h2 0.3 line and the http2 feature is enabled, but every Glidebox HTTP server binds 127.0.0.1 only, so exposure is limited to local processes; a compatible Actix h2 upgrade is monitored." },
   { id = "RUSTSEC-2026-0253", reason = "Transitive dav-server cache uses non-panicking key types and does not wrap key destruction in catch_unwind; major upgrade is tracked separately." },
   { id = "RUSTSEC-2026-0194", reason = "Transitive Tauri plist build/config parser receives repository-controlled application metadata, not uploaded or remote XML." },
   { id = "RUSTSEC-2026-0195", reason = "Transitive Tauri plist build/config parser receives repository-controlled application metadata, not uploaded or remote XML." },

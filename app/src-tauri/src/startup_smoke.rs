@@ -10,13 +10,13 @@ mod desktop {
         identifier: String,
     }
     fn requested() -> Result<Option<Smoke>, String> {
-        let Some(root) = std::env::var_os("TELEGRAM_DRIVE_STARTUP_SMOKE_ROOT") else {
+        let Some(root) = std::env::var_os("GLIDEBOX_STARTUP_SMOKE_ROOT") else {
             return Ok(None);
         };
-        if std::env::var("TELEGRAM_DRIVE_SMOKE_DISPOSABLE_USER").as_deref() != Ok("1") {
+        if std::env::var("GLIDEBOX_SMOKE_DISPOSABLE_USER").as_deref() != Ok("1") {
             return Err("Packaged smoke requires a disposable OS user/VM".into());
         }
-        let token = std::env::var("TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN")
+        let token = std::env::var("GLIDEBOX_STARTUP_SMOKE_TOKEN")
             .map_err(|_| "Missing smoke token")?;
         if token.len() != 32 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err("Invalid smoke token".into());
@@ -36,7 +36,7 @@ mod desktop {
         Ok(Some(Smoke {
             root,
             identifier: format!(
-                "com.mraibo.telegramdrive.smoke.{}{token}",
+                "com.mraibo.glidebox.smoke.{}{token}",
                 if token.as_bytes()[0].is_ascii_digit() {
                     "r"
                 } else {

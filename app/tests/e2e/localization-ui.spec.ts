@@ -32,7 +32,7 @@ test('update phases, release notes and crash recovery react to language changes'
  await expect(page.getByText('جارٍ تثبيت التحديث…',{exact:true})).toBeVisible();
  await expect(page.locator('html')).toHaveAttribute('dir','rtl');
  await page.getByText('تفاصيل تقنية',{exact:true}).click();await expect(page.getByText('Controlled browser render failure',{exact:true})).toBeVisible();
- expect(await page.evaluate(()=>sessionStorage.getItem('telegram-drive-recovered-session'))).toBe('true');
+ expect(await page.evaluate(()=>sessionStorage.getItem('glidebox-recovered-session'))).toBe('true');
  await page.getByRole('button',{name:'استعادة الجلسة',exact:true}).click();
  await expect(page.getByText('Healthy content',{exact:true})).toBeVisible();
  expect(await nativeCalls(page,'plugin:updater|install')).toHaveLength(0);

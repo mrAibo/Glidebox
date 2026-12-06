@@ -7,7 +7,7 @@ use chacha20poly1305::{
 
 const RECOVERY_MAGIC: &[u8; 6] = b"TDREC2";
 const RECOVERY_VERSION: u16 = 2;
-const RECOVERY_AAD_DOMAIN: &[u8] = b"telegram-drive:recovery-bundle:v2";
+const RECOVERY_AAD_DOMAIN: &[u8] = b"glidebox:recovery-bundle:v2";
 const RECOVERY_HEADER_SIZE: usize = 64;
 const MAX_RECOVERY_PAYLOAD: usize = 1024 * 1024;
 

@@ -39,7 +39,7 @@ done
 
 assert_file 'usr/bin/glidebox'
 assert_file 'usr/lib/glidebox/app'
-assert_file 'usr/share/applications/com.mraibo.telegramdrive.desktop'
+assert_file 'usr/share/applications/com.mraibo.glidebox.desktop'
 assert_file 'usr/share/licenses/glidebox-bin/UPSTREAM-LICENSE-NOTICE'
 
 if grep -Eq '^(home|root)/|/\.config/|/\.local/share/' <<<"${package_files}"; then
@@ -56,11 +56,11 @@ trap 'rm -rf "${temporary_root}"' EXIT
 bsdtar -xf "${package_path}" -C "${temporary_root}"
 
 sh -n "${temporary_root}/usr/bin/glidebox"
-grep -Fq 'TELEGRAM_DRIVE_PACKAGE_MANAGER=pacman' "${temporary_root}/usr/bin/glidebox"
-grep -Fqx 'Exec=glidebox' "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
-grep -Fqx 'Icon=com.mraibo.telegramdrive' "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
+grep -Fq 'GLIDEBOX_PACKAGE_MANAGER=pacman' "${temporary_root}/usr/bin/glidebox"
+grep -Fqx 'Exec=glidebox' "${temporary_root}/usr/share/applications/com.mraibo.glidebox.desktop"
+grep -Fqx 'Icon=com.mraibo.glidebox' "${temporary_root}/usr/share/applications/com.mraibo.glidebox.desktop"
 if command -v desktop-file-validate >/dev/null 2>&1; then
-  desktop-file-validate "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
+  desktop-file-validate "${temporary_root}/usr/share/applications/com.mraibo.glidebox.desktop"
 fi
 file "${temporary_root}/usr/lib/glidebox/app" | grep -Fq 'ELF 64-bit'
 

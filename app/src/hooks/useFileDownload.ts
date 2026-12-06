@@ -157,7 +157,7 @@ export function useFileDownload(
                         window.setTimeout(() => toast.info(i18n.t('transfer_copy.download_tip'), {
                             action: {
                                 label: i18n.t('common.webdav_settings'),
-                                onClick: () => window.dispatchEvent(new CustomEvent('telegram-drive-open-settings', { detail: { tab: 'webdav' } })),
+                                onClick: () => window.dispatchEvent(new CustomEvent('glidebox-open-settings', { detail: { tab: 'webdav' } })),
                             },
                         }), 900);
                     }
@@ -550,7 +550,7 @@ export function useFileDownload(
                     window.setTimeout(() => toast.info(i18n.t('transfer_copy.download_tip'), {
                         action: {
                             label: i18n.t('common.webdav_settings'),
-                            onClick: () => window.dispatchEvent(new CustomEvent('telegram-drive-open-settings', { detail: { tab: 'webdav' } })),
+                            onClick: () => window.dispatchEvent(new CustomEvent('glidebox-open-settings', { detail: { tab: 'webdav' } })),
                         },
                     }), 900);
                 }

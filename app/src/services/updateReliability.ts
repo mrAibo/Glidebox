@@ -1,7 +1,7 @@
 import type { Update } from '@tauri-apps/plugin-updater';
 
-const PENDING_UPDATE_KEY = 'telegram-drive.pending-update';
-const LAST_SEEN_VERSION_KEY = 'telegram-drive.last-seen-version';
+const PENDING_UPDATE_KEY = 'glidebox.pending-update';
+const LAST_SEEN_VERSION_KEY = 'glidebox.last-seen-version';
 
 export type UpdateInstallPhase = 'downloading' | 'verifying' | 'installing';
 

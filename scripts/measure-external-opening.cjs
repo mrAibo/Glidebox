@@ -21,9 +21,9 @@ const sizes = (options.get('--sizes') ?? '2000000000').split(',').map(Number);
 assert.ok(sizes.length > 0 && sizes.every(size => Number.isSafeInteger(size) && size > 0 && size <= 2_000_000_000));
 const expectedHashes = (options.get('--expected-hashes') ?? '2,1').split(',').map(Number);
 assert.ok(expectedHashes.length === 2 && expectedHashes.every(count => Number.isInteger(count) && count >= 0 && count <= 2));
-const root = fs.mkdtempSync(join(tmpdir(), 'telegram-drive-opening-measure-'));
+const root = fs.mkdtempSync(join(tmpdir(), 'glidebox-opening-measure-'));
 fs.chmodSync(root, 0o700);
-fs.writeFileSync(join(root, '.native-e2e-fixture'), 'telegram-drive-synthetic-e2e\n');
+fs.writeFileSync(join(root, '.native-e2e-fixture'), 'glidebox-synthetic-e2e\n');
 let driver;
 (async () => {
   try {

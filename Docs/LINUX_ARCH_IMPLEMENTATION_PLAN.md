@@ -22,7 +22,7 @@ flowchart TD
     Draft --> Tauri[Tauri platform matrix]
     Tauri --> AppImage[Signed AppImage uploaded unchanged]
     Tauri --> Deb[Verified x86_64 Debian artifact]
-    Deb --> Render[Render checksum-locked telegram-drive-bin PKGBUILD]
+    Deb --> Render[Render checksum-locked glidebox-bin PKGBUILD]
     Render --> Arch[Unprivileged build in digest-pinned Arch container]
     Arch --> PackageChecks[namcap, metadata, desktop, ldd, reinstall, Xvfb startup]
     PackageChecks --> ArchAssets[Arch package and runtime SBOM uploaded]
@@ -60,7 +60,7 @@ flowchart TD
 - Refactored startup selection into unit-testable pure decisions.
 - Scoped the automatic fallback to AppImage runtime variables.
 - Replaced the legacy blanket disablement with `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`.
-- Added `TELEGRAM_DRIVE_SAFE_RENDERING=1` as a launch-time last resort.
+- Added `GLIDEBOX_SAFE_RENDERING=1` as a launch-time last resort.
 - Preserved all explicit environment values and stopped forcing Wayland/EGL.
 - Added package/rendering values to copied diagnostics.
 - Updated the rendering preference description in all 24 shipped locales.
@@ -72,7 +72,7 @@ flowchart TD
 
 ### 3. Arch package
 
-- Added a checksum-rendered `telegram-drive-bin` recipe that consumes the exact release `.deb`.
+- Added a checksum-rendered `glidebox-bin` recipe that consumes the exact release `.deb`.
 - Preserved the upstream ELF bytes with `!strip`/`!debug` and renamed only the installed system paths.
 - Added a stable launcher, desktop entry, icon identifier, runtime dependencies, and transparent upstream-license notice.
 - Marked the launched app as pacman-managed without changing the Tauri application identifier or data paths.

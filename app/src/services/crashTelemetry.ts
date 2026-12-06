@@ -13,7 +13,7 @@ interface CrashEnvelope {
     occurredAt: string;
 }
 
-const QUEUE_KEY = 'telegram-drive-crash-reports';
+const QUEUE_KEY = 'glidebox-crash-reports';
 let enabled = false;
 let consentId: string | undefined;
 

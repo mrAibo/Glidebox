@@ -31,10 +31,10 @@ Clippy without the `native-e2e` feature (run in addition to the `native-e2e` var
 
 ## Environment variables
 
-- TELEGRAM_DRIVE_LOG_LEVEL: log verbosity (app_log.rs).
-- TELEGRAM_DRIVE_SAFE_RENDERING: Linux safe-rendering mode (linux_startup.rs).
-- TELEGRAM_DRIVE_PACKAGE_MANAGER: install-source hint read by installation.rs; set by the Arch launcher script (checked by scripts/verify-arch-package.sh).
-- TELEGRAM_DRIVE_STARTUP_SMOKE_ROOT, TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN, TELEGRAM_DRIVE_SMOKE_DISPOSABLE_USER: packaged startup smoke only (startup_smoke.rs). The smoke path requires DISPOSABLE_USER to be set to 1; never point it at a real profile.
+- GLIDEBOX_LOG_LEVEL: log verbosity (app_log.rs).
+- GLIDEBOX_SAFE_RENDERING: Linux safe-rendering mode (linux_startup.rs).
+- GLIDEBOX_PACKAGE_MANAGER: install-source hint read by installation.rs; set by the Arch launcher script (checked by scripts/verify-arch-package.sh).
+- GLIDEBOX_STARTUP_SMOKE_ROOT, GLIDEBOX_STARTUP_SMOKE_TOKEN, GLIDEBOX_SMOKE_DISPOSABLE_USER: packaged startup smoke only (startup_smoke.rs). The smoke path requires DISPOSABLE_USER to be set to 1; never point it at a real profile.
 - SQLITE_ENABLE_FTS5: set by .cargo/config.toml [env]; do not set it by hand.
 
 ## Pitfalls

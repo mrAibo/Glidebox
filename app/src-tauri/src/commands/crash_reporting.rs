@@ -89,7 +89,7 @@ pub(crate) async fn submit_crash_report(
     };
     require_consent()?;
     validate_report(&report)?;
-    let endpoint = option_env!("TELEGRAM_DRIVE_CRASH_REPORT_ENDPOINT")
+    let endpoint = option_env!("GLIDEBOX_CRASH_REPORT_ENDPOINT")
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .ok_or_else(|| "Crash reporting is not configured in this build".to_string())?;

@@ -2,7 +2,7 @@
 
 The release workflow signs and notarizes desktop builds when signing credentials are present in the repository settings. When they are absent, the workflow prints a warning and produces the same unsigned builds as before. A platform with only some of its values set fails the release instead of publishing a build that is signed but not notarized.
 
-Signing changes only the code signature. The bundle identifier `com.mraibo.telegramdrive`, the updater key, and the secure-credential service and account names are not affected.
+Signing changes only the code signature. The bundle identifier `com.mraibo.glidebox`, the updater key, and the secure-credential service and account names are not affected.
 
 ## macOS: Developer ID and notarization
 

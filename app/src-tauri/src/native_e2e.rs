@@ -6275,7 +6275,7 @@ pub async fn run() -> Result<(), String> {
     .canonicalize()
     .map_err(error)?;
     if std::fs::read_to_string(root.join(".native-e2e-fixture")).map_err(error)?
-        != "telegram-drive-synthetic-e2e\n"
+        != "glidebox-synthetic-e2e\n"
     {
         return Err("Refusing to access a non-fixture directory".into());
     }

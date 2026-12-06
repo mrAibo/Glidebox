@@ -11,7 +11,7 @@ import {desktopFixture,nativeCalls} from './desktop-fixture';
 // The native application boundary remains controlled by desktopFixture.
 test('all 24 built language catalogs load losslessly through the real application',async ({browser}, testInfo)=>{
   test.setTimeout(240_000);
-  const verifiedDist = process.env.TELEGRAM_DRIVE_E2E_DIST;
+  const verifiedDist = process.env.GLIDEBOX_E2E_DIST;
   const dist = verifiedDist ? resolve(appRoot, verifiedDist) : testInfo.outputPath('production');
   if (!verifiedDist) {
     execFileSync(process.execPath, [resolve(appRoot, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dist], {

@@ -52,7 +52,7 @@ pub fn delete_registered(path: &Path) -> Result<PathBuf, String> {
 
 /// Name of the application's private staging directory inside the system
 /// temporary directory.
-const STAGING_DIRECTORY: &str = "telegram-drive-staging";
+const STAGING_DIRECTORY: &str = "glidebox-staging";
 /// Staging files older than this are leftovers from a crash or a cancelled
 /// transfer that will not be resumed.
 const STALE_STAGING_AGE: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 60 * 60);

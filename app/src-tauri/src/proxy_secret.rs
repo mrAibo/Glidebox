@@ -9,7 +9,7 @@
 use keyring::Entry;
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-const KEYRING_SERVICE: &str = "com.mraibo.telegramdrive.proxy";
+const KEYRING_SERVICE: &str = "com.mraibo.glidebox.proxy";
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 const LEGACY_KEYRING_SERVICE: &str = "com.cameronamer.telegramdrive.proxy";
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

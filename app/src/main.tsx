@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import i18n,{ensureLanguageResource,i18nInitialized} from './i18n';
-import bootstrapCopy from 'virtual:telegram-drive-bootstrap-copy';
+import bootstrapCopy from 'virtual:glidebox-bootstrap-copy';
 import {resolveLanguagePreference} from './i18n/resolveLanguage';
 import { loadAppStore } from './services/appStore';
 import { reportCrash } from './services/crashTelemetry';

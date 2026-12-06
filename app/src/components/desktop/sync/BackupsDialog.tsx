@@ -110,7 +110,7 @@ export function BackupsDialog({ folders, onCreateFolder, onClose }: BackupsDialo
                 <p className="shrink-0 text-xs text-app-text-secondary">{stateLabel(pair.id, pair.isActive)}</p>
               </li>)}</ul>}
             <div className="flex items-center justify-between gap-3">
-              <button type="button" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('telegram-drive-open-settings', { detail: { tab: 'sync' } })); }} className="quiet-control px-2 py-1 text-xs text-app-text-secondary hover:text-app-text">{t('backups.more_options')}</button>
+              <button type="button" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('glidebox-open-settings', { detail: { tab: 'sync' } })); }} className="quiet-control px-2 py-1 text-xs text-app-text-secondary hover:text-app-text">{t('backups.more_options')}</button>
               <button type="button" onClick={() => setWizard(true)} className={`${primary} flex items-center gap-2`}><Plus className="h-4 w-4" />{t('backups.add')}</button>
             </div>
           </> : <>

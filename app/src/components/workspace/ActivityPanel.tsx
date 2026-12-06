@@ -57,7 +57,7 @@ export function ActivityPanel({ ownerId }: { ownerId: string }) {
         ? await invoke<VaultStatus>('cmd_get_vault_status') : undefined;
       if (owner.current !== ownerId) throw new Error('ACCOUNT_CHANGED');
       if ((mode === 'vault' || (mode === 'vault_and_passphrase' && job.direction === 'upload')) && !vault?.is_unlocked) {
-        window.dispatchEvent(new CustomEvent('telegram-drive-open-settings', { detail: { tab: 'encryption' } }));
+        window.dispatchEvent(new CustomEvent('glidebox-open-settings', { detail: { tab: 'encryption' } }));
         throw new Error('VAULT_LOCKED');
       }
       if (mode === 'passphrase' || (mode === 'vault_and_passphrase' && (job.direction === 'upload' || !vault?.is_unlocked))) {

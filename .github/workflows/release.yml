@@ -140,7 +140,7 @@ jobs:
     permissions:
       contents: write
     env:
-      TELEGRAM_DRIVE_CRASH_REPORT_ENDPOINT: ${{ vars.CRASH_REPORT_ENDPOINT }}
+      GLIDEBOX_CRASH_REPORT_ENDPOINT: ${{ vars.CRASH_REPORT_ENDPOINT }}
     strategy:
       fail-fast: false
       matrix:
@@ -322,7 +322,7 @@ jobs:
           bundle="app/src-tauri/target/${{ matrix.target }}/release/bundle"
           application="${bundle}/macos/Glidebox.app"
           codesign --verify --deep --strict --verbose=2 "${application}"
-          codesign --display --verbose=2 "${application}" 2>&1 | grep -F 'Identifier=com.mraibo.telegramdrive'
+          codesign --display --verbose=2 "${application}" 2>&1 | grep -F 'Identifier=com.mraibo.glidebox'
           xcrun stapler validate "${application}"
           spctl --assess --type execute --verbose=2 "${application}"
 
@@ -465,7 +465,7 @@ jobs:
         run: |
           set -euo pipefail
           package_path="$(find arch-package -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print -quit)"
-          seed_directory='/home/arch-builder/.local/share/com.mraibo.telegramdrive'
+          seed_directory='/home/arch-builder/.local/share/com.mraibo.glidebox'
           install -d -o arch-builder -g arch-builder "${seed_directory}"
           runuser -u arch-builder -- sh -c 'printf preserved > "$1/arch-package-preservation-test"' _ "${seed_directory}"
           pacman -U --noconfirm "${package_path}"

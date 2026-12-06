@@ -8,8 +8,8 @@ use chacha20poly1305::{
 };
 use sha2::{Digest, Sha256};
 
-const CHUNK_AAD_DOMAIN: &[u8] = b"telegram-drive:tdenc2:chunk";
-const FINAL_AAD_DOMAIN: &[u8] = b"telegram-drive:tdenc2:final";
+const CHUNK_AAD_DOMAIN: &[u8] = b"glidebox:tdenc2:chunk";
+const FINAL_AAD_DOMAIN: &[u8] = b"glidebox:tdenc2:final";
 
 /// Incremental authenticated TDENC2 body decoder. Construct it from the
 /// complete header, then feed only bytes after `header_length`.

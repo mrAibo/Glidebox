@@ -33,7 +33,7 @@ test('desktop package contains the application and excludes native E2E executabl
     const packages = fs.readdirSync(directory).filter(name => name.endsWith('.deb') && name.includes(config.version));
     assert.equal(packages.length, 1, 'Expected the current-version Debian package');
     // Inspect extracted files, not dpkg's human-readable path formatting.
-    const extracted = fs.mkdtempSync(path.join(os.tmpdir(), 'telegram-drive-package-e2e-'));
+    const extracted = fs.mkdtempSync(path.join(os.tmpdir(), 'glidebox-package-e2e-'));
     t.after(() => fs.rmSync(extracted, { recursive: true, force: true }));
     run('dpkg-deb', ['--extract', path.join(directory, packages[0]), extracted]);
     const binaryDirectory = path.join(extracted, 'usr', 'bin');

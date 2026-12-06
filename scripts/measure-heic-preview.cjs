@@ -19,9 +19,9 @@ assert(large, 'Supply the synthetic8064x6048 HEIC path; never use photographs.')
       ['rotation', join(fixtureDir, 'rotated.heic'), [180, 240]],
       ['mirror', join(fixtureDir, 'mirrored.heic'), [240, 180]],
     ]) {
-      const root = fs.mkdtempSync('/private/tmp/telegram-drive-heic-measure-');
+      const root = fs.mkdtempSync('/private/tmp/glidebox-heic-measure-');
       fs.chmodSync(root, 0o700);
-      fs.writeFileSync(join(root, '.native-e2e-fixture'), 'telegram-drive-synthetic-e2e\n');
+      fs.writeFileSync(join(root, '.native-e2e-fixture'), 'glidebox-synthetic-e2e\n');
       fs.copyFileSync(source, join(root, 'synthetic.heic'));
       fs.copyFileSync(join(fixtureDir, 'small-reference.jpg'), join(root, 'reference.jpg'));
       const driver = spawn(driverPath, [root], { stdio: ['pipe', 'pipe', 'inherit'] });
@@ -49,7 +49,7 @@ assert(large, 'Supply the synthetic8064x6048 HEIC path; never use photographs.')
         }
         assert.equal(status.decodes.length, 1);
         assert.equal(status.decodes[0].decoder, decoder);
-        if (label === 'rotation' || label === 'mirror') fs.copyFileSync(result.path, `/private/tmp/telegram-drive-heic-synthetic/${decoder}-${label}.jpg`);
+        if (label === 'rotation' || label === 'mirror') fs.copyFileSync(result.path, `/private/tmp/glidebox-heic-synthetic/${decoder}-${label}.jpg`);
         let orientation;
         if (label === '12MP') {
           fs.copyFileSync(join(fixtureDir, 'tiled-12mp-reference.jpg'), join(root, 'reference12.jpg'));

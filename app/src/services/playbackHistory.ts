@@ -37,8 +37,8 @@ export type PlaybackMutation =
     | { type: 'enqueue'; files: PlaybackFile[] }
     | { type: 'clear_queue' };
 
-export const PLAYBACK_CHANGED = 'telegram-drive-playback-changed';
-export const PLAYBACK_SLEEP_CHANGED = 'telegram-drive-playback-sleep-changed';
+export const PLAYBACK_CHANGED = 'glidebox-playback-changed';
+export const PLAYBACK_SLEEP_CHANGED = 'glidebox-playback-sleep-changed';
 const writes = new Map<string, Promise<unknown>>();
 const sleepDeadlines = new Map<string, number>();
 

@@ -60,7 +60,7 @@ test('axe accessibility audit has no violation groups', async ({ page }) => {
   await page.goto('/?design-gallery&a11y-audit');
   await expect(page.getByRole('heading', { name: 'Quiet Utility gallery' })).toBeVisible();
   await page.locator('html[data-axe-audit-status="complete"]').waitFor({ timeout: 15_000 });
-  const result = await page.evaluate(() => window.__TELEGRAM_DRIVE_AXE_RESULTS__ as {
+  const result = await page.evaluate(() => window.__GLIDEBOX_AXE_RESULTS__ as {
     violations?: Array<{ id: string; description: string }>;
   });
   expect(result.violations ?? []).toEqual([]);
@@ -71,7 +71,7 @@ for (const fixture of ['auth', 'dashboard', 'settings', 'dialog', 'mobile']) {
     await page.goto(`/?a11y-fixture=${fixture}&a11y-audit`);
     await page.locator(`html[data-a11y-fixture-ready="${fixture}"]`).waitFor({ timeout: 15_000 });
     await page.locator('html[data-axe-audit-status="complete"]').waitFor({ timeout: 15_000 });
-    const result = await page.evaluate(() => window.__TELEGRAM_DRIVE_AXE_RESULTS__ as {
+    const result = await page.evaluate(() => window.__GLIDEBOX_AXE_RESULTS__ as {
       violations?: Array<{ id: string; description: string; nodes: unknown[] }>;
     });
     expect(result.violations ?? []).toEqual([]);

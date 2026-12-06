@@ -13,7 +13,7 @@
   },
   "productName": "Glidebox",
   "version": "4.4.0",
-  "identifier": "com.mraibo.telegramdrive",
+  "identifier": "com.mraibo.glidebox",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

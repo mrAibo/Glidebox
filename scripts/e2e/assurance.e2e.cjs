@@ -10,7 +10,7 @@ const { spawnSync } = require('node:child_process');
 // No generator implementation or internal function is imported by this suite.
 const scripts = path.resolve(__dirname, '..');
 function fixture(t) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'telegram-drive-assurance-e2e-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'glidebox-assurance-e2e-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   return directory;
 }
@@ -451,10 +451,10 @@ test('packaged startup smoke requires application readiness and reaps the isolat
   const directory = fixture(t);
   const application = path.join(directory, 'application.cjs');
   fs.writeFileSync(application, `const fs=require('node:fs'),path=require('node:path');
-const root=process.env.TELEGRAM_DRIVE_STARTUP_SMOKE_ROOT;
+const root=process.env.GLIDEBOX_STARTUP_SMOKE_ROOT;
 fs.writeFileSync(path.join(root,'child-pid'),String(process.pid));
 if(process.argv[2]==='exit')process.exit(3);
-if(process.argv[2]==='ready')fs.writeFileSync(path.join(root,'startup-ready.json'),JSON.stringify({process_id:process.pid,database_ready:true,app_data_ready:true,streaming_runtime_ready:true,app_data_dir:path.join(root,'data'),version:'4.0.0',run_token:process.env.TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN,profile_identifier:'com.mraibo.telegramdrive.smoke.'+process.env.TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN,...Object.fromEntries(['app_data_dir','app_cache_dir','app_config_dir','app_local_data_dir'].map(name=>[name,path.join(root,name,'com.mraibo.telegramdrive.smoke.'+process.env.TELEGRAM_DRIVE_STARTUP_SMOKE_TOKEN)]))}));
+if(process.argv[2]==='ready')fs.writeFileSync(path.join(root,'startup-ready.json'),JSON.stringify({process_id:process.pid,database_ready:true,app_data_ready:true,streaming_runtime_ready:true,app_data_dir:path.join(root,'data'),version:'4.0.0',run_token:process.env.GLIDEBOX_STARTUP_SMOKE_TOKEN,profile_identifier:'com.mraibo.glidebox.smoke.'+process.env.GLIDEBOX_STARTUP_SMOKE_TOKEN,...Object.fromEntries(['app_data_dir','app_cache_dir','app_config_dir','app_local_data_dir'].map(name=>[name,path.join(root,name,'com.mraibo.glidebox.smoke.'+process.env.GLIDEBOX_STARTUP_SMOKE_TOKEN)]))}));
 setInterval(()=>{},1000);
 `);
   const invoke = (mode, timeout = '2000') => new Promise((resolve, reject) => {

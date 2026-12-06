@@ -47,7 +47,7 @@ def backend(driver, root):
 
 
 def seed(root, args):
-    (root / ".native-e2e-fixture").write_text("telegram-drive-synthetic-e2e\n")
+    (root / ".native-e2e-fixture").write_text("glidebox-synthetic-e2e\n")
     with backend(args.driver, root) as call:
         call("seed_account", owner=101)
         call("sync_seed", owner="101", scanner=args.scanner)

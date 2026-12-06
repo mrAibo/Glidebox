@@ -14,7 +14,7 @@ Free. No ads. Your files go straight between your computer and Telegram, with no
 
 ![Glidebox showing a folder of files](screenshots/dashboard-warm.webp)
 
-Glidebox (formerly Telegram Drive) turns the storage in your Telegram account (Saved Messages and your own channels) into a tidy file manager. You sign in with your own Telegram account, and the app talks to Telegram directly. There is no separate account to create and no third-party server that stores your files.
+Glidebox (formerly Glidebox) turns the storage in your Telegram account (Saved Messages and your own channels) into a tidy file manager. You sign in with your own Telegram account, and the app talks to Telegram directly. There is no separate account to create and no third-party server that stores your files.
 
 > Glidebox is an independent project and is not affiliated with Telegram. Your files stay subject to Telegram's own limits, so keep another copy of anything important.
 
@@ -40,14 +40,14 @@ Glidebox (formerly Telegram Drive) turns the storage in your Telegram account (S
 
 ## Download and install
 
-Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are a signed APK published as a separate Android release on the same page when one is ready; desktop releases contain no APK ([Download Android](https://github.com/mrAibo/Telegram-Drive/releases)). Only download Telegram Drive from this repository's Releases. Files of release 4.4.0 still carry the old name `Telegram.Drive_…`; later releases are named `Glidebox_…`.
+Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are a signed APK published as a separate Android release on the same page when one is ready; desktop releases contain no APK ([Download Android](https://github.com/mrAibo/Telegram-Drive/releases)). Only download Glidebox from this repository's Releases. Files of release 4.4.0 still carry the old name `Telegram.Drive_…`; later releases are named `Glidebox_…`.
 
 | Platform | Download |
 | --- | --- |
 | **Windows x64** | [Installer](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_x64-setup.exe) · [Portable zip](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_x64-portable.zip) |
 | **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_aarch64.dmg) · [App archive, no install](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_aarch64.app.tar.gz) |
 | **macOS — Intel** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_x64.dmg) · [App archive, no install](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_x64.app.tar.gz) |
-| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive-4.4.0-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/telegram-drive-bin-4.4.0-1-x86_64.pkg.tar.zst) |
+| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive-4.4.0-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/glidebox-bin-4.4.0-1-x86_64.pkg.tar.zst) |
 | **Android phones and tablets** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) in the separate Android release (Android 7.0 or newer) |
 | **Android TV / Google TV** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (same package) |
 

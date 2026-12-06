@@ -5,7 +5,7 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Run installer smoke only in a dispo
 $installers = @(Get-ChildItem -Path $BundleDirectory -Filter '*-setup.exe' -File)
 if ($installers.Count -eq 0) { throw 'No packaged NSIS installer found.' }
 foreach ($installer in $installers) {
-  $installRoot = Join-Path $env:TEMP ('telegram-drive-installer-smoke-' + [guid]::NewGuid().ToString('N'))
+  $installRoot = Join-Path $env:TEMP ('glidebox-installer-smoke-' + [guid]::NewGuid().ToString('N'))
   $startupFailure = $null
   try {
     # NSIS requires /D last and without surrounding quotes. This generated TEMP

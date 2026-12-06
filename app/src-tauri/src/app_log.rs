@@ -2,7 +2,7 @@
 //!
 //! Console output keeps `env_logger` semantics (`RUST_LOG`). The file exists
 //! so a problem can be diagnosed after the fact. It records warnings and
-//! errors only, unless `TELEGRAM_DRIVE_LOG_LEVEL` asks for more, and every
+//! errors only, unless `GLIDEBOX_LOG_LEVEL` asks for more, and every
 //! line is redacted before it reaches the disk.
 use log::{Level, LevelFilter, Log, Metadata, Record};
 use std::{
@@ -12,8 +12,8 @@ use std::{
     sync::{Mutex, OnceLock},
 };
 
-pub const LOG_FILE_NAME: &str = "telegram-drive.log";
-pub const PREVIOUS_LOG_FILE_NAME: &str = "telegram-drive.previous.log";
+pub const LOG_FILE_NAME: &str = "glidebox.log";
+pub const PREVIOUS_LOG_FILE_NAME: &str = "glidebox.previous.log";
 /// One rotation is kept, so logs never use more than twice this on disk.
 const MAX_LOG_BYTES: u64 = 1024 * 1024;
 const MAX_LINE_BYTES: usize = 4 * 1024;
@@ -33,7 +33,7 @@ struct AppLogger {
 static LOGGER: OnceLock<AppLogger> = OnceLock::new();
 
 fn file_level_from_environment() -> LevelFilter {
-    match std::env::var("TELEGRAM_DRIVE_LOG_LEVEL")
+    match std::env::var("GLIDEBOX_LOG_LEVEL")
         .unwrap_or_default()
         .to_ascii_lowercase()
         .as_str()

@@ -226,7 +226,7 @@ pub async fn cmd_test_proxy_traffic(
     // Create a temporary session in a temp directory
     let temp_dir = crate::temp_artifacts::staging_root()
         .map_err(|error| format!("Could not prepare private staging storage: {error}"))?
-        .join("telegram_drive_proxy_test");
+        .join("glidebox_proxy_test");
     let _ = std::fs::create_dir_all(&temp_dir);
     let session_path = temp_dir.join("test.session");
     let session_path_str = session_path.to_string_lossy().to_string();

@@ -17,7 +17,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Missing root")?
         .canonicalize()?;
     if std::fs::read_to_string(root.join(".native-e2e-fixture"))?
-        != "telegram-drive-synthetic-e2e\n"
+        != "glidebox-synthetic-e2e\n"
     {
         return Err("Not a fixture".into());
     }
@@ -126,7 +126,7 @@ fn complete() -> Result<(), Box<dyn std::error::Error>> {
         .canonicalize()?;
     if parent(&path)? != root
         || std::fs::read_to_string(root.join(".native-e2e-fixture"))?
-            != "telegram-drive-synthetic-e2e\n"
+            != "glidebox-synthetic-e2e\n"
     {
         return Err("Completion outside fixture".into());
     }

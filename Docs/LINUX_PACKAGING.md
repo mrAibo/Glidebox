@@ -28,7 +28,7 @@ The automatic fallback can be disabled from Settings → General → Performance
 If the window is blank and Settings cannot be reached, launch a one-time conservative mode:
 
 ```bash
-TELEGRAM_DRIVE_SAFE_RENDERING=1 ./Glidebox_X.Y.Z_amd64.AppImage
+GLIDEBOX_SAFE_RENDERING=1 ./Glidebox_X.Y.Z_amd64.AppImage
 ```
 
 This disables WebKit compositing for that launch and can be slower. It is a diagnostic/last-resort mode, not the normal default.
@@ -52,7 +52,7 @@ Copy Glidebox's diagnostics from Settings when possible. Also include:
 - GPU model and driver;
 - whether the native package and AppImage behave differently;
 - terminal output from the failing launch; and
-- whether `TELEGRAM_DRIVE_SAFE_RENDERING=1` changes the result.
+- whether `GLIDEBOX_SAFE_RENDERING=1` changes the result.
 
 Review diagnostic output before posting it publicly. Do not include Telegram credentials, API hashes, recovery codes, or private filenames.
 

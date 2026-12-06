@@ -891,7 +891,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
                 "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
                 "WEBKIT_DISABLE_DMABUF_RENDERER",
                 "WEBKIT_DISABLE_COMPOSITING_MODE",
-                "TELEGRAM_DRIVE_SAFE_RENDERING",
+                "GLIDEBOX_SAFE_RENDERING",
             ] {
                 lines.push(format!(
                     "{name}: {}",

@@ -1,8 +1,8 @@
-# Telegram Drive Privacy Policy
+# Glidebox Privacy Policy
 
 Last updated: August 29, 2026
 
-Telegram Drive is a local-first desktop and Android client. It does not operate a file-storage or Telegram account service and does not sell personal information. Every feature is free and the application contains no advertising, ad networks, payment processing, or license server.
+Glidebox is a local-first desktop and Android client. It does not operate a file-storage or Telegram account service and does not sell personal information. Every feature is free and the application contains no advertising, ad networks, payment processing, or license server.
 
 ## Data stored on your device
 

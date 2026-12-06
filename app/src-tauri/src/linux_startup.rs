@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 /// Must match the application identifier in tauri.conf.json.
 #[cfg(target_os = "linux")]
-const BUNDLE_ID: &str = "com.mraibo.telegramdrive";
+const BUNDLE_ID: &str = "com.mraibo.glidebox";
 /// Read as a fallback because this runs before the one-time data migration.
 #[cfg(target_os = "linux")]
 const LEGACY_BUNDLE_ID: &str = "com.cameronamer.telegramdrive";
@@ -122,7 +122,7 @@ fn rendering_fix_enabled() -> bool {
 /// values are left untouched.
 #[cfg(target_os = "linux")]
 pub fn configure_before_webview() {
-    let safe_mode = is_truthy(std::env::var_os("TELEGRAM_DRIVE_SAFE_RENDERING").as_deref());
+    let safe_mode = is_truthy(std::env::var_os("GLIDEBOX_SAFE_RENDERING").as_deref());
     let policy = choose_rendering_policy(
         is_appimage(
             std::env::var_os("APPIMAGE").as_deref(),

@@ -12,7 +12,7 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 
 $resolvedOutputPath = [System.IO.Path]::GetFullPath($OutputPath)
 $outputDirectory = Split-Path -Parent $resolvedOutputPath
-$temporaryFile = Join-Path ([System.IO.Path]::GetTempPath()) ("telegram-drive-vc-redist-{0}.exe" -f [guid]::NewGuid())
+$temporaryFile = Join-Path ([System.IO.Path]::GetTempPath()) ("glidebox-vc-redist-{0}.exe" -f [guid]::NewGuid())
 
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 

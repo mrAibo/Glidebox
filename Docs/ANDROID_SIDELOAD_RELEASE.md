@@ -1,14 +1,14 @@
 # Android and Google TV sideload release runbook
 
-Telegram Drive is distributed as a signed sideloaded Android application, not through Google Play. The same universal APK supports Android phones, tablets, Android TV, and Google TV.
+Glidebox is distributed as a signed sideloaded Android application, not through Google Play. The same universal APK supports Android phones, tablets, Android TV, and Google TV.
 
 ## Fixed application identity
 
 - Package name: `com.cameronamer.telegramdrive`
 - Minimum Android version: Android 7.0 / API 24
 - Target SDK: API 36
-- Release keystore: `${XDG_CONFIG_HOME:-$HOME/.config}/telegram-drive/signing/telegram-drive-release.keystore`
-- Key alias: `telegram-drive`
+- Release keystore: `${XDG_CONFIG_HOME:-$HOME/.config}/glidebox/signing/glidebox-release.keystore`
+- Key alias: `glidebox`
 - Keystore file SHA-256 as of 2026-08-23: `b937e396837de9600325774564d45ee1502f55fbc2a6684476829be19742506c`
 
 The keystore-file SHA-256 is only a backup-integrity checksum. It is **not** the Android signing-certificate fingerprint. Obtain the certificate fingerprint from a signed APK with:
@@ -55,7 +55,7 @@ Use at least one API 24–28 phone-class device, one API 35 phone/tablet, and on
 - cold sign-in and session restoration;
 - D-pad focus, Select/Enter activation, Back navigation, Leanback launcher banner, and landscape layout on TV;
 - remote-friendly file browsing, settings, transfer controls, and in-app media playback;
-- audio/video streaming without leaving Telegram Drive, system MediaSession controls, seek/resume, playback speed, subtitle/audio track selection, and Picture-in-Picture where supported;
+- audio/video streaming without leaving Glidebox, system MediaSession controls, seek/resume, playback speed, subtitle/audio track selection, and Picture-in-Picture where supported;
 - Wi-Fi/metered/roaming, low-battery, charging, Doze, process-death, reboot, and low-storage transfer behavior;
 - notification denial and recovery, app lock, screenshot/Recents protection, and private lock-screen media metadata;
 - install-over-existing upgrade without clearing app data.
@@ -83,7 +83,7 @@ On Android TV or Google TV, either transfer the APK with a trusted local file-tr
 adb install Telegram-Drive-vX.Y.Z-android-universal.apk
 ```
 
-For an upgrade, use `adb install -r ...` or the in-app updater. Never uninstall first unless intentionally deleting the device's local Telegram Drive data.
+For an upgrade, use `adb install -r ...` or the in-app updater. Never uninstall first unless intentionally deleting the device's local Glidebox data.
 
 ## Signing-key recovery
 

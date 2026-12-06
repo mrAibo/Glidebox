@@ -1,4 +1,4 @@
-import keysUrl from 'virtual:telegram-drive-locale-keys';
+import keysUrl from 'virtual:glidebox-locale-keys';
 
 interface KeyTable {id:string;keys:string[];shared:string[]}
 

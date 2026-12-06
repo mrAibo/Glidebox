@@ -5,7 +5,7 @@ use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
 };
 
-const SLOT_AAD_DOMAIN: &[u8] = b"telegram-drive:tdenc2:key-slot";
+const SLOT_AAD_DOMAIN: &[u8] = b"glidebox:tdenc2:key-slot";
 
 /// Context for key-slot wrapping and unwrapping.
 pub struct KeySlotContext<'a> {

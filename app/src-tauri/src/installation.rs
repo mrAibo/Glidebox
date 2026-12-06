@@ -23,7 +23,7 @@ fn installation_info(value: Option<&OsStr>) -> InstallationInfo {
 }
 
 pub fn current_installation_info() -> InstallationInfo {
-    installation_info(std::env::var_os("TELEGRAM_DRIVE_PACKAGE_MANAGER").as_deref())
+    installation_info(std::env::var_os("GLIDEBOX_PACKAGE_MANAGER").as_deref())
 }
 
 #[tauri::command]

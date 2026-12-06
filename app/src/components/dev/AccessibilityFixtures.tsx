@@ -24,7 +24,7 @@ const file: TelegramFile = {
 const folder: TelegramFolder = {
   id: 10,
   name: 'Documents',
-  username: 'telegram_drive_fixture',
+  username: 'glidebox_fixture',
   is_public: true,
 };
 
@@ -38,7 +38,7 @@ export default function AccessibilityFixtures() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       document.documentElement.dataset.a11yFixtureReady = fixture;
-      window.dispatchEvent(new CustomEvent('telegram-drive-a11y-fixture-ready'));
+      window.dispatchEvent(new CustomEvent('glidebox-a11y-fixture-ready'));
     }, 350);
     return () => {
       window.clearTimeout(timer);

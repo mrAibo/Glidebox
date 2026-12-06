@@ -1490,7 +1490,7 @@ pub fn build_handler(fs: TelegramDavFs, token_hash: String) -> (DavHandler, WebD
     let handler = DavHandler::builder()
         .filesystem(Box::new(fs))
         .locksystem(MemLs::new())
-        .principal("telegram-drive-webdav")
+        .principal("glidebox-webdav")
         .read_buf_size(READ_CHUNK_SIZE as usize)
         .build_handler();
     (handler, WebDavAuth { token_hash })

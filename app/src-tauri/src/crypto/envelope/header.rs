@@ -12,8 +12,8 @@ use std::collections::HashSet;
 
 type HmacSha256 = Hmac<Sha256>;
 
-const HEADER_MAC_DOMAIN: &[u8] = b"telegram-drive:tdenc2:header-mac";
-const METADATA_AAD_DOMAIN: &[u8] = b"telegram-drive:tdenc2:metadata";
+const HEADER_MAC_DOMAIN: &[u8] = b"glidebox:tdenc2:header-mac";
+const METADATA_AAD_DOMAIN: &[u8] = b"glidebox:tdenc2:metadata";
 
 #[derive(Debug, Clone)]
 pub struct CoreHeader {

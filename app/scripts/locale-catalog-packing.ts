@@ -3,9 +3,9 @@ import {resolve,basename} from 'node:path';
 import {createHash} from 'node:crypto';
 import type {Plugin} from 'vite';
 
-const virtualId='virtual:telegram-drive-locale-keys';
+const virtualId='virtual:glidebox-locale-keys';
 const resolvedId='\0'+virtualId;
-const bootstrapId='virtual:telegram-drive-bootstrap-copy';
+const bootstrapId='virtual:glidebox-bootstrap-copy';
 const resolvedBootstrap='\0'+bootstrapId;
 
 // Source catalogs remain ordinary, reviewable JSON. Shipped catalogs share the

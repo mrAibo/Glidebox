@@ -74,14 +74,14 @@ pub fn derive_file_wrapping_key(
 
 /// Domain separation labels for HKDF.
 pub mod domains {
-    pub const VAULT_KEK: &[u8] = b"telegram-drive:vault-kek:v2";
-    pub const FILE_WRAP: &[u8] = b"telegram-drive:file-wrap:v2";
-    pub const METADATA_ENC: &[u8] = b"telegram-drive:metadata-enc:v2";
-    pub const CONTENT_ENC: &[u8] = b"telegram-drive:content-enc:v2";
-    pub const HEADER_AUTH: &[u8] = b"telegram-drive:header-auth:v2";
-    pub const CACHE_ENC: &[u8] = b"telegram-drive:cache-enc:v1";
-    pub const SEARCH_INDEX: &[u8] = b"telegram-drive:search-index:v1";
-    pub const RECOVERY_EXPORT: &[u8] = b"telegram-drive:recovery-export:v2";
+    pub const VAULT_KEK: &[u8] = b"glidebox:vault-kek:v2";
+    pub const FILE_WRAP: &[u8] = b"glidebox:file-wrap:v2";
+    pub const METADATA_ENC: &[u8] = b"glidebox:metadata-enc:v2";
+    pub const CONTENT_ENC: &[u8] = b"glidebox:content-enc:v2";
+    pub const HEADER_AUTH: &[u8] = b"glidebox:header-auth:v2";
+    pub const CACHE_ENC: &[u8] = b"glidebox:cache-enc:v1";
+    pub const SEARCH_INDEX: &[u8] = b"glidebox:search-index:v1";
+    pub const RECOVERY_EXPORT: &[u8] = b"glidebox:recovery-export:v2";
 }
 
 /// Share two blocking-worker permits across vault and per-file Argon2 work.

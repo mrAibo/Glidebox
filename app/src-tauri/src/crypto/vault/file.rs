@@ -15,7 +15,7 @@ use zeroize::Zeroize;
 
 const VAULT_MAGIC: &[u8; 6] = b"TDVLT2";
 const VAULT_VERSION: u16 = 2;
-const VAULT_AAD_DOMAIN: &[u8] = b"telegram-drive:persistent-vault:v2";
+const VAULT_AAD_DOMAIN: &[u8] = b"glidebox:persistent-vault:v2";
 const VAULT_HEADER_SIZE: usize = 64;
 const MAX_VAULT_CIPHERTEXT: usize = 1024 * 1024;
 const PAYLOAD_MAGIC: &[u8; 6] = b"TDVPL2";
@@ -24,7 +24,7 @@ const MAX_PROFILE_ID_BYTES: usize = 128;
 /// Replaced vault files kept beside the vault so a mistaken recovery import
 /// can be undone by restoring the newest archive.
 const MAX_REPLACED_VAULT_ARCHIVES: usize = 5;
-const VAULT_IDENTITY_DOMAIN: &[u8] = b"telegram-drive:vault-identity:v1";
+const VAULT_IDENTITY_DOMAIN: &[u8] = b"glidebox:vault-identity:v1";
 
 pub struct FileVault {
     path: PathBuf,

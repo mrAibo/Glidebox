@@ -37,13 +37,13 @@ sha256_file() {
 assets_directory="${repository_root}/packaging/arch"
 deb_sha256="$(sha256_file "${deb_path}")"
 launcher_sha256="$(sha256_file "${assets_directory}/glidebox")"
-desktop_sha256="$(sha256_file "${assets_directory}/com.mraibo.telegramdrive.desktop")"
+desktop_sha256="$(sha256_file "${assets_directory}/com.mraibo.glidebox.desktop")"
 notice_sha256="$(sha256_file "${assets_directory}/UPSTREAM-LICENSE-NOTICE")"
 
 mkdir -p "${output_directory}"
 cp "${deb_path}" "${output_directory}/${expected_name}"
 cp "${assets_directory}/glidebox" "${output_directory}/glidebox"
-cp "${assets_directory}/com.mraibo.telegramdrive.desktop" "${output_directory}/com.mraibo.telegramdrive.desktop"
+cp "${assets_directory}/com.mraibo.glidebox.desktop" "${output_directory}/com.mraibo.glidebox.desktop"
 cp "${assets_directory}/UPSTREAM-LICENSE-NOTICE" "${output_directory}/UPSTREAM-LICENSE-NOTICE"
 
 sed \

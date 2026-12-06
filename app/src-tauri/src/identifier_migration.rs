@@ -7,7 +7,7 @@ use std::{
 };
 
 pub const LEGACY_IDENTIFIER: &str = "com.cameronamer.telegramdrive";
-pub const IDENTIFIER: &str = "com.mraibo.telegramdrive";
+pub const IDENTIFIER: &str = "com.mraibo.glidebox";
 
 fn is_empty_dir(path: &Path) -> bool {
     fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
