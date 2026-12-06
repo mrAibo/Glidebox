@@ -13096,9 +13096,10 @@ fn audit_download_flood_wait_repeated_limits_do_not_use_up_the_retry_budget() {
 #[test]
 fn audit_download_flood_wait_cancel_during_the_wait_stops_without_publishing() {
     let (fixture, mut app) = audit_download_backend();
+    // Started before the fixture clock, so request times are never ahead of it.
+    let started = Instant::now();
     audit_telegram(&mut app, json!({"fail":[{"chunk":1,"times":1,"flood":30}]}));
     let message = audit_foreign_message(&mut app);
-    let started = Instant::now();
     let reply = audit_transfer(
         &mut app,
         "download",
@@ -13108,8 +13109,12 @@ fn audit_download_flood_wait_cancel_during_the_wait_stops_without_publishing() {
     let elapsed = started.elapsed();
     let requests = audit_chunk_requests(&mut app);
     // The 30 s wait ends when the transfer is cancelled, not when it runs out.
+    // Counted from the flood answer: preparing a download can take a while on
+    // CI (Linux runners spend ~25 s there), which says nothing about the wait.
+    let flood_at =
+        Duration::from_millis(requests.iter().find(|request| request.2).unwrap().1 as u64);
     assert!(
-        elapsed < Duration::from_secs(15),
+        elapsed.saturating_sub(flood_at) < Duration::from_secs(15),
         "{reply} after {elapsed:?}; requests {requests:?}"
     );
     assert!(
