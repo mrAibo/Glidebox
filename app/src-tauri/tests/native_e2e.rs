@@ -13105,8 +13105,13 @@ fn audit_download_flood_wait_cancel_during_the_wait_stops_without_publishing() {
         "flood-3",
         json!({"messageId":message,"savePath":"restored.bin","cancelInWaitMs":300}),
     );
+    let elapsed = started.elapsed();
+    let requests = audit_chunk_requests(&mut app);
     // The 30 s wait ends when the transfer is cancelled, not when it runs out.
-    assert!(started.elapsed() < Duration::from_secs(15), "{reply}");
+    assert!(
+        elapsed < Duration::from_secs(15),
+        "{reply} after {elapsed:?}; requests {requests:?}"
+    );
     assert!(
         reply["error"]
             .as_str()
@@ -13115,7 +13120,6 @@ fn audit_download_flood_wait_cancel_during_the_wait_stops_without_publishing() {
     );
     assert_eq!(audit_download_leftovers(&fixture), Vec::<String>::new());
     // A cancelled transfer asks Telegram for nothing more.
-    let requests = audit_chunk_requests(&mut app);
     assert!(requests.last().unwrap().2, "{requests:?}");
     app.stop();
 }
