@@ -30,17 +30,17 @@ assert_file() {
   fi
 }
 
-assert_info 'pkgname = telegram-drive-bin'
+assert_info 'pkgname = glidebox-bin'
 assert_info "pkgver = ${version}-1"
 assert_info 'arch = x86_64'
 for dependency in cairo dbus gdk-pixbuf2 glib2 glibc gtk3 libayatana-appindicator libgcc libsoup3 libstdc++ webkit2gtk-4.1; do
   assert_info "depend = ${dependency}"
 done
 
-assert_file 'usr/bin/telegram-drive'
-assert_file 'usr/lib/telegram-drive/app'
+assert_file 'usr/bin/glidebox'
+assert_file 'usr/lib/glidebox/app'
 assert_file 'usr/share/applications/com.mraibo.telegramdrive.desktop'
-assert_file 'usr/share/licenses/telegram-drive-bin/UPSTREAM-LICENSE-NOTICE'
+assert_file 'usr/share/licenses/glidebox-bin/UPSTREAM-LICENSE-NOTICE'
 
 if grep -Eq '^(home|root)/|/\.config/|/\.local/share/' <<<"${package_files}"; then
   echo 'The package must not contain user data or home-directory files' >&2
@@ -55,21 +55,21 @@ temporary_root="$(mktemp -d)"
 trap 'rm -rf "${temporary_root}"' EXIT
 bsdtar -xf "${package_path}" -C "${temporary_root}"
 
-sh -n "${temporary_root}/usr/bin/telegram-drive"
-grep -Fq 'TELEGRAM_DRIVE_PACKAGE_MANAGER=pacman' "${temporary_root}/usr/bin/telegram-drive"
-grep -Fqx 'Exec=telegram-drive' "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
+sh -n "${temporary_root}/usr/bin/glidebox"
+grep -Fq 'TELEGRAM_DRIVE_PACKAGE_MANAGER=pacman' "${temporary_root}/usr/bin/glidebox"
+grep -Fqx 'Exec=glidebox' "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
 grep -Fqx 'Icon=com.mraibo.telegramdrive' "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
 if command -v desktop-file-validate >/dev/null 2>&1; then
   desktop-file-validate "${temporary_root}/usr/share/applications/com.mraibo.telegramdrive.desktop"
 fi
-file "${temporary_root}/usr/lib/telegram-drive/app" | grep -Fq 'ELF 64-bit'
+file "${temporary_root}/usr/lib/glidebox/app" | grep -Fq 'ELF 64-bit'
 
 if command -v ldd >/dev/null 2>&1; then
-  ldd_output="$(ldd "${temporary_root}/usr/lib/telegram-drive/app")"
+  ldd_output="$(ldd "${temporary_root}/usr/lib/glidebox/app")"
   if grep -Fq 'not found' <<<"${ldd_output}"; then
     printf '%s\n' "${ldd_output}" >&2
     exit 1
   fi
 fi
 
-echo "Verified telegram-drive-bin ${version}-1"
+echo "Verified glidebox-bin ${version}-1"

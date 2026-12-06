@@ -1,3 +1,10 @@
+## [Unreleased]
+
+### Brand
+
+- **The app is now called Glidebox**, with a new logo and app icon: a mint paper plane gliding into an open tray on a dark background. The new name appears in the window title, the tray, every interface language, share pages, error messages and the installers.
+- **New file and package names** from the next release on: `Glidebox_<version>_x64-setup.exe`, `Glidebox_<version>_x64-portable.zip`, `Glidebox_<version>_<arch>.dmg`, `Glidebox_<version>_amd64.AppImage`/`.deb`, `Glidebox-<version>-1.x86_64.rpm` and the Arch package `glidebox-bin` (it replaces `telegram-drive-bin`; the command is now `glidebox`). Your profile, sign-in and folders carry over, because the app identifier stays the same. On Windows the new version installs into a new folder and on every system it registers a new login entry: uninstall Telegram Drive afterwards and switch Start at login on again if you used it. Folders created before the rename keep their old channel description and are still recognised.
+
 ## [4.4.0] - 2026-12-06
 
 ### Desktop

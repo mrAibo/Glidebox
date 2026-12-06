@@ -24,10 +24,10 @@ trap 'rm -rf "${temporary_root}"' EXIT
 resolved_packages="${temporary_root}/resolved-packages.txt"
 components="${temporary_root}/components.ndjson"
 
-pactree --unique --linear telegram-drive-bin | LC_ALL=C sort -u > "${resolved_packages}"
+pactree --unique --linear glidebox-bin | LC_ALL=C sort -u > "${resolved_packages}"
 while IFS= read -r package_name; do
   [[ -n "${package_name}" ]] || continue
-  [[ "${package_name}" != 'telegram-drive-bin' ]] || continue
+  [[ "${package_name}" != 'glidebox-bin' ]] || continue
   read -r resolved_name resolved_version <<<"$(pacman -Q -- "${package_name}")"
   architecture="$(pacman -Qi -- "${package_name}" | awk -F ': ' '/^Architecture/{print $2; exit}')"
   jq -cn \
@@ -57,8 +57,8 @@ jq -s \
     metadata: {
       component: {
         type: "application",
-        "bom-ref": ("pkg:alpm/arch/telegram-drive-bin@" + $version),
-        name: "telegram-drive-bin",
+        "bom-ref": ("pkg:alpm/arch/glidebox-bin@" + $version),
+        name: "glidebox-bin",
         version: $version
       }
     },

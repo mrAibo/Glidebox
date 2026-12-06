@@ -61,7 +61,7 @@ export async function updateDesktopPreferences(
   }));
 }
 
-/** Whether the operating system starts Telegram Drive at login. */
+/** Whether the operating system starts Glidebox at login. */
 export function getLaunchAtLogin(): Promise<boolean> {
   return invoke<boolean>('cmd_get_launch_at_login');
 }

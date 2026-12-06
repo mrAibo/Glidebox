@@ -1,6 +1,6 @@
 # Security Policy
 
-Telegram Drive handles Telegram sessions, local file access, optional encryption, loopback REST/WebDAV services, and signed application updates. Please report security issues privately and avoid exposing user data or credentials while investigating them.
+Glidebox handles Telegram sessions, local file access, optional encryption, loopback REST/WebDAV services, and signed application updates. Please report security issues privately and avoid exposing user data or credentials while investigating them.
 
 ## Report a vulnerability privately
 
@@ -8,7 +8,7 @@ Do not open a public GitHub issue for a vulnerability or suspected credential ex
 
 Include only the information needed to understand the report:
 
-- The affected Telegram Drive version, platform, and installation type.
+- The affected Glidebox version, platform, and installation type.
 - The component or workflow involved.
 - A concise impact description and reproducible steps using test data.
 - Relevant logs or screenshots after removing private information.
@@ -21,7 +21,7 @@ Never send Telegram API credentials, login codes, session data, phone numbers, f
 - Test only with accounts, devices, services, and data you own or have explicit permission to use.
 - Use isolated test files for encryption research. The TDENC2 encryption feature is a frozen-format beta and has not received an independent security audit.
 - Do not perform signing-key changes or production deployments without explicit repository-owner authorization.
-- Do not expose Telegram Drive's loopback REST, WebDAV, streaming, or share-link ports to a LAN or the public internet.
+- Do not expose Glidebox's loopback REST, WebDAV, streaming, or share-link ports to a LAN or the public internet.
 - Stop testing if it could access another person's account or data, interrupt a service, or destroy data.
 
 ## Public bug reports

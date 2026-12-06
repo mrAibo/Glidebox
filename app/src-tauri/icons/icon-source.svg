@@ -1,14 +1,14 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1f9d74"/>
-      <stop offset="1" stop-color="#17805e"/>
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0b1220"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" rx="230" fill="url(#g)"/>
-  <!-- folder: back tab + body -->
-  <path d="M160 330a60 60 0 0 1 60-60h190a50 50 0 0 1 36 15l50 55h308a60 60 0 0 1 60 60v40H160z" fill="#fff" fill-opacity=".6"/>
-  <rect x="160" y="400" width="704" height="400" rx="64" fill="#fff"/>
-  <!-- upward arrow -->
-  <path d="M512 720V490M512 490L420 582M512 490L604 582" stroke="#17805e" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- open tray the plane glides into -->
+  <path d="M262 560V746A52 52 0 0 0 314 798H710A52 52 0 0 0 762 746V560" stroke="#e2e8f0" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- paper plane: upper wing, lower wing -->
+  <path d="M812 196L300 432L506 488Z" fill="#34d399"/>
+  <path d="M812 196L506 488L562 640Z" fill="#10b981"/>
 </svg>

@@ -11,7 +11,7 @@ const job = (id: string, status: string, extra: Record<string, unknown> = {}) =>
 test('sign-in explains the two steps and offers an inline credentials guide', async ({ page }) => {
   await desktopFixture(page, { signedOut: true });
   await page.goto('/');
-  await expect(page.getByText('Welcome to Telegram Drive', { exact: true })).toBeVisible();
+  await expect(page.getByText('Welcome to Glidebox', { exact: true })).toBeVisible();
   const credentials = page.getByTestId('auth-step-credentials');
   await expect(credentials).toContainText('Step 1 of 2');
   await expect(credentials.getByLabel('API ID', { exact: true })).toBeVisible();

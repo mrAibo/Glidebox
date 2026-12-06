@@ -1,6 +1,6 @@
 {
   "common": {
-    "app_title": "Telegram Drive",
+    "app_title": "Glidebox",
     "logout": "Abmelden",
     "signout_remote_unconfirmed": "Auf diesem Gerät abgemeldet, aber Telegram hat das Beenden der Sitzung nicht bestätigt. Öffne Telegram → Einstellungen → Geräte und beende sie dort.",
     "search_placeholder": "Dateien suchen...",
@@ -99,12 +99,12 @@
     "title": "Einen bestehenden Telegram-Kanal verwenden",
     "edit": "Öffne in der Telegram-App einen Kanal, den du umbenennen darfst. Öffne die Kanalinfo und bearbeite dort den Namen.",
     "rename": "Hänge ein Leerzeichen und <tag>{{tag}}</tag> an den Namen an und speichere ihn. Benenne zum Beispiel „<before>{{before}}</before>“ in „<after>{{after}}</after>“ um.",
-    "sync": "Verwende in Telegram Drive dasselbe Konto und wähle in der Seitenleiste „{{sync}}“. Der Kanal erscheint unter seinem ursprünglichen Namen.",
+    "sync": "Verwende in Glidebox dasselbe Konto und wähle in der Seitenleiste „{{sync}}“. Der Kanal erscheint unter seinem ursprünglichen Namen.",
     "example": "Fotos"
   },
   "settings": {
     "show_existing_folder_tip": "Hinweis zum Hinzufügen eines bestehenden Ordners anzeigen",
-    "show_existing_folder_tip_desc": "Zeigt, wie du einen bestehenden Telegram-Kanal als Ordner in Telegram Drive verwendest.",
+    "show_existing_folder_tip_desc": "Zeigt, wie du einen bestehenden Telegram-Kanal als Ordner in Glidebox verwendest.",
     "legacy_proxy_clear": "Wähle neben dem Passwortfeld „{{clear}}“, um das alte Proxy-Passwort zu entfernen und diese Einstellungen zu übernehmen.",
     "tab_sync": "Ordnersynchronisierung",
     "sync": {
@@ -136,11 +136,11 @@
     "transfers": "Übertragungen",
     "desktop_behavior": "Desktop-Verhalten",
     "desktop_background_mode": "Nach dem Schließen des Fensters weiterlaufen",
-    "desktop_background_mode_desc": "Übertragungen im Infobereich fortsetzen, bis Telegram Drive ausdrücklich beendet wird.",
+    "desktop_background_mode_desc": "Übertragungen im Infobereich fortsetzen, bis Glidebox ausdrücklich beendet wird.",
     "desktop_launch_at_login": "Bei der Anmeldung starten",
-    "desktop_launch_at_login_desc": "Telegram Drive beim Anmelden öffnen. Mit Hintergrundmodus startet es im Infobereich.",
+    "desktop_launch_at_login_desc": "Glidebox beim Anmelden öffnen. Mit Hintergrundmodus startet es im Infobereich.",
     "desktop_launch_at_login_failed": "Die Einstellung für den Start bei der Anmeldung konnte nicht geändert werden.",
-    "desktop_background_hint": "Telegram Drive lief im Infobereich weiter. Verwende dort Beenden, um es zu stoppen.",
+    "desktop_background_hint": "Glidebox lief im Infobereich weiter. Verwende dort Beenden, um es zu stoppen.",
     "desktop_notifications": "Desktop-Benachrichtigungen",
     "desktop_notifications_desc": "Private Systemhinweise zu Übertragungsaktivitäten erhalten.",
     "desktop_notifications_denied": "Benachrichtigungen sind in den Systemeinstellungen blockiert.",
@@ -149,7 +149,7 @@
     "desktop_notify_failed": "Fehlgeschlagen",
     "desktop_notify_paused": "Pausiert",
     "desktop_notify_attention": "Aufmerksamkeit erforderlich",
-    "desktop_notify_visible": "Benachrichtigen, während Telegram Drive geöffnet ist",
+    "desktop_notify_visible": "Benachrichtigen, während Glidebox geöffnet ist",
     "desktop_notify_visible_desc": "Systembenachrichtigungen auch bei fokussiertem Hauptfenster anzeigen.",
     "desktop_notification_filenames": "Dateinamen anzeigen",
     "desktop_notification_filenames_desc": "Dateinamen können auf dem Sperrbildschirm sichtbar sein. Aus ist privater.",
@@ -250,7 +250,7 @@
     "no_transcoded_cached": "Keine transcodierten Dateien im Cache",
     "ffmpeg_required_title": "FFmpeg wird für die HLS-Wiedergabe benötigt",
     "ffmpeg_required_desc": "FFmpeg wurde nicht erkannt. Videos verwenden den Originalstream und der Transkodierungs-Cache bleibt leer.",
-    "ffmpeg_restart_hint": "Installiere eine Windows-Version, füge den Ordner mit ffmpeg.exe zum PATH hinzu und starte Telegram Drive neu.",
+    "ffmpeg_restart_hint": "Installiere eine Windows-Version, füge den Ordner mit ffmpeg.exe zum PATH hinzu und starte Glidebox neu.",
     "ffmpeg_download_windows": "FFmpeg für Windows herunterladen",
     "updates": "Aktualisierungen",
     "check_for_updates": "Nach Updates suchen",
@@ -334,7 +334,7 @@
     "encryption_experimental_inventory_one": "Eine experimentell verschlüsselte Datei ist lokal erfasst. Ihr Chiffretext wurde bewahrt.",
     "encryption_experimental_inventory_other": "{{count}} experimentell verschlüsselte Dateien sind lokal erfasst. Ihr Chiffretext wurde bewahrt.",
     "encryption_disclaimer_title": "Bewahren Sie Ihre Verschlüsselungsdaten sicher auf",
-    "encryption_disclaimer_body": "Telegram Drive kann vergessene Passphrasen, Verschlüsselungsschlüssel oder Wiederherstellungsdaten weder wiederherstellen noch zurücksetzen. Wenn Sie alle Zugangsdaten verlieren, die eine Datei entsperren können, kann sie dauerhaft unzugänglich werden. Bewahren Sie Wiederherstellungsdaten sicher auf, halten Sie eine geprüfte Sicherung bereit und teilen Sie Zugangsdaten nur mit vertrauenswürdigen Personen.",
+    "encryption_disclaimer_body": "Glidebox kann vergessene Passphrasen, Verschlüsselungsschlüssel oder Wiederherstellungsdaten weder wiederherstellen noch zurücksetzen. Wenn Sie alle Zugangsdaten verlieren, die eine Datei entsperren können, kann sie dauerhaft unzugänglich werden. Bewahren Sie Wiederherstellungsdaten sicher auf, halten Sie eine geprüfte Sicherung bereit und teilen Sie Zugangsdaten nur mit vertrauenswürdigen Personen.",
     "encryption_disclaimer_acknowledgement": "Ich verstehe, dass ich für den Schutz meiner Verschlüsselungsdaten verantwortlich bin und der Verlust aller gültigen Zugangsdaten den Zugriff auf meine verschlüsselten Dateien dauerhaft verhindern kann.",
     "encryption_ack_required": "Bestätigen Sie den Hinweis zum möglichen Schlüsselverlust, bevor Sie einen Tresor erstellen.",
     "default_upload_mode": "Standardmodus für Uploads",
@@ -406,7 +406,7 @@
     "saving": "Wird gespeichert…",
     "tab_webdav": "WebDAV",
     "webdav_title": "WebDAV-Zugriff",
-    "webdav_description": "Telegram Drive im Finder, Datei-Explorer oder einem anderen WebDAV-Client öffnen.",
+    "webdav_description": "Glidebox im Finder, Datei-Explorer oder einem anderen WebDAV-Client öffnen.",
     "webdav_local_only": "Der Server lauscht nur auf diesem Computer (127.0.0.1).",
     "enable_webdav": "WebDAV-Server aktivieren",
     "webdav_stopped": "Server angehalten",
@@ -540,7 +540,7 @@
   "auth": {
     "desktop_required": "Desktop-App erforderlich",
     "desktop_required_desc": "Du siehst den internen Entwicklungsserver im Browser. Diese Anwendung benötigt Zugriff auf das System-Backend (Rust) und kann hier nicht funktionieren.",
-    "open_window_prompt": "Öffne das Telegram Drive-Fenster in der Taskleiste oder im Dock deines Betriebssystems, um fortzufahren.",
+    "open_window_prompt": "Öffne das Glidebox-Fenster in der Taskleiste oder im Dock deines Betriebssystems, um fortzufahren.",
     "tagline": "Lokaler Datei-Arbeitsbereich",
     "too_many_requests": "Zu viele Anfragen",
     "flood_wait_msg": "Telegram hat deine Aktionen vorübergehend eingeschränkt.",
@@ -733,7 +733,7 @@
     "account_changed": "Dein Konto hat sich geändert. Öffne diese Datei erneut im aktuellen Konto.",
     "persistence_error": "Der Wiedergabeverlauf konnte nicht gespeichert werden. Du kannst weiter abspielen und es erneut versuchen.",
     "offline_source": "Wiedergabe von diesem Gerät",
-    "remote_source": "Streaming über Telegram Drive"
+    "remote_source": "Streaming über Glidebox"
   },
   "workspace": {
     "types": {
@@ -1099,9 +1099,9 @@
     "error_recover": "Sitzung wiederherstellen",
     "update_complete": "Update abgeschlossen",
     "update_whats_new": "Neu in {{version}}",
-    "update_fallback": "Telegram Drive wurde erfolgreich aktualisiert. Diese Version verbessert Zuverlässigkeit, Sicherheit und Benutzeroberfläche.",
+    "update_fallback": "Glidebox wurde erfolgreich aktualisiert. Diese Version verbessert Zuverlässigkeit, Sicherheit und Benutzeroberfläche.",
     "update_verified": "Das signierte Update wurde vor der Installation geprüft.",
-    "startup_initial_label": "Telegram Drive wird gestartet",
+    "startup_initial_label": "Glidebox wird gestartet",
     "startup_initial_detail": "Lokale Dienste werden vorbereitet…",
     "startup_local_label": "Lokale Dienste werden geprüft",
     "startup_local_detail": "Datenbank und Streaming-Laufzeit werden geprüft…",
@@ -1324,12 +1324,12 @@
   },
   "native_tray": {
     "pause_all": "Alle Übertragungen pausieren",
-    "quit": "Telegram Drive beenden",
-    "active": "Telegram Drive — Aktiv: {{count}}",
-    "paused": "Telegram Drive — Pausiert: {{count}}",
-    "attention": "Telegram Drive — Handlungsbedarf: {{count}}",
-    "failed": "Telegram Drive — Fehlgeschlagen: {{count}}",
-    "current": "Telegram Drive — Aktuell"
+    "quit": "Glidebox beenden",
+    "active": "Glidebox — Aktiv: {{count}}",
+    "paused": "Glidebox — Pausiert: {{count}}",
+    "attention": "Glidebox — Handlungsbedarf: {{count}}",
+    "failed": "Glidebox — Fehlgeschlagen: {{count}}",
+    "current": "Glidebox — Aktuell"
   },
   "protection_copy": {
     "why": "Warum ist diese Datei geschützt?",
@@ -1362,7 +1362,7 @@
     "prepare_title": "Verschlüsselten Upload vorbereiten",
     "unavailable": "Verschlüsselte Uploads sind nicht verfügbar. Prüfe die Verschlüsselung erneut oder brich ab.",
     "question": "Wie sollen wir deine Auswahl speichern? Dateien: {{count}}",
-    "description": "Du kannst die Originaldatei behalten oder sie vor dem Upload mit Telegram Drive verschlüsseln.",
+    "description": "Du kannst die Originaldatei behalten oder sie vor dem Upload mit Glidebox verschlüsseln.",
     "store": "Speichern",
     "plain_description": "Normal hochladen für beste Kompatibilität und einfaches Teilen.",
     "protect": "Speichern & schützen",
@@ -1377,7 +1377,7 @@
     "continue_phone": "Weiter zur Anmeldung per Telefon",
     "continue_qr": "Weiter zur Anmeldung per QR",
     "qr_path": "Einstellungen > Geräte > Desktop-Gerät verbinden",
-    "help_intro": "Telegram Drive nutzt Ihr Telegram-Konto als Speicher eines lokal ausgerichteten Datei-Arbeitsbereichs. Zum Start benötigen Sie ein Telegram-Konto und API-Zugangsdaten.",
+    "help_intro": "Glidebox nutzt Ihr Telegram-Konto als Speicher eines lokal ausgerichteten Datei-Arbeitsbereichs. Zum Start benötigen Sie ein Telegram-Konto und API-Zugangsdaten.",
     "portal_heading": "Zum Entwicklerportal von Telegram",
     "portal_instruction": "Besuchen Sie <portal>my.telegram.org</portal> und melden Sie sich mit Ihrer Telefonnummer an.",
     "create_heading": "Neue Anwendung erstellen",
@@ -1412,7 +1412,7 @@
   },
   "drive_intro": {
     "drive_title": "Ihr Telegram-Konto wird zum Laufwerk",
-    "drive_body": "Gespeicherte Nachrichten ist Ihr Hauptspeicher. Telegram Drive liest und schreibt Dateien direkt über Ihre Telegram-Sitzung.",
+    "drive_body": "Gespeicherte Nachrichten ist Ihr Hauptspeicher. Glidebox liest und schreibt Dateien direkt über Ihre Telegram-Sitzung.",
     "folders_title": "Ordner sind private Kanäle",
     "folders_body": "Ein neuer Ordner erstellt einen privaten Telegram-Kanal Ihres Kontos. Die App stellt diese Kanäle als vertrautes Laufwerk dar.",
     "protection_title": "Normal speichern oder zuerst schützen",
@@ -1424,7 +1424,7 @@
   },
   "help_topics": {
     "storage_question": "Wo werden meine Dateien gespeichert?",
-    "storage_answer": "Dateien sind Telegram-Nachrichten in Gespeicherte Nachrichten oder privaten Ordnerkanälen. Telegram Drive betreibt kein separates Cloud-Speicherkonto.",
+    "storage_answer": "Dateien sind Telegram-Nachrichten in Gespeicherte Nachrichten oder privaten Ordnerkanälen. Glidebox betreibt kein separates Cloud-Speicherkonto.",
     "limits_question": "Welche praktischen Grenzen gelten?",
     "limits_answer": "Ein Telegram-Objekt ist in dieser App auf 2 GB begrenzt (4 GB mit Telegram Premium). Sehr große Ordner brauchen Zeit zur Indexierung; die laufende Nachrichtenanzahl zeigt den Synchronisierungsfortschritt.",
     "protection_question": "Was macht Speichern und schützen?",
@@ -1484,7 +1484,7 @@
     "apply": "Einstellungen anwenden",
     "downloaded": "Verschlüsselte Einstellungen heruntergeladen und angewendet.",
     "title": "Verschlüsselte Einstellungssynchronisierung",
-    "description": "Sichere App-Einstellungen manuell über Ihre Gespeicherte Nachrichten in Telegram zwischen Geräten übertragen. Telegram Drive betreibt keinen Synchronisierungsserver.",
+    "description": "Sichere App-Einstellungen manuell über Ihre Gespeicherte Nachrichten in Telegram zwischen Geräten übertragen. Glidebox betreibt keinen Synchronisierungsserver.",
     "enable": "Verschlüsselte Einstellungssynchronisierung aktivieren",
     "warning": "Ihre Passphrase kann nicht wiederhergestellt werden.",
     "exclusions": "Sie wird lokal genutzt und nie gespeichert oder hochgeladen. Die verschlüsselte Telegram-Nachricht kann in Gespeicherte Nachrichten sichtbar sein. Passwörter, API/WebDAV-Schlüssel, Proxy-Details, Absturz-Einwilligung und Dateidaten sind immer ausgeschlossen.",
@@ -1535,7 +1535,7 @@
   },
   "shell": {
     "auth": {
-      "welcome": "Willkommen bei Telegram Drive",
+      "welcome": "Willkommen bei Glidebox",
       "welcome_desc": "Die Anmeldung besteht aus zwei kurzen Schritten.",
       "step_1": "Schritt 1 von 2 · Deine Telegram-API-Zugangsdaten",
       "step_1_desc": "Telegram verlangt von jeder App eine eigene kostenlose API-ID und einen API-Hash. Du gibst sie nur einmal ein, sie bleiben auf diesem Gerät.",

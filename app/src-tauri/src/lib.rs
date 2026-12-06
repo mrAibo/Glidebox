@@ -846,7 +846,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
         let pretty = serde_json::to_string_pretty(&parsed)
             .map_err(|error| format!("Unable to format Android diagnostics: {error}"))?;
         return Ok(format!(
-            "=== Telegram Drive Diagnostics ===\n{pretty}\n=================================="
+            "=== Glidebox Diagnostics ===\n{pretty}\n=================================="
         ));
     }
 
@@ -854,7 +854,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
     {
         let mut lines: Vec<String> = Vec::new();
 
-        lines.push("=== Telegram Drive Diagnostics ===".into());
+        lines.push("=== Glidebox Diagnostics ===".into());
         lines.push(format!("Package: {}", env!("CARGO_PKG_NAME")));
         lines.push(format!("Version: {}", env!("CARGO_PKG_VERSION")));
 

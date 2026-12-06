@@ -196,7 +196,7 @@ pub(crate) fn atomic_replace(source: &Path, destination: &Path) -> Result<(), St
 /// Argument the operating system passes when it starts the app at login.
 pub const LAUNCHED_AT_LOGIN_ARG: &str = "--launched-at-login";
 
-/// Whether the operating system starts Telegram Drive at login. The OS entry
+/// Whether the operating system starts Glidebox at login. The OS entry
 /// (Windows `Run` key, macOS LaunchAgent, Linux autostart file) is the only record.
 #[tauri::command]
 pub fn cmd_get_launch_at_login(app: AppHandle) -> Result<bool, String> {

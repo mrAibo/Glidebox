@@ -93,19 +93,19 @@ const sbom = {
   metadata: {
     component: {
       type: 'application',
-      'bom-ref': `pkg:generic/telegram-drive@${applicationVersion}`,
-      name: 'Telegram Drive',
+      'bom-ref': `pkg:generic/glidebox@${applicationVersion}`,
+      name: 'Glidebox',
       version: applicationVersion,
     },
     properties: [
-      { name: 'telegram-drive:source-lock-digest', value: inputDigest },
-      { name: 'telegram-drive:commit', value: process.env.GITHUB_SHA || 'local' },
+      { name: 'glidebox:source-lock-digest', value: inputDigest },
+      { name: 'glidebox:commit', value: process.env.GITHUB_SHA || 'local' },
     ],
   },
   components,
 };
 
 fs.mkdirSync(outputRoot, { recursive: true });
-const outputPath = path.join(outputRoot, 'telegram-drive-source-sbom.cdx.json');
+const outputPath = path.join(outputRoot, 'glidebox-source-sbom.cdx.json');
 fs.writeFileSync(outputPath, `${JSON.stringify(sbom, null, 2)}\n`);
 console.log(`[sbom] Wrote ${outputPath} with ${components.length} components.`);

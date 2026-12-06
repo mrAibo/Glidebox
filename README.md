@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="Docs/assets/logo.svg" alt="Telegram Drive logo" width="92">
+<img src="Docs/assets/logo.svg" alt="Glidebox logo" width="92">
 
-# Telegram Drive
+# Glidebox
 
 **Keep your files in your own Telegram account, with a simple desktop app to manage them.**
 
@@ -12,11 +12,11 @@ Free. No ads. Your files go straight between your computer and Telegram, with no
 
 </div>
 
-![Telegram Drive showing a folder of files](screenshots/dashboard-warm.webp)
+![Glidebox showing a folder of files](screenshots/dashboard-warm.webp)
 
-Telegram Drive turns the storage in your Telegram account (Saved Messages and your own channels) into a tidy file manager. You sign in with your own Telegram account, and the app talks to Telegram directly. There is no separate account to create and no third-party server that stores your files.
+Glidebox (formerly Telegram Drive) turns the storage in your Telegram account (Saved Messages and your own channels) into a tidy file manager. You sign in with your own Telegram account, and the app talks to Telegram directly. There is no separate account to create and no third-party server that stores your files.
 
-> Telegram Drive is an independent project and is not affiliated with Telegram. Your files stay subject to Telegram's own limits, so keep another copy of anything important.
+> Glidebox is an independent project and is not affiliated with Telegram. Your files stay subject to Telegram's own limits, so keep another copy of anything important.
 
 ## What you can do
 
@@ -40,7 +40,7 @@ Telegram Drive turns the storage in your Telegram account (Saved Messages and yo
 
 ## Download and install
 
-Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are a signed APK published as a separate Android release on the same page when one is ready; desktop releases contain no APK ([Download Android](https://github.com/mrAibo/Telegram-Drive/releases)). Only download Telegram Drive from this repository's Releases.
+Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are a signed APK published as a separate Android release on the same page when one is ready; desktop releases contain no APK ([Download Android](https://github.com/mrAibo/Telegram-Drive/releases)). Only download Telegram Drive from this repository's Releases. Files of release 4.4.0 still carry the old name `Telegram.Drive_…`; later releases are named `Glidebox_…`.
 
 | Platform | Download |
 | --- | --- |
@@ -52,19 +52,19 @@ Get the installer for your system from the [Releases page](https://github.com/mr
 | **Android TV / Google TV** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (same package) |
 
 **Running without installing.**
-- **Windows:** unzip the portable zip and start `Telegram Drive.exe`. It needs the WebView2 runtime, which Windows 10 and 11 already include. The app still stores its settings and session in your user profile, and you update it by downloading the new zip.
-- **macOS:** unpack the `.app.tar.gz` archive and start `Telegram Drive.app`.
+- **Windows:** unzip the portable zip and start the `.exe` inside. It needs the WebView2 runtime, which Windows 10 and 11 already include. The app still stores its settings and session in your user profile, and you update it by downloading the new zip.
+- **macOS:** unpack the `.app.tar.gz` archive and start the `.app` inside.
 
 **Start at login.** On Windows, macOS and Linux, turn on **Settings → General → Start at login**. With background mode on, the app then starts in the tray.
 
 ## First steps
 
-Telegram requires every app to use its own API ID and API hash. Telegram Drive does not ship shared ones, so you create yours once; it is free:
+Telegram requires every app to use its own API ID and API hash. Glidebox does not ship shared ones, so you create yours once; it is free:
 
 1. Open [my.telegram.org](https://my.telegram.org) and sign in with your phone number.
 2. Choose **API development tools** and create an application with any name.
 3. Copy the **API ID** and **API hash**.
-4. Start Telegram Drive and paste them into the sign-in screen. They stay on your device.
+4. Start Glidebox and paste them into the sign-in screen. They stay on your device.
 5. Sign in to Telegram. On desktop you can scan the QR code with your phone, or use your phone number and the code Telegram sends. Enter your Telegram two-step verification password if asked.
 6. Open **Saved Messages**, or create a folder, and drag in some files.
 

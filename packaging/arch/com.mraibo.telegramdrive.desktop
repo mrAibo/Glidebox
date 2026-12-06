@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Telegram Drive
+Name=Glidebox
 Comment=Browse and manage files stored in your Telegram account
-Exec=telegram-drive
+Exec=glidebox
 Icon=com.mraibo.telegramdrive
 Terminal=false
 Categories=Network;FileTransfer;Utility;

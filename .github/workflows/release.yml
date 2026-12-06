@@ -285,7 +285,7 @@ jobs:
               for (const name of ['WIN_ENDPOINT', 'WIN_ACCOUNT', 'WIN_PROFILE']) {
                 if (!/^[A-Za-z0-9:/._-]+$/.test(value(name))) throw new Error(`${name} contains unexpected characters.`);
               }
-              const command = `artifact-signing-cli -e ${value('WIN_ENDPOINT')} -a ${value('WIN_ACCOUNT')} -c ${value('WIN_PROFILE')} -d "Telegram Drive" %1`;
+              const command = `artifact-signing-cli -e ${value('WIN_ENDPOINT')} -a ${value('WIN_ACCOUNT')} -c ${value('WIN_PROFILE')} -d "Glidebox" %1`;
               fs.writeFileSync('app/src-tauri/tauri.signing.conf.json', JSON.stringify({ bundle: { windows: { signCommand: command } } }));
               exportEnv('AZURE_CLIENT_ID', value('WIN_CLIENT_ID'));
               exportEnv('AZURE_CLIENT_SECRET', value('WIN_CLIENT_SECRET'));
@@ -320,7 +320,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle="app/src-tauri/target/${{ matrix.target }}/release/bundle"
-          application="${bundle}/macos/Telegram Drive.app"
+          application="${bundle}/macos/Glidebox.app"
           codesign --verify --deep --strict --verbose=2 "${application}"
           codesign --display --verbose=2 "${application}" 2>&1 | grep -F 'Identifier=com.mraibo.telegramdrive'
           xcrun stapler validate "${application}"
@@ -367,8 +367,8 @@ jobs:
           if ($applications.Count -ne 1) { throw "Expected one application executable; found $($applications.Count)" }
           $staging = Join-Path $env:RUNNER_TEMP 'portable'
           New-Item -ItemType Directory -Path $staging -Force | Out-Null
-          Copy-Item $applications[0].FullName (Join-Path $staging 'Telegram Drive.exe')
-          $archive = Join-Path $env:RUNNER_TEMP "Telegram.Drive_${version}_x64-portable.zip"
+          Copy-Item $applications[0].FullName (Join-Path $staging 'Glidebox.exe')
+          $archive = Join-Path $env:RUNNER_TEMP "Glidebox_${version}_x64-portable.zip"
           Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $archive -Force
           gh release upload "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" $archive --clobber
 
@@ -431,7 +431,7 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node scripts/release-tag-policy.cjs --tag "$GITHUB_REF_NAME" | jq -r .applicationVersion)"
-          deb_package="upstream-linux/Telegram.Drive_${version}_amd64.deb"
+          deb_package="upstream-linux/Glidebox_${version}_amd64.deb"
           bash scripts/render-arch-pkgbuild.sh "${deb_package}" "${version}" arch-package
           useradd --create-home --shell /bin/bash arch-builder
           chown -R arch-builder:arch-builder arch-package
@@ -440,7 +440,7 @@ jobs:
         run: |
           set -euo pipefail
           runuser -u arch-builder -- bash -c 'cd "$1" && makepkg --printsrcinfo > .SRCINFO && makepkg --cleanbuild --clean --noconfirm' _ "$PWD/arch-package"
-          mapfile -t packages < <(find arch-package -maxdepth 1 -type f -name 'telegram-drive-bin-*.pkg.tar.zst' -print)
+          mapfile -t packages < <(find arch-package -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print)
           if [[ ${#packages[@]} -ne 1 ]]; then
             echo "::error::Expected exactly one Arch package; found ${#packages[@]}"
             exit 1
@@ -449,7 +449,7 @@ jobs:
       - name: Run package policy and structure checks
         run: |
           set -euo pipefail
-          package_path="$(find arch-package -maxdepth 1 -type f -name 'telegram-drive-bin-*.pkg.tar.zst' -print -quit)"
+          package_path="$(find arch-package -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print -quit)"
           namcap arch-package/PKGBUILD "${package_path}" 2>&1 | tee arch-package/namcap.log
           if grep -Eq '(^|[[:space:]])E:' arch-package/namcap.log; then
             echo '::error::namcap reported a package error'
@@ -458,13 +458,13 @@ jobs:
           pacman -Qip "${package_path}"
           pacman -Qlp "${package_path}"
           pacman -U --noconfirm "${package_path}"
-          pacman -Qkk telegram-drive-bin
+          pacman -Qkk glidebox-bin
           bash scripts/verify-arch-package.sh "${package_path}" "$(node scripts/release-tag-policy.cjs --tag "$GITHUB_REF_NAME" | jq -r .applicationVersion)"
 
       - name: Verify package reinstall preserves application data
         run: |
           set -euo pipefail
-          package_path="$(find arch-package -maxdepth 1 -type f -name 'telegram-drive-bin-*.pkg.tar.zst' -print -quit)"
+          package_path="$(find arch-package -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print -quit)"
           seed_directory='/home/arch-builder/.local/share/com.mraibo.telegramdrive'
           install -d -o arch-builder -g arch-builder "${seed_directory}"
           runuser -u arch-builder -- sh -c 'printf preserved > "$1/arch-package-preservation-test"' _ "${seed_directory}"
@@ -476,25 +476,25 @@ jobs:
           set -euo pipefail
           smoke_token="$(node -e 'process.stdout.write("0" + require("node:crypto").randomBytes(16).toString("hex").slice(1))')"
           # Arch repackages the exact Debian executable; retain its runtime type.
-          runuser -u arch-builder -- xvfb-run -a dbus-run-session -- node "$PWD/scripts/packaged-startup-smoke.cjs" --disposable-user --executable /usr/bin/telegram-drive --run-token "$smoke_token" --expected-bundle-type deb > arch-package/startup-smoke.log 2>&1
+          runuser -u arch-builder -- xvfb-run -a dbus-run-session -- node "$PWD/scripts/packaged-startup-smoke.cjs" --disposable-user --executable /usr/bin/glidebox --run-token "$smoke_token" --expected-bundle-type deb > arch-package/startup-smoke.log 2>&1
           cat arch-package/startup-smoke.log
 
       - name: Generate resolved Arch runtime SBOM
         run: |
           bash scripts/generate-arch-runtime-sbom.sh \
             "$(node scripts/release-tag-policy.cjs --tag "$GITHUB_REF_NAME" | jq -r .applicationVersion)" \
-            arch-package/telegram-drive-arch-runtime-sbom.cdx.json
+            arch-package/glidebox-arch-runtime-sbom.cdx.json
 
       - name: Upload verified Arch assets to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          package_path="$(find arch-package -maxdepth 1 -type f -name 'telegram-drive-bin-*.pkg.tar.zst' -print -quit)"
+          package_path="$(find arch-package -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print -quit)"
           gh release upload "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             "${package_path}" \
-            arch-package/telegram-drive-arch-runtime-sbom.cdx.json \
+            arch-package/glidebox-arch-runtime-sbom.cdx.json \
             --clobber
 
   release-assurance:
@@ -526,19 +526,19 @@ jobs:
         run: |
           mkdir -p release-assets
           gh release download "$GITHUB_REF_NAME" --dir release-assets --clobber
-          rm -f release-assets/SHA256SUMS.txt release-assets/telegram-drive-source-sbom.cdx.json release-assets/provenance.sigstore.json release-assets/sbom-attestation.sigstore.json release-assets/arch-sbom-attestation.sigstore.json
-          cp release-assurance/telegram-drive-source-sbom.cdx.json release-assets/
+          rm -f release-assets/SHA256SUMS.txt release-assets/glidebox-source-sbom.cdx.json release-assets/provenance.sigstore.json release-assets/sbom-attestation.sigstore.json release-assets/arch-sbom-attestation.sigstore.json
+          cp release-assurance/glidebox-source-sbom.cdx.json release-assets/
           node scripts/generate-checksums.cjs release-assets release-assurance/SUBJECTS.sha256
 
       - name: Prepare the Arch package SBOM subject
         run: |
           set -euo pipefail
-          mapfile -t arch_packages < <(find release-assets -maxdepth 1 -type f -name 'telegram-drive-bin-*.pkg.tar.zst' -print)
+          mapfile -t arch_packages < <(find release-assets -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print)
           if [[ ${#arch_packages[@]} -ne 1 ]]; then
             echo "::error::Expected exactly one assured Arch package; found ${#arch_packages[@]}"
             exit 1
           fi
-          test -s release-assets/telegram-drive-arch-runtime-sbom.cdx.json
+          test -s release-assets/glidebox-arch-runtime-sbom.cdx.json
           sha256sum "${arch_packages[0]}" > release-assurance/ARCH_SUBJECT.sha256
 
       - name: Attest release provenance
@@ -552,14 +552,14 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-checksums: release-assurance/SUBJECTS.sha256
-          sbom-path: release-assurance/telegram-drive-source-sbom.cdx.json
+          sbom-path: release-assurance/glidebox-source-sbom.cdx.json
 
       - name: Attest the Arch runtime SBOM
         id: arch-sbom-attestation
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-checksums: release-assurance/ARCH_SUBJECT.sha256
-          sbom-path: release-assets/telegram-drive-arch-runtime-sbom.cdx.json
+          sbom-path: release-assets/glidebox-arch-runtime-sbom.cdx.json
 
       - name: Verify and upload release assurance artifacts
         env:
@@ -577,8 +577,8 @@ jobs:
           node scripts/generate-checksums.cjs release-assets release-assets/SHA256SUMS.txt
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
           gh release upload "$GITHUB_REF_NAME" \
-            release-assets/telegram-drive-source-sbom.cdx.json \
-            release-assets/telegram-drive-arch-runtime-sbom.cdx.json \
+            release-assets/glidebox-source-sbom.cdx.json \
+            release-assets/glidebox-arch-runtime-sbom.cdx.json \
             release-assets/provenance.sigstore.json \
             release-assets/sbom-attestation.sigstore.json \
             release-assets/arch-sbom-attestation.sigstore.json \

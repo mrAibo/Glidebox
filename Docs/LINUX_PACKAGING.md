@@ -1,12 +1,12 @@
 # Linux packaging and rendering compatibility
 
-Telegram Drive ships Linux release artifacts for different installation models. All of them use the same application identifier and data locations, and none of the packages should remove user configuration, cached metadata, or Telegram sessions during an install or upgrade.
+Glidebox ships Linux release artifacts for different installation models. All of them use the same application identifier and data locations, and none of the packages should remove user configuration, cached metadata, or Telegram sessions during an install or upgrade.
 
 ## Choose a package
 
 | Format | Best fit | Update ownership |
 | --- | --- | --- |
-| `.AppImage` | Portable use across distributions | Telegram Drive's signed desktop updater |
+| `.AppImage` | Portable use across distributions | Glidebox's signed desktop updater |
 | `.deb` | Debian, Ubuntu, and derivatives | The installed application/updater behavior provided by that release |
 | `.rpm` | RPM-based distributions | The installed application/updater behavior provided by that release |
 | `.pkg.tar.zst` | Arch Linux, EndeavourOS, and compatible systems | Pacman; the app may report an available version but opens the GitHub release instead of replacing pacman-owned files |
@@ -14,7 +14,7 @@ Telegram Drive ships Linux release artifacts for different installation models. 
 Install the verified Arch release asset with:
 
 ```bash
-sudo pacman -U ./telegram-drive-bin-X.Y.Z-1-x86_64.pkg.tar.zst
+sudo pacman -U ./glidebox-bin-X.Y.Z-1-x86_64.pkg.tar.zst
 ```
 
 To update, download the newer package from the official release and run the same `pacman -U` command. The package installs its program under `/usr`, while application state remains in the user's standard configuration/data directories.
@@ -28,7 +28,7 @@ The automatic fallback can be disabled from Settings → General → Performance
 If the window is blank and Settings cannot be reached, launch a one-time conservative mode:
 
 ```bash
-TELEGRAM_DRIVE_SAFE_RENDERING=1 ./Telegram.Drive_X.Y.Z_amd64.AppImage
+TELEGRAM_DRIVE_SAFE_RENDERING=1 ./Glidebox_X.Y.Z_amd64.AppImage
 ```
 
 This disables WebKit compositing for that launch and can be slower. It is a diagnostic/last-resort mode, not the normal default.
@@ -36,17 +36,17 @@ This disables WebKit compositing for that launch and can be slower. It is a diag
 For an older published build that predates the safe-rendering flag, the legacy diagnostic workaround is:
 
 ```bash
-WEBKIT_DISABLE_DMABUF_RENDERER=1 ./Telegram.Drive_X.Y.Z_amd64.AppImage
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./Glidebox_X.Y.Z_amd64.AppImage
 ```
 
 Do not add these variables globally to a shell profile unless testing shows they are required for other applications too.
 
 ## Report a Linux startup problem
 
-Copy Telegram Drive's diagnostics from Settings when possible. Also include:
+Copy Glidebox's diagnostics from Settings when possible. Also include:
 
 - distribution and version;
-- package format and Telegram Drive version;
+- package format and Glidebox version;
 - X11 or Wayland session;
 - desktop environment;
 - GPU model and driver;

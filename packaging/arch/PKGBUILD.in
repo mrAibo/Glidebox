@@ -1,4 +1,4 @@
-pkgname=telegram-drive-bin
+pkgname=glidebox-bin
 pkgver=@PKGVER@
 pkgrel=1
 pkgdesc='Local-first Telegram file workspace (prebuilt upstream binary)'
@@ -23,14 +23,15 @@ optdepends=(
   'ffmpeg: HLS media transcoding'
   'gnome-keyring: persistent Secret Service credential storage'
 )
-provides=("telegram-drive=${pkgver}")
-conflicts=('telegram-drive')
+provides=("glidebox=${pkgver}")
+conflicts=('glidebox' 'telegram-drive' 'telegram-drive-bin')
+replaces=('telegram-drive-bin')
 options=('!strip' '!debug')
 
 _deb_name='@DEB_NAME@'
 source=(
   "${_deb_name}"
-  'telegram-drive'
+  'glidebox'
   'com.mraibo.telegramdrive.desktop'
   'UPSTREAM-LICENSE-NOTICE'
 )
@@ -63,11 +64,11 @@ package() {
     return 1
   fi
 
-  install -d "${pkgdir}/usr/lib/telegram-drive"
-  mv "${pkgdir}/usr/bin/app" "${pkgdir}/usr/lib/telegram-drive/app"
-  install -Dm755 "${srcdir}/telegram-drive" "${pkgdir}/usr/bin/telegram-drive"
+  install -d "${pkgdir}/usr/lib/glidebox"
+  mv "${pkgdir}/usr/bin/app" "${pkgdir}/usr/lib/glidebox/app"
+  install -Dm755 "${srcdir}/glidebox" "${pkgdir}/usr/bin/glidebox"
 
-  rm -f "${pkgdir}/usr/share/applications/Telegram Drive.desktop"
+  rm -f "${pkgdir}/usr/share/applications/Glidebox.desktop"
   install -Dm644 \
     "${srcdir}/com.mraibo.telegramdrive.desktop" \
     "${pkgdir}/usr/share/applications/com.mraibo.telegramdrive.desktop"

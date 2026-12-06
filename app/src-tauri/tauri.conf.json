@@ -11,7 +11,7 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUxNDg1ODIxOUUxNzA3RkYKUldUL0J4ZWVJVmhJVVh4ZFlxVXdxRlkvVXFFTi9FYUNWNFZKcGhWRGR1MlFnY3FlYzdyYkowS2MK"
     }
   },
-  "productName": "Telegram Drive",
+  "productName": "Glidebox",
   "version": "4.4.0",
   "identifier": "com.mraibo.telegramdrive",
   "build": {
@@ -24,7 +24,7 @@
     "windows": [
       {
         "create": false,
-        "title": "Telegram Drive",
+        "title": "Glidebox",
         "width": 1200,
         "height": 800,
         "minWidth": 1000,

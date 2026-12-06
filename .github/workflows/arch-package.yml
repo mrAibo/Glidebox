@@ -69,11 +69,11 @@ jobs:
       - name: Build and inspect the fixture package as an unprivileged user
         run: |
           set -euo pipefail
-          bash scripts/render-arch-pkgbuild.sh fixture/Telegram.Drive_3.7.0_amd64.deb 3.7.0 arch-package
+          bash scripts/render-arch-pkgbuild.sh fixture/Glidebox_3.7.0_amd64.deb 3.7.0 arch-package
           useradd --create-home --shell /bin/bash arch-builder
           chown -R arch-builder:arch-builder arch-package
           runuser -u arch-builder -- bash -c 'cd "$1" && makepkg --printsrcinfo > .SRCINFO && makepkg --cleanbuild --clean --noconfirm' _ "$PWD/arch-package"
-          package_path="$(find arch-package -maxdepth 1 -type f -name 'telegram-drive-bin-*.pkg.tar.zst' -print -quit)"
+          package_path="$(find arch-package -maxdepth 1 -type f -name 'glidebox-bin-*.pkg.tar.zst' -print -quit)"
           test -n "${package_path}"
           namcap arch-package/PKGBUILD "${package_path}" 2>&1 | tee arch-package/namcap.log
           if grep -Eq '(^|[[:space:]])E:' arch-package/namcap.log; then
@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          runuser -u arch-builder -- dbus-run-session -- xvfb-run -a timeout --kill-after=5s 15s telegram-drive > arch-package/startup-smoke.log 2>&1
+          runuser -u arch-builder -- dbus-run-session -- xvfb-run -a timeout --kill-after=5s 15s glidebox > arch-package/startup-smoke.log 2>&1
           smoke_status=$?
           set -e
           if [[ ${smoke_status} -ne 124 && ${smoke_status} -ne 137 ]]; then
@@ -98,4 +98,4 @@ jobs:
             cat arch-package/startup-smoke.log
             exit 1
           fi
-          bash scripts/generate-arch-runtime-sbom.sh 3.7.0 arch-package/telegram-drive-arch-runtime-sbom.cdx.json
+          bash scripts/generate-arch-runtime-sbom.sh 3.7.0 arch-package/glidebox-arch-runtime-sbom.cdx.json

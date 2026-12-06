@@ -25,8 +25,8 @@ C
 cc -O2 -o "${root}/usr/bin/app" "${work}/app.c"
 chmod 755 "${root}/usr/bin/app"
 
-printf '[Desktop Entry]\nType=Application\nName=Telegram Drive\nExec=app\nIcon=app\n' \
-  > "${root}/usr/share/applications/Telegram Drive.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Glidebox\nExec=app\nIcon=app\n' \
+  > "${root}/usr/share/applications/Glidebox.desktop"
 
 for size in 32x32 128x128; do
   mkdir -p "${root}/usr/share/icons/hicolor/${size}/apps"
@@ -43,7 +43,7 @@ PY
 done
 
 cat > "${root}/DEBIAN/control" <<CTL
-Package: telegram-drive
+Package: glidebox
 Version: ${version}
 Architecture: amd64
 Maintainer: Synthetic Fixture <fixture@example.invalid>
@@ -51,4 +51,4 @@ Description: Synthetic packaging fixture
 CTL
 
 find "${root}" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +
-dpkg-deb --root-owner-group -Zxz --build "${root}" "${out}/Telegram.Drive_${version}_amd64.deb"
+dpkg-deb --root-owner-group -Zxz --build "${root}" "${out}/Glidebox_${version}_amd64.deb"

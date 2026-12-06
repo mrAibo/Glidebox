@@ -326,7 +326,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         toast.error('Set a device PIN, pattern, password, or supported biometric before enabling app lock.');
         return;
       }
-      const authenticated = await invoke<boolean>('cmd_android_authenticate', { reason: 'Authenticate to enable Telegram Drive app lock' });
+      const authenticated = await invoke<boolean>('cmd_android_authenticate', { reason: 'Authenticate to enable Glidebox app lock' });
       if (authenticated) updateSetting('androidBiometricLock', true);
     } catch (error) {
       toast.error(`Could not enable Android app lock: ${error}`);
@@ -1167,7 +1167,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
             {isAndroid && (
               <section className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4" aria-labelledby="android-privacy-title">
                 <h3 id="android-privacy-title" className="mb-2 text-[10px] font-bold uppercase tracking-wide text-telegram-primary">Device privacy</h3>
-                <MobileSettingToggle checked={settings.androidBiometricLock} label="Biometric or device lock" description="Require a biometric, PIN, pattern, or device password after Telegram Drive has been in the background." onChange={() => void handleBiometricLockToggle()} />
+                <MobileSettingToggle checked={settings.androidBiometricLock} label="Biometric or device lock" description="Require a biometric, PIN, pattern, or device password after Glidebox has been in the background." onChange={() => void handleBiometricLockToggle()} />
                 <MobileSettingToggle checked={settings.androidPrivacyScreen} label="Block screenshots & Recents previews" description="Use Android FLAG_SECURE for the app and sensitive in-app media." onChange={() => updateSetting('androidPrivacyScreen', !settings.androidPrivacyScreen)} />
                 <label className="mt-3 flex items-center justify-between gap-3 text-xs">
                   <span><span className="block font-medium text-telegram-text">Lock after backgrounding</span><span className="mt-0.5 block text-[10px] text-telegram-subtext">Applies when device lock is enabled.</span></span>
