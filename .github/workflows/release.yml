@@ -354,6 +354,24 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke-windows-package.ps1
 
+      # The same verified executable the installer ships, zipped for use without setup.
+      # release-assurance below checksums and attests it with every other asset.
+      - name: Upload the portable Windows application
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $applications = @(Get-ChildItem app/src-tauri/target/release/*.exe | Where-Object { $_.Name -notlike '*-setup.exe' })
+          if ($applications.Count -ne 1) { throw "Expected one application executable; found $($applications.Count)" }
+          $staging = Join-Path $env:RUNNER_TEMP 'portable'
+          New-Item -ItemType Directory -Path $staging -Force | Out-Null
+          Copy-Item $applications[0].FullName (Join-Path $staging 'Telegram Drive.exe')
+          $archive = Join-Path $env:RUNNER_TEMP "Telegram.Drive_${version}_x64-portable.zip"
+          Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $archive -Force
+          gh release upload "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" $archive --clobber
+
   build-arch:
     name: Build and verify Arch package
     needs: [create-release, build-tauri]

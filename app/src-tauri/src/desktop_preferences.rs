@@ -193,6 +193,33 @@ pub(crate) fn atomic_replace(source: &Path, destination: &Path) -> Result<(), St
     Ok(())
 }
 
+/// Argument the operating system passes when it starts the app at login.
+pub const LAUNCHED_AT_LOGIN_ARG: &str = "--launched-at-login";
+
+/// Whether the operating system starts Telegram Drive at login. The OS entry
+/// (Windows `Run` key, macOS LaunchAgent, Linux autostart file) is the only record.
+#[tauri::command]
+pub fn cmd_get_launch_at_login(app: AppHandle) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch()
+        .is_enabled()
+        .map_err(|error| error.to_string())
+}
+
+/// Adds or removes the login entry and returns the state the OS now reports.
+#[tauri::command]
+pub fn cmd_set_launch_at_login(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable()
+    } else {
+        manager.disable()
+    }
+    .map_err(|error| error.to_string())?;
+    manager.is_enabled().map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 pub fn cmd_get_desktop_preferences(
     state: State<'_, DesktopPreferencesState>,

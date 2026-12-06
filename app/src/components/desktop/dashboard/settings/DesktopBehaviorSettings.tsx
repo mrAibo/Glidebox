@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Bell, Eye, MonitorUp, PanelTopClose } from 'lucide-react';
+import { Bell, Eye, MonitorUp, PanelTopClose, Power } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import {
   DEFAULT_DESKTOP_PREFERENCES,
   getDesktopPreferences,
+  getLaunchAtLogin,
   getNotificationPermission,
   requestNotificationPermission,
+  setLaunchAtLogin,
   updateDesktopPreferences,
   type DesktopPreferences,
   type NotificationPermission,
@@ -18,6 +20,8 @@ export function DesktopBehaviorSettings() {
   const [preferences, setPreferences] = useState<DesktopPreferences>(DEFAULT_DESKTOP_PREFERENCES);
   const [permission, setPermission] = useState<NotificationPermission>('prompt');
   const [loaded, setLoaded] = useState(false);
+  // null while unknown or when the OS cannot report it; the switch is then disabled.
+  const [launchAtLogin, setLaunchAtLoginState] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -33,8 +37,20 @@ export function DesktopBehaviorSettings() {
       .finally(() => {
         if (active) setLoaded(true);
       });
+    void getLaunchAtLogin()
+      .then(enabled => { if (active) setLaunchAtLoginState(enabled); })
+      .catch(() => undefined);
     return () => { active = false; };
   }, []);
+
+  const toggleLaunchAtLogin = async () => {
+    if (launchAtLogin === null) return;
+    try {
+      setLaunchAtLoginState(await setLaunchAtLogin(!launchAtLogin));
+    } catch {
+      toast.error(t('settings.desktop_launch_at_login_failed'));
+    }
+  };
 
   const commit = async (updates: Partial<DesktopPreferences>) => {
     const previous = preferences;
@@ -80,6 +96,12 @@ export function DesktopBehaviorSettings() {
         title={t('settings.desktop_background_mode')}
         description={t('settings.desktop_background_mode_desc')}
         control={<SettingsToggle disabled={!loaded} checked={preferences.backgroundModeEnabled} label={t('settings.desktop_background_mode')} onChange={() => void commit({ backgroundModeEnabled: !preferences.backgroundModeEnabled, closeBehavior: preferences.backgroundModeEnabled ? 'quit' : 'background' })} />}
+      />
+      <SettingsRow
+        icon={<Power className="h-4 w-4 text-telegram-subtext" />}
+        title={t('settings.desktop_launch_at_login')}
+        description={t('settings.desktop_launch_at_login_desc')}
+        control={<SettingsToggle disabled={launchAtLogin === null} checked={launchAtLogin ?? false} label={t('settings.desktop_launch_at_login')} onChange={() => void toggleLaunchAtLogin()} />}
       />
       <SettingsRow
         icon={<Bell className="h-4 w-4 text-telegram-subtext" />}

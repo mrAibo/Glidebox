@@ -1,4 +1,9 @@
-## [Unreleased]
+## [4.4.0] - 2026-12-06
+
+### Desktop
+
+- **Start at login** (Settings → General → Desktop Behavior) on Windows, macOS and Linux. The operating system keeps the login entry; with background mode on, a login start opens straight into the tray.
+- **Portable Windows build**: the release now includes `Telegram.Drive_<version>_x64-portable.zip`. Unzip it and run `Telegram Drive.exe`, no setup needed. It needs the Microsoft Edge WebView2 runtime, which is part of Windows 10 and 11, and the Visual C++ runtime. Settings and the session are still stored in your user profile, not next to the exe. To update, download the new zip. On macOS, the `.app.tar.gz` archives already work without installing: unpack them and run the app.
 
 ### Limits
 

@@ -61,6 +61,16 @@ export async function updateDesktopPreferences(
   }));
 }
 
+/** Whether the operating system starts Telegram Drive at login. */
+export function getLaunchAtLogin(): Promise<boolean> {
+  return invoke<boolean>('cmd_get_launch_at_login');
+}
+
+/** Adds or removes the login entry; resolves to the state the OS now reports. */
+export function setLaunchAtLogin(enabled: boolean): Promise<boolean> {
+  return invoke<boolean>('cmd_set_launch_at_login', { enabled });
+}
+
 export function getNotificationPermission(): Promise<NotificationPermission> {
   return invoke<NotificationPermission>('cmd_get_notification_permission');
 }

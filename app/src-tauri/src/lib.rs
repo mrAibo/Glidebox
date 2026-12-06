@@ -998,6 +998,13 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_window_state::Builder::default().build());
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let builder = builder.plugin(
+        tauri_plugin_autostart::Builder::new()
+            .args([desktop_preferences::LAUNCHED_AT_LOGIN_ARG])
+            .build(),
+    );
+
     let app = builder
         .setup(move |app| {
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -1048,6 +1055,21 @@ pub fn run() {
                             error
                         })?;
                 app.manage(notifications);
+
+                // A login launch goes straight to the tray when background mode
+                // would also hide the window on close; otherwise it opens normally.
+                if std::env::args().any(|arg| arg == desktop_preferences::LAUNCHED_AT_LOGIN_ARG) {
+                    let lifecycle = app.state::<desktop_lifecycle::DesktopLifecycleState>();
+                    let preferences = app.state::<desktop_preferences::DesktopPreferencesState>();
+                    if lifecycle.should_hide_on_close(&preferences) {
+                        if let Some(window) = app.get_webview_window("main") {
+                            match window.hide() {
+                                Ok(()) => lifecycle.mark_hidden(app.handle()),
+                                Err(error) => log::warn!("Could not start hidden at login: {error}"),
+                            }
+                        }
+                    }
+                }
             }
 
             #[cfg(target_os = "android")]
@@ -1500,6 +1522,10 @@ pub fn run() {
             desktop_preferences::cmd_update_desktop_preferences,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             desktop_preferences::cmd_set_desktop_lock_on_sleep,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            desktop_preferences::cmd_get_launch_at_login,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            desktop_preferences::cmd_set_launch_at_login,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             desktop_notifications::cmd_get_notification_permission,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -40,16 +40,21 @@ Telegram Drive turns the storage in your Telegram account (Saved Messages and yo
 
 ## Download and install
 
-Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Android and Google TV builds are a separate signed APK on the same page ([Download Android](https://github.com/mrAibo/Telegram-Drive/releases)). Only download Telegram Drive from this repository's Releases.
+Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are signed APKs that are built outside GitHub and published as a separate release only when one is ready; the desktop releases contain no APK. Only download Telegram Drive from this repository's Releases.
 
 | Platform | Download |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/Telegram.Drive_4.3.0_x64-setup.exe) |
-| **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/Telegram.Drive_4.3.0_aarch64.dmg) |
-| **macOS — Intel** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/Telegram.Drive_4.3.0_x64.dmg) |
-| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/Telegram.Drive_4.3.0_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/Telegram.Drive_4.3.0_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/Telegram.Drive-4.3.0-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.3.0/telegram-drive-bin-4.3.0-1-x86_64.pkg.tar.zst) |
-| **Android phones and tablets** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (Android 7.0 or newer) |
-| **Android TV / Google TV** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (same package) |
+| **Windows x64** | [Installer](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_x64-setup.exe) · [Portable zip](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_x64-portable.zip) |
+| **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_aarch64.dmg) · [App archive, no install](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_aarch64.app.tar.gz) |
+| **macOS — Intel** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_x64.dmg) · [App archive, no install](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_x64.app.tar.gz) |
+| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive_4.4.0_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/Telegram.Drive-4.4.0-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v4.4.0/telegram-drive-bin-4.4.0-1-x86_64.pkg.tar.zst) |
+| **Android phones, tablets, Android TV / Google TV** | Signed APK in a separate Android release, when one is published (Android 7.0 or newer) |
+
+**Running without installing.**
+- **Windows:** unzip the portable zip and start `Telegram Drive.exe`. It needs the WebView2 runtime, which Windows 10 and 11 already include. The app still stores its settings and session in your user profile, and you update it by downloading the new zip.
+- **macOS:** unpack the `.app.tar.gz` archive and start `Telegram Drive.app`.
+
+**Start at login.** On Windows, macOS and Linux, turn on **Settings → General → Start at login**. With background mode on, the app then starts in the tray.
 
 ## First steps
 

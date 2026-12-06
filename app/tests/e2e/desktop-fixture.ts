@@ -72,6 +72,7 @@ export async function desktopFixture(page: Page, options: {
       searchHold:false, searchFails:false, searchPageSize:256, searchBuilding:0, searchDuplicateIds:false, releaseSearch:()=>{state.searchHold=false;releaseSearch?.();},
       proxySaveError: '', nativeProxyPassword: options.legacyNativeProxyPassword ?? '',
       activeProxy: null as Record<string, unknown> | null,
+      launchAtLogin:false, launchAtLoginFails:false,
       quotaSaveFails:false, weeklyQuota:Number(localStorage.getItem('desktop-e2e-weekly-quota') ?? 250 * 1024 ** 3),
       owner: '101', accountFailures: options.accountFailures ?? 0, holdFiles: options.holdFiles ?? false,
       logoutFails: false, remoteSignOutUnconfirmed: false, saveFails: false, installFails: true, incompleteDownload: false,
@@ -283,6 +284,9 @@ export async function desktopFixture(page: Page, options: {
           if (command === 'cmd_get_api_settings') return { enabled: options.networkEnabled ?? false, running: options.networkEnabled ?? false, port: 14201,key_set:true,last_error:null };
           if (command === 'cmd_get_webdav_settings') return { enabled: options.networkEnabled ?? false, running: options.networkEnabled ?? false, port: 14202,supported:true,token_set:true,write_enabled:true,last_error:null };
           if (command === 'cmd_get_offline_cache_status') return { files: [], total_bytes: 0, max_bytes: 1_000_000_000 };
+          // Controlled OS login-item boundary: the native command owns the real registry/LaunchAgent entry.
+          if (command === 'cmd_get_launch_at_login') return state.launchAtLogin;
+          if (command === 'cmd_set_launch_at_login') { if (state.launchAtLoginFails) throw new Error('Login items unavailable'); state.launchAtLogin = args.enabled; return state.launchAtLogin; }
           if (command === 'cmd_get_installation_info') return { managedByPackageManager: options.packageManaged ?? false, packageManager: options.packageManaged ? 'pacman' : null };
           if (command === 'plugin:updater|check') return state.update ? { rid: 100, currentVersion: '3.9.0', version: '3.9.6', body: 'Reliability update' } : null;
           if (command === 'plugin:updater|download') {
