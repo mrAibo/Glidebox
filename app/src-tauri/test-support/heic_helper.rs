@@ -76,16 +76,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 std::fs::write(root.join("heic-memory-denied"), SIZE.to_string())?;
                 return Err("Controlled allocation refused by process limit".into());
             }
-            // Fill every word with xorshift noise: macOS compresses near-empty pages under
-            // memory pressure, which keeps RSS below the limit and only the deadline fires.
-            let words = memory.cast::<u64>();
-            let mut state = 0x9E37_79B9_7F4A_7C15_u64;
-            for index in 0..SIZE / 8 {
-                state ^= state << 13;
-                state ^= state >> 7;
-                state ^= state << 17;
+            // Touch every page immediately; no debug Vec resize or artificial ramp sleeps.
+            for offset in (0..SIZE).step_by(4096) {
                 unsafe {
-                    words.add(index).write_volatile(state);
+                    memory.add(offset).write_volatile(1);
                 }
             }
             std::hint::black_box(memory);
