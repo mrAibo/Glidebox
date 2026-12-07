@@ -69,7 +69,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             std::thread::sleep(Duration::from_millis(20));
         },
         "memory" => {
-            const SIZE: usize = 1032 * 1024 * 1024;
+            // macOS has no hard cap and keeps 80-160 MB of a 1 GiB touch out of RAM on CI
+            // runners, so it needs a wide margin; elsewhere the cap tolerates only +8 MiB.
+            const SIZE: usize = if cfg!(target_os = "macos") {
+                1536
+            } else {
+                1032
+            } * 1024
+                * 1024;
             let layout = std::alloc::Layout::from_size_align(SIZE, 4096)?;
             let memory = unsafe { std::alloc::alloc_zeroed(layout) };
             if memory.is_null() {

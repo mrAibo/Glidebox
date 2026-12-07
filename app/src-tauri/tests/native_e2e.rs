@@ -10200,7 +10200,7 @@ fn heic_memory_threshold_terminates_a_touching_decoder_process() {
     fixture.write("heic-mode", "memory");
     let failure = app.failure(heic_request());
     let status = app.ok(json!({"command":"heic_status"}));
-    // TEMPORARY diagnostic for the macOS deadline flake: show sampled peak bytes.
+    // The status carries sampled peak bytes, which explain a deadline instead of a limit.
     assert!(
         failure.contains("MEMORY_LIMIT") || failure.contains("HEIC_DECODE_FAILED"),
         "{failure}; status: {status}"
