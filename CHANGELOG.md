@@ -1,9 +1,9 @@
-## [Unreleased]
+## [5.0.0] - 2026-12-07
 
 ### Brand
 
 - **The app is now called Glidebox**, with a new logo and app icon: a mint paper plane gliding into an open tray on a dark background. The new name appears in the window title, the tray, every interface language, share pages, error messages and the installers.
-- **New file and package names** from the next release on: `Glidebox_<version>_x64-setup.exe`, `Glidebox_<version>_x64-portable.zip`, `Glidebox_<version>_<arch>.dmg`, `Glidebox_<version>_amd64.AppImage`/`.deb`, `Glidebox-<version>-1.x86_64.rpm` and the Arch package `glidebox-bin` (it replaces `telegram-drive-bin`; the command is now `glidebox`).
+- **New file and package names**: `Glidebox_<version>_x64-setup.exe`, `Glidebox_<version>_x64-portable.zip`, `Glidebox_<version>_<arch>.dmg`, `Glidebox_<version>_amd64.AppImage`/`.deb`, `Glidebox-<version>-1.x86_64.rpm` and the Arch package `glidebox-bin` (it replaces `telegram-drive-bin`; the command is now `glidebox`).
 - **Clean break, no migration from Telegram Drive 4.4.0**: the app identifier is now `com.mraibo.glidebox`, so Glidebox starts with a fresh profile and asks you to sign in again; uninstall Telegram Drive and its login entry yourself. The encrypted file format keeps its layout but uses new Glidebox key-derivation labels, so files encrypted by Telegram Drive 4.4.0 cannot be decrypted by Glidebox. Folders created by Telegram Drive are not recognised as Glidebox folders, and settings-sync messages from Telegram Drive are ignored. Environment variables are renamed from `TELEGRAM_DRIVE_*` to `GLIDEBOX_*`, and the log file is now `glidebox.log`.
 
 ## [4.4.0] - 2026-12-06

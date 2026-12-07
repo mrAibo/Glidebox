@@ -1,6 +1,6 @@
 # Release acceptance: owner checklist
 
-**Current version: desktop 4.4.0.** The status column below still records the 4.0.0 owner decision. No owner decision for 4.3.0 or 4.4.0 is recorded here, so no row counts as passed or waived for those versions until the owner updates the status column.
+**Current version: desktop 5.0.0.** The status column below still records the 4.0.0 owner decision. No owner decision for 4.3.0, 4.4.0 or 5.0.0 is recorded here, so no row counts as passed or waived for those versions until the owner updates the status column.
 
 For desktop 4.0.0, every manual platform, installed-upgrade, real WebView, live Telegram acceptance row below is **not run for 4.0.0 by owner decision**. These rows are not passed by local fixtures or automated CI. Automated builds and suites still must pass. No manual platform or live-service exercise is authorized in this release cycle.
 
