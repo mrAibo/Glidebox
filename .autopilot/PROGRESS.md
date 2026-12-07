@@ -40,3 +40,4 @@
 
 ## 2026-12-07 — Screenshots retaken for Glidebox (normal session)
 - README screenshots (7) and product-page dashboard/folders retaken from the browser fixture with demo files; video.webp title bar text replaced. Android phone images still show the old name (no Android toolchain here).
+- macOS ARM flake `heic_memory_threshold_terminates_a_touching_decoder_process`: the CI log showed the full 120 s fixture deadline with RSS never over 1 GiB. The helper touched pages with a single byte, and macOS compresses such pages under pressure on the 7 GB ARM runners. The helper now fills the buffer with xorshift noise. Passes locally on Windows; macOS ARM is verified only by CI.
