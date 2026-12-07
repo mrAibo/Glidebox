@@ -26,4 +26,4 @@ WebDAV, REST, and password-protected local links are disabled until enabled by t
 
 Users can clear caches, disable crash reporting, stop local servers, revoke share links, lock the encryption vault, and remove local settings. Files stored in Telegram remain governed by the user's Telegram account until the user deletes them.
 
-Security reports should not include credentials or private file data. Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/mrAibo/Telegram-Drive/security/advisories/new).
+Security reports should not include credentials or private file data. Report vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/mrAibo/Glidebox/security/advisories/new).

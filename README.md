@@ -8,7 +8,7 @@
 
 Free. No ads. Your files go straight between your computer and Telegram, with no extra server in the middle.
 
-[Download](https://github.com/mrAibo/Telegram-Drive/releases) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
+[Download](https://github.com/mrAibo/Glidebox/releases) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 </div>
 
@@ -40,16 +40,16 @@ Glidebox (formerly Glidebox) turns the storage in your Telegram account (Saved M
 
 ## Download and install
 
-Get the installer for your system from the [Releases page](https://github.com/mrAibo/Telegram-Drive/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are a signed APK published as a separate Android release on the same page when one is ready; desktop releases contain no APK ([Download Android](https://github.com/mrAibo/Telegram-Drive/releases)). Only download Glidebox from this repository's Releases. Releases up to 4.4.0 were published as Telegram Drive (`Telegram.Drive_…`); Glidebox 5.0.0 does not take over their data (see the changelog).
+Get the installer for your system from the [Releases page](https://github.com/mrAibo/Glidebox/releases). Desktop builds are published for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, Debian, RPM and Arch packages). Windows and macOS also have builds that run without installing (see the table). Android and Google TV builds are a signed APK published as a separate Android release on the same page when one is ready; desktop releases contain no APK ([Download Android](https://github.com/mrAibo/Glidebox/releases)). Only download Glidebox from this repository's Releases. Releases up to 4.4.0 were published as Telegram Drive (`Telegram.Drive_…`); Glidebox 5.0.0 does not take over their data (see the changelog).
 
 | Platform | Download |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_5.0.0_x64-setup.exe) · [Portable zip](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_5.0.0_x64-portable.zip) |
-| **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_5.0.0_aarch64.dmg) · [App archive, no install](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_aarch64.app.tar.gz) |
-| **macOS — Intel** | [DMG](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_5.0.0_x64.dmg) · [App archive, no install](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_x64.app.tar.gz) |
-| **Linux x64** | [AppImage](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_5.0.0_amd64.AppImage) · [Debian](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox_5.0.0_amd64.deb) · [RPM](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/Glidebox-5.0.0-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Telegram-Drive/releases/download/v5.0.0/glidebox-bin-5.0.0-1-x86_64.pkg.tar.zst) |
-| **Android phones and tablets** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) in the separate Android release (Android 7.0 or newer) |
-| **Android TV / Google TV** | [Signed APK](https://github.com/mrAibo/Telegram-Drive/releases) (same package) |
+| **Windows x64** | [Installer](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_5.0.0_x64-setup.exe) · [Portable zip](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_5.0.0_x64-portable.zip) |
+| **macOS — Apple Silicon** | [DMG](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_5.0.0_aarch64.dmg) · [App archive, no install](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_aarch64.app.tar.gz) |
+| **macOS — Intel** | [DMG](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_5.0.0_x64.dmg) · [App archive, no install](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_x64.app.tar.gz) |
+| **Linux x64** | [AppImage](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_5.0.0_amd64.AppImage) · [Debian](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox_5.0.0_amd64.deb) · [RPM](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/Glidebox-5.0.0-1.x86_64.rpm) · [Arch](https://github.com/mrAibo/Glidebox/releases/download/v5.0.0/glidebox-bin-5.0.0-1-x86_64.pkg.tar.zst) |
+| **Android phones and tablets** | [Signed APK](https://github.com/mrAibo/Glidebox/releases) in the separate Android release (Android 7.0 or newer) |
+| **Android TV / Google TV** | [Signed APK](https://github.com/mrAibo/Glidebox/releases) (same package) |
 
 **Running without installing.**
 - **Windows:** unzip the portable zip and start the `.exe` inside. It needs the WebView2 runtime, which Windows 10 and 11 already include. The app still stores its settings and session in your user profile, and you update it by downloading the new zip.
@@ -93,8 +93,8 @@ Details are in the [Privacy Policy](PRIVACY.md). To report a vulnerability, see 
 You need Node.js (CI uses 22), the stable [Rust](https://rustup.rs/) toolchain and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
 
 ```bash
-git clone https://github.com/mrAibo/Telegram-Drive.git
-cd Telegram-Drive/app
+git clone https://github.com/mrAibo/Glidebox.git
+cd Glidebox/app
 npm ci
 npm run tauri dev      # run the app
 npm run tauri build    # create installers
@@ -104,7 +104,7 @@ Behavioral tests are end-to-end only. From `app/`, run `npm test` and `npm run b
 
 ## Help
 
-Report problems that contain no private data through [GitHub Issues](https://github.com/mrAibo/Telegram-Drive/issues).
+Report problems that contain no private data through [GitHub Issues](https://github.com/mrAibo/Glidebox/issues).
 
 ## License
 

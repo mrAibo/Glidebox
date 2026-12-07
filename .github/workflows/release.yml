@@ -121,7 +121,7 @@ jobs:
 
           ## Verify artifacts
           Compare the downloaded artifact with SHA256SUMS.txt, then run:
-          `gh attestation verify ./ARTIFACT --repo mrAibo/Telegram-Drive`
+          `gh attestation verify ./ARTIFACT --repo mrAibo/Glidebox`
           Inspect the verified producer workflow and tag/ref before installing.
           Source and Arch runtime SBOMs and Sigstore bundles accompany this release.
           NOTES

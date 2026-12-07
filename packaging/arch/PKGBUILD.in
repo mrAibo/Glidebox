@@ -3,7 +3,7 @@ pkgver=@PKGVER@
 pkgrel=1
 pkgdesc='Local-first Telegram file workspace (prebuilt upstream binary)'
 arch=('x86_64')
-url='https://github.com/mrAibo/Telegram-Drive'
+url='https://github.com/mrAibo/Glidebox'
 license=('LicenseRef-Upstream-Unspecified')
 depends=(
   'cairo'

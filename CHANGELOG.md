@@ -39,7 +39,7 @@
 
 ### Free for everyone
 
-- Removed all advertising and the paid supporter license; every feature is free. The project is now maintained at mrAibo/Telegram-Drive.
+- Removed all advertising and the paid supporter license; every feature is free. The project is now maintained at mrAibo/Glidebox.
 
 ### New look
 
@@ -273,7 +273,7 @@ Download the installer and `SHA256SUMS.txt` from this release. On Linux use `sha
 Verify provenance with the expected repository and inspect the reported workflow and tag:
 
 ```sh
-gh attestation verify ./DOWNLOADED_ARTIFACT --repo mrAibo/Telegram-Drive
+gh attestation verify ./DOWNLOADED_ARTIFACT --repo mrAibo/Glidebox
 ```
 
 Do not install if verification fails or identifies an unexpected producer. Source and Arch runtime SBOMs and Sigstore bundles accompany the release. See [download verification](Docs/RELEASE_NOTES_TEMPLATE.md).

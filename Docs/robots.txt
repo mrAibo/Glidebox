@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mraibo.github.io/Telegram-Drive/sitemap.xml
+Sitemap: https://mraibo.github.io/Glidebox/sitemap.xml

@@ -1,6 +1,6 @@
 # Product website SEO
 
-The canonical product website is **https://mraibo.github.io/Telegram-Drive/**. GitHub Pages
+The canonical product website is **https://mraibo.github.io/Glidebox/**. GitHub Pages
 publishes `Docs/Glidebox.html` as `/index.html` through
 `.github/workflows/pages.yml`, along with `Docs/assets/`, `Docs/robots.txt`, and
 `Docs/sitemap.xml`. Markdown documentation in `Docs/` is not published by this
@@ -27,13 +27,13 @@ workflow.
 ## Verify after an authorized deployment
 
 1. Confirm these URLs return HTTP 200 and the expected file contents:
-   - https://mraibo.github.io/Telegram-Drive/
-   - https://mraibo.github.io/Telegram-Drive/robots.txt
-   - https://mraibo.github.io/Telegram-Drive/sitemap.xml
-2. Confirm `https://mrAibo.github.io/Telegram-Drive/` still redirects permanently
-   to `https://mraibo.github.io/Telegram-Drive/`, and GitHub Pages still enforces HTTPS.
+   - https://mraibo.github.io/Glidebox/
+   - https://mraibo.github.io/Glidebox/robots.txt
+   - https://mraibo.github.io/Glidebox/sitemap.xml
+2. Confirm `https://mrAibo.github.io/Glidebox/` still redirects permanently
+   to `https://mraibo.github.io/Glidebox/`, and GitHub Pages still enforces HTTPS.
 3. In the verified [Google Search Console](https://search.google.com/search-console)
-   property for this domain, submit `https://mraibo.github.io/Telegram-Drive/sitemap.xml` in
+   property for this domain, submit `https://mraibo.github.io/Glidebox/sitemap.xml` in
    **Sitemaps**. Use **URL inspection → Test live URL** for the homepage, then
    **Request indexing**. Domain verification requires the owner's Google account
    and DNS access if the property has not already been verified.
