@@ -16,8 +16,8 @@ mod desktop {
         if std::env::var("GLIDEBOX_SMOKE_DISPOSABLE_USER").as_deref() != Ok("1") {
             return Err("Packaged smoke requires a disposable OS user/VM".into());
         }
-        let token = std::env::var("GLIDEBOX_STARTUP_SMOKE_TOKEN")
-            .map_err(|_| "Missing smoke token")?;
+        let token =
+            std::env::var("GLIDEBOX_STARTUP_SMOKE_TOKEN").map_err(|_| "Missing smoke token")?;
         if token.len() != 32 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err("Invalid smoke token".into());
         }

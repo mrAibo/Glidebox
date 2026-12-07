@@ -16,9 +16,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .parent()
         .ok_or("Missing root")?
         .canonicalize()?;
-    if std::fs::read_to_string(root.join(".native-e2e-fixture"))?
-        != "glidebox-synthetic-e2e\n"
-    {
+    if std::fs::read_to_string(root.join(".native-e2e-fixture"))? != "glidebox-synthetic-e2e\n" {
         return Err("Not a fixture".into());
     }
     let args: Vec<_> = std::env::args().collect();
@@ -125,8 +123,7 @@ fn complete() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Missing root")?
         .canonicalize()?;
     if parent(&path)? != root
-        || std::fs::read_to_string(root.join(".native-e2e-fixture"))?
-            != "glidebox-synthetic-e2e\n"
+        || std::fs::read_to_string(root.join(".native-e2e-fixture"))? != "glidebox-synthetic-e2e\n"
     {
         return Err("Completion outside fixture".into());
     }

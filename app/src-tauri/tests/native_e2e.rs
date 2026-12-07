@@ -15,21 +15,15 @@ mod upload_order;
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "glidebox-native-e2e-{}",
-            uuid::Uuid::new_v4()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("glidebox-native-e2e-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&path).unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
         }
-        std::fs::write(
-            path.join(".native-e2e-fixture"),
-            "glidebox-synthetic-e2e\n",
-        )
-        .unwrap();
+        std::fs::write(path.join(".native-e2e-fixture"), "glidebox-synthetic-e2e\n").unwrap();
         Self(path)
     }
     fn path(&self, name: &str) -> PathBuf {
