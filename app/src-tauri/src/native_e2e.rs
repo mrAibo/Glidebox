@@ -52,56 +52,154 @@ async fn publish_logical(request: &Value) -> Result<Value, String> {
         .as_u64()
         .and_then(|v| u16::try_from(v).ok())
         .ok_or("Invalid fixture port")?;
+    let attempt = || async move {
+        let random_id = crate::upload_publication::current_upload_id()
+            .ok_or("Publication attempt has no stable upload id")?;
+        let file = grammers_client::types::media::Uploaded {
+            raw: tl::types::InputFile {
+                id: 1,
+                parts: 1,
+                name: "logical.bin".into(),
+                md5_checksum: String::new(),
+            }
+            .into(),
+        };
+        crate::upload_publication::publish_with(
+            random_id,
+            tl::types::InputPeerChannel {
+                channel_id: 91,
+                access_hash: 1,
+            }
+            .into(),
+            crate::upload_publication::document(file, None).into(),
+            String::new(),
+            |rpc| async move {
+                let mut socket = tokio::net::TcpStream::connect(("127.0.0.1", port))
+                    .await
+                    .map_err(error)?;
+                socket.write_all(&rpc.to_bytes()).await.map_err(error)?;
+                socket.shutdown().await.map_err(error)?;
+                let mut reply = Vec::new();
+                socket
+                    .take(4096)
+                    .read_to_end(&mut reply)
+                    .await
+                    .map_err(error)?;
+                if reply.is_empty() {
+                    return Err("connection reset before upload acknowledgement".into());
+                }
+                tl::enums::Updates::from_bytes(&reply).map_err(error)
+            },
+        )
+        .await
+    };
+    // The REST upload's own loop.
+    if request["retrying"] == true {
+        let message = crate::upload_publication::publish_retrying(
+            &crate::vpn_optimizer::NetworkConfig::new(),
+            || Ok(()),
+            attempt,
+        )
+        .await?;
+        return Ok(json!({"messageId":message}));
+    }
     let id = crate::upload_publication::new_upload_id();
     let mut outcomes = Vec::new();
     for _ in 0..request["attempts"].as_u64().unwrap_or(2) {
-        let attempt = async {
-            let random_id = crate::upload_publication::current_upload_id()
-                .ok_or("Publication attempt has no stable upload id")?;
-            let file = grammers_client::types::media::Uploaded {
-                raw: tl::types::InputFile {
-                    id: 1,
-                    parts: 1,
-                    name: "logical.bin".into(),
-                    md5_checksum: String::new(),
-                }
-                .into(),
-            };
-            crate::upload_publication::publish_with(
-                random_id,
-                tl::types::InputPeerChannel {
-                    channel_id: 91,
-                    access_hash: 1,
-                }
-                .into(),
-                crate::upload_publication::document(file, None).into(),
-                String::new(),
-                |rpc| async move {
-                    let mut socket = tokio::net::TcpStream::connect(("127.0.0.1", port))
-                        .await
-                        .map_err(error)?;
-                    socket.write_all(&rpc.to_bytes()).await.map_err(error)?;
-                    socket.shutdown().await.map_err(error)?;
-                    let mut reply = Vec::new();
-                    socket
-                        .take(4096)
-                        .read_to_end(&mut reply)
-                        .await
-                        .map_err(error)?;
-                    if reply.is_empty() {
-                        return Err("connection reset before upload acknowledgement".into());
-                    }
-                    tl::enums::Updates::from_bytes(&reply).map_err(error)
-                },
-            )
-            .await
-        };
-        outcomes.push(match crate::upload_publication::scoped(id, attempt).await {
-            Ok(message) => json!({"messageId":message}),
-            Err(reason) => json!({"error":reason}),
-        });
+        outcomes.push(
+            match crate::upload_publication::scoped(id, attempt()).await {
+                Ok(message) => json!({"messageId":message}),
+                Err(reason) => json!({"error":reason}),
+            },
+        );
     }
     Ok(json!({"outcomes":outcomes}))
+}
+
+/// Controlled Telegram boundary for batched moves and deletes: it refuses more
+/// than 100 messages per request, as Telegram does, and can fail one request.
+async fn message_batches(request: &Value) -> Result<Value, String> {
+    use crate::commands::fs::{delete_in_batches, move_in_batches};
+    #[derive(Default)]
+    struct Channel {
+        source: std::collections::BTreeSet<i32>,
+        target: Vec<i32>,
+        requests: Vec<Value>,
+        /// Account checks answered so far.
+        checks: u64,
+    }
+    let count = request["count"].as_i64().ok_or("Missing count")? as i32;
+    let fail = request["fail"].as_str().unwrap_or_default();
+    let fail_batch = request["failBatch"].as_u64().unwrap_or(0) as usize;
+    let channel = std::sync::Mutex::new(Channel {
+        source: (1..=count).collect(),
+        ..Default::default()
+    });
+    let call = |kind: &str, batch: &[i32]| {
+        let mut channel = channel.lock().unwrap();
+        channel
+            .requests
+            .push(json!({"kind":kind,"size":batch.len()}));
+        let number = channel
+            .requests
+            .iter()
+            .filter(|request| request["kind"] == kind)
+            .count();
+        if batch.len() > 100 {
+            return Err("MESSAGE_IDS_TOO_MANY".to_string());
+        }
+        if fail == kind && number == fail_batch {
+            return Err("fixture failure".to_string());
+        }
+        if kind == "delete" {
+            channel.source.retain(|id| !batch.contains(id));
+        }
+        Ok(number)
+    };
+    let validate = || {
+        let mut channel = channel.lock().unwrap();
+        channel.checks += 1;
+        if fail == "account" && channel.checks == fail_batch as u64 {
+            return Err("ACCOUNT_CHANGED".to_string());
+        }
+        Ok(())
+    };
+    let forward = |batch: Vec<i32>| {
+        let result = call("forward", &batch).map(|number| {
+            let mut channel = channel.lock().unwrap();
+            let lost = fail == "copy" && number == fail_batch;
+            batch
+                .iter()
+                .enumerate()
+                .map(|(index, id)| {
+                    if lost && index == 0 {
+                        return None;
+                    }
+                    channel.target.push(*id);
+                    Some(10_000 + id)
+                })
+                .collect::<Vec<_>>()
+        });
+        std::future::ready(result)
+    };
+    let delete = |batch: Vec<i32>| std::future::ready(call("delete", &batch).map(|_| ()));
+    // Every id twice: a selection may name one message more than once.
+    let ids: Vec<i32> = (1..=count).chain(1..=count).collect();
+    let (done, outcome) = if request["action"] == "delete" {
+        let (deleted, outcome) = delete_in_batches(&ids, validate, delete).await;
+        (json!(deleted), outcome)
+    } else {
+        let (moved, outcome) = move_in_batches(&ids, validate, forward, delete).await;
+        (json!(moved), outcome)
+    };
+    let channel = channel.lock().unwrap();
+    Ok(json!({
+        "done":done,
+        "error":outcome.err().map(|error| format!("{error:?}")),
+        "source":channel.source,
+        "target":channel.target,
+        "requests":channel.requests,
+    }))
 }
 
 fn text<'a>(request: &'a Value, key: &str) -> Result<&'a str, String> {
@@ -1802,6 +1900,7 @@ impl Driver {
             | "fixture_transfer_limits"
             | "fixture_publish_upload"
             | "fixture_publish_logical_upload"
+            | "fixture_message_batches"
             | "fixture_recover_scheduled"
             | "fixture_finish_upload"
             | "record_transfer_result"
@@ -6009,6 +6108,7 @@ impl Driver {
             }
             "fixture_publish_upload" => Box::pin(upload_order::publish(self, &request)).await,
             "fixture_publish_logical_upload" => publish_logical(&request).await,
+            "fixture_message_batches" => message_batches(&request).await,
             "fixture_recover_scheduled" => upload_order::recover(self, &request).await,
             "fixture_finish_upload" => upload_order::finish(self, &request).await,
             "record_transfer_result" => {

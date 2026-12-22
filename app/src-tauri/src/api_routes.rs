@@ -1,6 +1,6 @@
 use crate::api_catalog::{self, ApiFile, CatalogError};
 use crate::bandwidth::{BandwidthManager, BandwidthReservation};
-use crate::commands::fs::verify_forwarded_messages;
+use crate::commands::fs::{delete_messages, move_messages, verify_forwarded_messages, BatchError};
 use crate::commands::preview::THUMBNAIL_EXTS;
 use crate::commands::utils::{map_error, media_size, resolve_peer};
 use crate::commands::TelegramState;
@@ -14,7 +14,6 @@ use actix_web::web::Bytes;
 use actix_web::{delete, get, patch, post, web, HttpRequest, HttpResponse, Responder};
 use futures::{StreamExt, TryStreamExt};
 use grammers_client::types::{Media, Peer};
-use grammers_client::InputMessage;
 use grammers_tl_types as tl;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -735,12 +734,8 @@ struct BulkRequest {
     action: String,
     file_ids: Vec<serde_json::Value>,
     folder_id: Option<serde_json::Value>,
-    payload: Option<BulkPayload>,
-}
-
-#[derive(serde::Deserialize)]
-struct BulkPayload {
-    folder_id: Option<serde_json::Value>,
+    /// Kept as a map: a missing target and an explicit `null` differ.
+    payload: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 #[derive(Serialize)]
@@ -766,6 +761,56 @@ fn parse_bulk_file_ids(values: &[serde_json::Value]) -> Result<Vec<i32>, String>
             })
         })
         .collect()
+}
+
+/// A bulk folder: `null` means Saved Messages. Anything unreadable is refused,
+/// because falling back to Saved Messages would act on other files.
+fn bulk_folder(value: &serde_json::Value) -> Result<Option<i64>, Box<HttpResponse>> {
+    match value {
+        serde_json::Value::Null => Ok(None),
+        serde_json::Value::String(value) => folder_scope(Some(value)).map(Option::flatten),
+        value => folder_scope(Some(&value.to_string())).map(Option::flatten),
+    }
+}
+
+/// Where `move` puts the files. The target has to be named.
+fn bulk_target(body: &BulkRequest) -> Result<Option<i64>, Box<HttpResponse>> {
+    match body
+        .payload
+        .as_ref()
+        .and_then(|payload| payload.get("folder_id"))
+    {
+        Some(value) => bulk_folder(value),
+        None => Err(Box::new(json_error(
+            "TARGET_FOLDER_REQUIRED",
+            "move needs payload.folder_id; use null for Saved Messages",
+            400,
+        ))),
+    }
+}
+
+/// Batches finished before the failure stay done; the message says how many.
+fn bulk_failure(error: BatchError, done: usize, total: usize) -> HttpResponse {
+    let (code, status, message) = match error {
+        BatchError::Account(message) => ("ACCOUNT_CHANGED", 409, message),
+        BatchError::Forward(message) => (
+            "MOVE_FORWARD_FAILED",
+            500,
+            format!("Forward failed: {message}"),
+        ),
+        BatchError::Incomplete(message) => ("MOVE_COPY_INCOMPLETE", 502, message),
+        BatchError::DeleteOriginal(message) => (
+            "MOVE_DELETE_FAILED",
+            500,
+            format!("Delete original failed: {message}"),
+        ),
+        BatchError::Delete(message) => ("DELETE_FAILED", 500, message),
+    };
+    json_error(
+        code,
+        &format!("{message} ({done} of {total} files were finished)"),
+        status,
+    )
 }
 
 enum ArchivePart {
@@ -881,6 +926,30 @@ fn spawn_archive_writer(
     })
 }
 
+/// Bring the local index and caches in line with the messages that are gone.
+async fn finish_bulk(
+    account: &AccountGuard,
+    cache_dirs: &CacheDirs,
+    source_folder: Option<i64>,
+    gone: Vec<i32>,
+    changes: Vec<crate::workspace::remote_changes::Change>,
+) -> Result<(), String> {
+    if gone.is_empty() {
+        return Ok(());
+    }
+    let recorded = crate::workspace::remote_changes::record(account, changes).await;
+    spawn_cache_cleanup(
+        account.clone(),
+        cache_dirs.thumbnail_dir.clone(),
+        cache_dirs.preview_dir.clone(),
+        gone,
+        source_folder
+            .map(|id| id.to_string())
+            .unwrap_or_else(|| "home".to_string()),
+    );
+    recorded
+}
+
 #[post("/api/v1/files/bulk")]
 async fn api_bulk_files(
     req: HttpRequest,
@@ -894,44 +963,30 @@ async fn api_bulk_files(
         return *e;
     }
 
+    // Read the whole request before anything reaches Telegram.
+    let ids = match parse_bulk_file_ids(&body.file_ids) {
+        Ok(ids) => ids,
+        Err(error) => return json_error("INVALID_FILE_IDS", &error, 400),
+    };
+
+    let source_folder = match body.folder_id.as_ref().map_or(Ok(None), bulk_folder) {
+        Ok(folder) => folder,
+        Err(error) => return *error,
+    };
+    let target_folder = match body.action.as_str() {
+        "move" => match bulk_target(&body) {
+            Ok(folder) => folder,
+            Err(error) => return *error,
+        },
+        _ => None,
+    };
+
     let (account, client) =
         match api_account_client(&cache_dirs.account_root, tg_state.get_ref()).await {
             Ok(value) => value,
             Err(error) => return json_error("ACCOUNT_UNAVAILABLE", &error, 503),
         };
     let response = async {
-
-
-
-    let ids = match parse_bulk_file_ids(&body.file_ids) {
-        Ok(ids) => ids,
-        Err(error) => return json_error("INVALID_FILE_IDS", &error, 400),
-    };
-
-    let source_folder: Option<i64> = body.folder_id.as_ref().and_then(|val| {
-        if let Some(i) = val.as_i64() {
-            Some(i)
-        } else if let Some(s) = val.as_str() {
-            s.parse::<i64>().ok()
-        } else {
-            None
-        }
-    });
-
-    let target_folder: Option<i64> = body
-        .payload
-        .as_ref()
-        .and_then(|p| p.folder_id.as_ref())
-        .and_then(|val| {
-            if let Some(i) = val.as_i64() {
-                Some(i)
-            } else if let Some(s) = val.as_str() {
-                s.parse::<i64>().ok()
-            } else {
-                None
-            }
-        });
-
     if body.action != "delete" {
         for message_id in &ids {
             match api_registered_encrypted(&account, &client, tg_state.get_ref(), source_folder, *message_id).await {
@@ -948,26 +1003,16 @@ async fn api_bulk_files(
                 Ok(p) => p,
                 Err(e) => return json_error("PEER_ERROR", &e, 400),
             };
-            if let Some(error) = api_scope_error(&account) { return error; }
-            if let Err(e) = client.delete_messages(&peer, &ids).await {
-                return json_error("DELETE_FAILED", &e.to_string(), 500);
+            let (deleted, outcome) = delete_messages(&account, &client, &peer, &ids).await;
+            let changes = deleted.iter().map(|message| crate::workspace::remote_changes::Change::Delete { folder: source_folder, message: *message }).collect();
+            let done = deleted.len();
+            let recorded = finish_bulk(&account, &cache_dirs, source_folder, deleted, changes).await;
+            if let Err(error) = outcome {
+                return bulk_failure(error, done, ids.len());
             }
-            let changes = ids.iter().map(|message| crate::workspace::remote_changes::Change::Delete { folder: source_folder, message: *message }).collect();
-            if let Err(error) = crate::workspace::remote_changes::record(&account, changes).await {
+            if let Err(error) = recorded {
                 return json_error("LOCAL_UPDATE_FAILED", &error, 500);
             }
-
-            // Clean up stale thumbnail and preview caches for deleted messages.
-            let source_folder_key = source_folder
-                .map(|id| id.to_string())
-                .unwrap_or_else(|| "home".to_string());
-            spawn_cache_cleanup(
-                account.clone(),
-                cache_dirs.thumbnail_dir.clone(),
-                cache_dirs.preview_dir.clone(),
-                ids.clone(),
-                source_folder_key,
-            );
         }
         "move" => {
             let source_peer = match resolve_peer(&client, source_folder, &tg_state.peer_cache).await
@@ -981,51 +1026,22 @@ async fn api_bulk_files(
                 Err(e) => return json_error("PEER_ERROR", &e, 400),
             };
             if source_folder != target_folder {
-                if let Some(error) = api_scope_error(&account) { return error; }
-            let forwarded = match client
-                    .forward_messages(&target_peer, &ids, &source_peer)
-                    .await
-                {
-                    Ok(messages) => messages,
-                    Err(e) => {
-                        return json_error(
-                            "MOVE_FORWARD_FAILED",
-                            &format!("Forward failed: {}", e),
-                            500,
-                        )
-                    }
-                };
-                if let Err(error) = verify_forwarded_messages(&ids, &forwarded) {
-                    return json_error("MOVE_COPY_INCOMPLETE", &error, 502);
-                }
-                if let Some(error) = api_scope_error(&account) { return error; }
-            if let Err(e) = client.delete_messages(&source_peer, &ids).await {
-                    return json_error(
-                        "MOVE_DELETE_FAILED",
-                        &format!("Delete original failed: {}", e),
-                        500,
-                    );
-                }
-
-                // Clean up stale thumbnail and preview caches for the old message IDs.
-                let changes = ids.iter().zip(forwarded.iter().flatten()).map(|(message, forwarded)| crate::workspace::remote_changes::Change::Move {
-                    source: source_folder, message: *message, target: target_folder, new_message: forwarded.id(),
+                let (moved, outcome) =
+                    move_messages(&account, &client, &source_peer, &target_peer, &ids).await;
+                let changes = moved.iter().map(|(message, new_message)| crate::workspace::remote_changes::Change::Move {
+                    source: source_folder, message: *message, target: target_folder, new_message: *new_message,
                 }).collect();
-                if let Err(error) = crate::workspace::remote_changes::record(&account, changes).await {
+                let done = moved.len();
+                // Moved messages have new ids in the target folder, so whatever
+                // is cached under the old ones is orphaned.
+                let old = moved.into_iter().map(|(message, _)| message).collect();
+                let recorded = finish_bulk(&account, &cache_dirs, source_folder, old, changes).await;
+                if let Err(error) = outcome {
+                    return bulk_failure(error, done, ids.len());
+                }
+                if let Err(error) = recorded {
                     return json_error("LOCAL_UPDATE_FAILED", &error, 500);
                 }
-                // After a move (forward+delete), messages get new IDs in the target folder,
-                // so any cached thumbnails/previews under the old IDs are orphaned.
-                let source_folder_key = source_folder
-                    .map(|id| id.to_string())
-                    .unwrap_or_else(|| "home".to_string());
-                spawn_cache_cleanup(
-                    account.clone(),
-                    cache_dirs.thumbnail_dir.clone(),
-                    cache_dirs.preview_dir.clone(),
-                    ids.clone(),
-                    source_folder_key,
-                );
             }
         }
         "archive" => {
@@ -1793,76 +1809,50 @@ async fn api_upload_file(
         }
     };
 
-    let message = InputMessage::new().text("").file(uploaded_file);
-
-    let max_retries = net_config.retry_attempts();
-    let base_ms = net_config.retry_base_backoff_ms();
-    let max_ms = net_config.retry_max_backoff_ms();
-    let respect_flood = net_config.should_respect_flood_wait();
-    let mut last_err = String::new();
-    let mut sent_msg = None;
-
-    for attempt in 0..=max_retries {
-        // Never publish into a folder after the account that asked is gone.
-        if let Some(error) = api_scope_error(&account) {
-            let _ = tokio::fs::remove_file(&temp_path).await;
-            return error;
-        }
-        match client.send_message(&peer, message.clone()).await {
-            Ok(msg) => {
-                if let Err(error) = crate::file_inventory::changed(&account, folder_id, &[]) {
-                    return json_error("ACCOUNT_CHANGED", &error, 409);
-                }
-                sent_msg = Some(msg);
-                break;
-            }
-            Err(e) => {
-                let err = map_error(e);
-                log::warn!(
-                    "send_message attempt {}/{}: {}",
-                    attempt + 1,
-                    max_retries + 1,
-                    err
-                );
-
-                if respect_flood && err.starts_with("FLOOD_WAIT_") {
-                    if let Ok(secs) = err.trim_start_matches("FLOOD_WAIT_").parse::<u64>() {
-                        let wait = secs.min(300);
-                        log::info!("Respecting FLOOD_WAIT: sleeping {}s", wait);
-                        tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
-                        last_err = err;
-                        continue;
-                    }
-                }
-
-                if attempt < max_retries {
-                    let wait = crate::vpn_optimizer::backoff_ms(attempt, base_ms, max_ms);
-                    tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
-                }
-                last_err = err;
-            }
-        }
-    }
-
     let _ = tokio::fs::remove_file(&temp_path).await;
 
-    let msg = match sent_msg {
-        Some(m) => m,
-        None => {
-            return json_error("SEND_MESSAGE_FAILED", &last_err, 500);
+    let media = crate::upload_publication::document(uploaded_file, None);
+    // Never publish into a folder after the account that asked is gone.
+    let published = crate::upload_publication::publish_retrying(
+        net_config.get_ref(),
+        || account.validate(),
+        || crate::upload_publication::send(&client, &peer, media.clone(), String::new()),
+    )
+    .await;
+    let message_id = match published {
+        Ok(message_id) => message_id,
+        Err(error) => {
+            return account_response(&account, json_error("SEND_MESSAGE_FAILED", &error, 500))
         }
     };
+    if let Err(error) = crate::file_inventory::changed(&account, folder_id, &[]) {
+        return json_error("ACCOUNT_CHANGED", &error, 409);
+    }
+    // The receipt carries only the id. The file is stored either way, so a
+    // failed lookup must not fail the upload.
+    let created = match client.get_messages_by_id(&peer, &[message_id]).await {
+        Ok(messages) => messages
+            .into_iter()
+            .flatten()
+            .next()
+            .map(|message| message.date().timestamp()),
+        Err(error) => {
+            log::warn!("Could not read the date of an uploaded message: {error}");
+            None
+        }
+    }
+    .unwrap_or_else(crate::app_time::unix_seconds);
 
     let response_file = ApiFile {
-        id: i64::from(msg.id()),
+        id: i64::from(message_id),
         folder_id,
         document_name: filename.clone(),
         name: filename,
         size: file_size,
         mime_type: field_mime,
-        created_at: api_catalog::rfc3339(msg.date().timestamp()),
+        created_at: api_catalog::rfc3339(created),
         encrypted: false,
-        timestamp: msg.date().timestamp(),
+        timestamp: created,
         is_document: true,
     };
     reservation.commit();

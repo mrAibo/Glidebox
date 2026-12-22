@@ -384,18 +384,27 @@ impl TransferStore {
     fn load_all_from(connection: &sqlite::Connection) -> Result<Vec<TransferJob>, String> {
         let mut statement = connection
             .prepare(
-                "SELECT payload_json FROM transfer_jobs ORDER BY queue_position, created_at, id",
+                "SELECT payload_json, id FROM transfer_jobs ORDER BY queue_position, created_at, id",
             )
             .map_err(|error| error.to_string())?;
         let mut jobs = Vec::new();
         while statement.next().map_err(|error| error.to_string())? == SqliteState::Row {
-            let payload = statement
+            // One unreadable record must not stop the application from
+            // starting. It stays in the table; its content is never logged.
+            let job = statement
                 .read::<String, _>(0)
-                .map_err(|error| error.to_string())?;
-            jobs.push(
-                serde_json::from_str(&payload)
-                    .map_err(|error| format!("Invalid durable transfer record: {error}"))?,
-            );
+                .map_err(|error| error.to_string())
+                .and_then(|payload| {
+                    serde_json::from_str(&payload)
+                        .map_err(|error| format!("{:?} error in its data", error.classify()))
+                });
+            match job {
+                Ok(job) => jobs.push(job),
+                Err(reason) => log::error!(
+                    "Skipped unreadable transfer record {}: {reason}",
+                    statement.read::<String, _>(1).unwrap_or_default()
+                ),
+            }
         }
         Ok(jobs)
     }

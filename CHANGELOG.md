@@ -1,3 +1,17 @@
+## [Unreleased]
+
+### Fixed
+
+- **REST upload no longer posts a file twice.** When Telegram stored the message but its reply was lost, the retry used a new send ID and created a second copy. All attempts of one upload now share one ID.
+- **REST bulk actions refuse a folder they cannot read.** An invalid `folder_id` used to mean Saved Messages, so a delete or move could hit the wrong files. It now answers `400 INVALID_FOLDER_ID`. A move without `payload.folder_id` answers `400 TARGET_FOLDER_REQUIRED`; send `null` for Saved Messages.
+- **Moving or deleting more than 100 files works in batches of 100**, the most Telegram takes in one request. Originals are deleted only after the copies of their batch are confirmed. If a later batch fails, the finished ones are recorded and the file list reloads.
+- **Folder sync no longer forgets an uploaded message** when the local file cannot be read after the upload or the account changed. The copy is deleted, or queued for deletion on the next pass.
+- **One damaged record in the transfer queue no longer stops the app from starting.** The record is skipped, logged and kept in the database.
+
+### Security
+
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), and the build tools Vite to 7.3.8 and semver to 6.3.2.
+
 ## [5.0.0] - 2026-12-07
 
 ### Brand

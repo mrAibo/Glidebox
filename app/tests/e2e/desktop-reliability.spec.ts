@@ -490,6 +490,21 @@ test('facet-only Drive search waits for continuing inventory builds and refreshe
   await expect(page.getByText('Holiday saved photo.jpg',{exact:true})).toBeVisible();
 });
 
+test('a partly finished move reports the failure, drops the stale selection and reloads the list', async ({ page }) => {
+  await desktopFixture(page,{extraPhoto:true,partialMove:true,settings:{viewMode:'grid'}});await page.goto('/');
+  await page.getByRole('group',{name:'Photos',exact:true}).click();
+  await page.getByRole('button',{name:'Select Holiday folder photo.jpg',exact:true}).click();
+  await page.getByRole('button',{name:'Select Holiday second photo.jpg',exact:true}).click();
+  await page.getByRole('button',{name:'Move to...',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Saved Messages',exact:true}).click();
+  await expect(page.getByText('The operation could not be completed. Try again or review the related settings.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Move to...',exact:true})).toHaveCount(0);
+  await expect(page.getByText('Holiday folder photo.jpg',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Holiday second photo.jpg',{exact:true})).toBeVisible();
+  expect((await nativeCalls(page,'cmd_move_files')).map(call=>call.args.messageIds)).toEqual([[42,43]]);
+});
+
 test('duplicate message IDs in global search cannot enter ambiguous bulk selection', async ({ page }) => {
   await desktopFixture(page,{settings:{viewMode:'grid'}});await page.goto('/');await expect(page.getByText('Holiday folder photo.jpg',{exact:true})).toBeVisible();
   await page.evaluate(()=>{(window as any).__desktopTest.searchDuplicateIds=true;});

@@ -27,6 +27,8 @@ struct Channel {
     /// Written over the next uploaded file once it was read, like an editor
     /// saving the file while it uploads.
     edit_next_upload: Option<Vec<u8>>,
+    /// The next uploaded file disappears once it was read.
+    remove_next_upload: bool,
 }
 
 pub(crate) struct NativeSyncFixture {
@@ -118,6 +120,9 @@ impl NativeSyncFixture {
         if let Some(text) = request["editNextUpload"].as_str() {
             channel.edit_next_upload = Some(text.as_bytes().to_vec());
         }
+        if let Some(remove) = request["removeNextUpload"].as_bool() {
+            channel.remove_next_upload = remove;
+        }
         // A message removed behind the application's back.
         if let Some(id) = request["removeMessage"].as_i64() {
             channel
@@ -150,6 +155,9 @@ impl NativeSyncFixture {
             .len();
         if let Some(bytes) = channel.edit_next_upload.take() {
             std::fs::write(path, bytes).map_err(|error| error.to_string())?;
+        }
+        if std::mem::take(&mut channel.remove_next_upload) {
+            std::fs::remove_file(path).map_err(|error| error.to_string())?;
         }
         channel.last_id += 1;
         let message_id = channel.last_id;

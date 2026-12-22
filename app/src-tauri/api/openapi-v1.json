@@ -2066,7 +2066,7 @@
               "string",
               "null"
             ],
-            "description": "Folder that holds the files."
+            "description": "Folder that holds the files. `null` or no value means Saved Messages; any other value that is not an integer is refused with `INVALID_FOLDER_ID`."
           },
           "payload": {
             "type": "object",
@@ -2077,7 +2077,7 @@
                   "string",
                   "null"
                 ],
-                "description": "Target folder for `move`."
+                "description": "Target folder, required for `move`. `null` means Saved Messages."
               }
             }
           }

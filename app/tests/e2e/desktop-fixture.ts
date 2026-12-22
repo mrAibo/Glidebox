@@ -29,6 +29,8 @@ export async function desktopFixture(page: Page, options: {
   heicDecoderMissing?: boolean;
   video?: boolean;
   extraPhoto?: boolean;
+  /** A move finishes for file 42 and then fails, as a later batch can. */
+  partialMove?: boolean;
   holdThumbnails?: boolean;
   encryptionReady?: boolean;
   vaultState?: 'none' | 'locked' | 'unlocked';
@@ -194,6 +196,7 @@ export async function desktopFixture(page: Page, options: {
           if (['cmd_get_groups', 'cmd_get_cached_files', 'cmd_get_sync_jobs', 'cmd_list_shares', 'cmd_list_cached_files'].includes(command)) return [];
           if (command === 'cmd_get_file_activity') return [file(42, 9)];
           if (command === 'cmd_touch_file_inventory') return state.inventoryPresent;
+          if (command === 'cmd_move_files' && options.partialMove) { state.movedFirst = true; throw '[MOVE_PARTIAL] Moved 1 of 2: Forward failed: fixture'; }
           if (command === 'cmd_get_files') {
             state.inventoryPresent = true;
             if (state.inventoryBuilding > 0) { state.inventoryBuilding--; throw new Error('INVENTORY_BUILDING: Reconciliation continues'); }
@@ -210,6 +213,7 @@ export async function desktopFixture(page: Page, options: {
             if (options.extraPhoto) files.push({...file(43,args.folderId,owner),name:'Holiday second photo.jpg'});
             if (options.rejectPdfStream) files.push({ ...file(78, args.folderId, owner), name: 'Unavailable.pdf', file_ext: 'pdf', mime_type: 'application/pdf', size: 200 * 1024 * 1024, type: 'document' });
             if (options.pdfBase64) files.push({ ...file(77, args.folderId, owner), name: 'Fixture report.pdf', mime_type: 'application/pdf', file_ext: 'pdf', type: 'document' });
+            if (state.movedFirst) files.shift();
             const result = { ownerId: owner, folderId: args.folderId, requestId: args.requestId, files };
             state.emit('folder-load-chunk', result);
             state.completedFileRequests.push({ ownerId: owner, requestId: args.requestId });

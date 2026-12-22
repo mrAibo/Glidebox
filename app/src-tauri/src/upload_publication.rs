@@ -64,6 +64,48 @@ pub(crate) async fn scoped<F: Future>(id: NonZeroI64, work: F) -> F::Output {
     }
 }
 
+/// Publish one logical upload, repeating a failed attempt under the same
+/// identity: a reply lost after Telegram stored the message cannot post it twice.
+/// `validate` runs before every attempt and ends the upload when it fails.
+pub(crate) async fn publish_retrying<F, Fut>(
+    network: &crate::vpn_optimizer::NetworkConfig,
+    validate: impl Fn() -> Result<(), String>,
+    attempt: F,
+) -> Result<i32, String>
+where
+    F: Fn() -> Fut,
+    Fut: Future<Output = Result<i32, String>>,
+{
+    let id = new_upload_id();
+    let retries = network.retry_attempts();
+    let mut tried = 0;
+    loop {
+        validate()?;
+        let error = match scoped(id, attempt()).await {
+            Ok(message_id) => return Ok(message_id),
+            Err(error) => error,
+        };
+        log::warn!("Publication attempt {}/{}: {error}", tried + 1, retries + 1);
+        if tried >= retries {
+            return Err(error);
+        }
+        let flood_wait = error
+            .strip_prefix("FLOOD_WAIT_")
+            .and_then(|seconds| seconds.parse::<u64>().ok())
+            .filter(|_| network.should_respect_flood_wait());
+        tokio::time::sleep(match flood_wait {
+            Some(seconds) => std::time::Duration::from_secs(seconds.min(300)),
+            None => std::time::Duration::from_millis(crate::vpn_optimizer::backoff_ms(
+                tried,
+                network.retry_base_backoff_ms(),
+                network.retry_max_backoff_ms(),
+            )),
+        })
+        .await;
+        tried += 1;
+    }
+}
+
 pub(crate) fn replaying() -> bool {
     ATTEMPT
         .try_with(|attempt| attempt.reclaimed)

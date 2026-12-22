@@ -12854,6 +12854,147 @@ fn audit_sync_orphan_message_that_is_already_gone_is_taken_off_the_queue() {
     app.stop();
 }
 
+/// The uploaded file is gone before it can be checked: its copy in Telegram
+/// must be taken back, or queued when Telegram refuses the delete.
+#[test]
+fn audit_sync_orphan_file_removed_during_upload_leaves_no_untracked_copy() {
+    for fail_deletes in [false, true] {
+        let fixture = Fixture::new();
+        let folder = sync_folder(&fixture);
+        let file = folder.join("f.txt");
+        std::fs::write(&file, "removed while uploading").unwrap();
+        settle(&file);
+        let mut app = Backend::start(&fixture.0);
+        app.ok(json!({"command":"seed_account","owner":101}));
+        app.ok(json!({"command":"database"}));
+        let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+            .as_i64()
+            .unwrap();
+        app.ok(json!({
+            "command":"sync_channel","failDeletes":fail_deletes,"removeNextUpload":true,
+        }));
+        let first = audit_sync_orphan_pass(&mut app, pair);
+        assert!(first["executionError"].is_string(), "{first}");
+        assert!(!file.exists());
+        let queue = audit_sync_orphan_queue(&mut app, pair);
+        assert_eq!(
+            queue["orphans"].as_array().unwrap().len(),
+            usize::from(fail_deletes),
+            "{queue}"
+        );
+        app.ok(json!({"command":"sync_channel","failDeletes":false}));
+        audit_sync_orphan_pass(&mut app, pair);
+        assert!(audit_sync_orphan_channel(&mut app).is_empty());
+        assert!(!file.exists(), "the discarded copy must not come back");
+        app.stop();
+    }
+}
+
+/// One damaged queue record must not keep the application from starting, and
+/// is kept in the database for inspection.
+#[test]
+fn audit_transfer_store_opens_with_an_unreadable_record_and_keeps_it() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    for id in ["first", "damaged", "last"] {
+        app.ok(json!({"command":"save_transfer","job":retry_upload_fixture(id,"101","failed")}));
+    }
+    app.stop();
+    let damage = sqlite::open(fixture.path("transfers.db")).unwrap();
+    damage
+        .execute("UPDATE transfer_jobs SET payload_json = '{\"id\":' WHERE id = 'damaged'")
+        .unwrap();
+    drop(damage);
+    let mut app = Backend::start(&fixture.0);
+    let jobs = app.ok(json!({"command":"transfers"}));
+    let mut ids: Vec<_> = jobs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|job| job["id"].as_str().unwrap().to_string())
+        .collect();
+    ids.sort();
+    assert_eq!(ids, ["first", "last"]);
+    app.stop();
+    let kept = sqlite::open(fixture.path("transfers.db")).unwrap();
+    let mut row = kept
+        .prepare("SELECT payload_json FROM transfer_jobs WHERE id = 'damaged'")
+        .unwrap();
+    assert_eq!(row.next().unwrap(), sqlite::State::Row);
+    assert_eq!(row.read::<String, _>(0).unwrap(), "{\"id\":");
+}
+
+/// A folder the bulk route cannot read is refused before Telegram is asked;
+/// it must never stand for Saved Messages.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_rest_bulk_refuses_unreadable_folders_instead_of_using_saved_messages() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"database"}));
+    app.ok(json!({"command":"seed_account","owner":101}));
+    let url = app.ok(json!({"command":"start_api","key":"bulk-key"}))["url"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let client = reqwest::Client::new();
+    let mut cases = Vec::new();
+    for bad in [json!("12x"), json!(1.5), json!(true), json!([7]), json!({})] {
+        for action in ["delete", "move", "archive"] {
+            cases.push((
+                json!({"action":action,"file_ids":[5],"folder_id":bad,"payload":{"folder_id":7}}),
+                400,
+                "INVALID_FOLDER_ID",
+            ));
+        }
+        cases.push((
+            json!({"action":"move","file_ids":[5],"folder_id":7,"payload":{"folder_id":bad}}),
+            400,
+            "INVALID_FOLDER_ID",
+        ));
+    }
+    // A move has to name its target; only an explicit null is Saved Messages.
+    cases.push((
+        json!({"action":"move","file_ids":[5],"folder_id":7}),
+        400,
+        "TARGET_FOLDER_REQUIRED",
+    ));
+    cases.push((
+        json!({"action":"move","file_ids":[5],"folder_id":7,"payload":{}}),
+        400,
+        "TARGET_FOLDER_REQUIRED",
+    ));
+    // Valid folders pass on to the account check; Telegram is not connected.
+    for folder in [json!(7), json!("7"), json!(null), json!("home")] {
+        cases.push((
+            json!({"action":"delete","file_ids":[5],"folder_id":folder}),
+            503,
+            "ACCOUNT_UNAVAILABLE",
+        ));
+        cases.push((
+            json!({"action":"move","file_ids":[5],"folder_id":8,"payload":{"folder_id":folder}}),
+            503,
+            "ACCOUNT_UNAVAILABLE",
+        ));
+    }
+    for (body, status, code) in cases {
+        let response = client
+            .post(format!("{url}/api/v1/files/bulk"))
+            .header("X-API-Key", "bulk-key")
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{body}");
+        assert_eq!(
+            response.json::<Value>().await.unwrap()["error"]["code"],
+            code,
+            "{body}"
+        );
+    }
+    app.stop();
+}
+
 // Telegram is a loopback fixture: it records real serialized messages.sendMedia
 // requests. Device-level and sandbox Telegram acceptance stays a release check.
 fn audit_publication_channel(listener: std::net::TcpListener, lose_first: bool) -> Vec<(i64, i32)> {
@@ -12934,6 +13075,91 @@ fn audit_publication_lost_reply_retry_reuses_the_random_id_and_posts_one_message
     );
     assert!(reply["outcomes"][0]["error"].is_string(), "{reply}");
     assert_eq!(reply["outcomes"][1]["messageId"], 801, "{reply}");
+}
+
+/// The REST upload publishes through this loop.
+#[test]
+fn audit_publication_rest_retry_after_a_lost_reply_posts_one_message() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let channel = std::thread::spawn(move || audit_publication_channel(listener, true));
+    let reply =
+        app.ok(json!({"command":"fixture_publish_logical_upload","port":port,"retrying":true}));
+    app.stop();
+    assert_eq!(reply["messageId"], 801, "{reply}");
+    assert_eq!(channel.join().unwrap().len(), 1, "one upload, one message");
+}
+
+/// Telegram takes 100 messages per request. A large move or delete is split,
+/// and a failing batch keeps its originals while finished ones are reported.
+#[test]
+fn audit_message_batches_split_large_selections_and_never_lose_an_original() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    let mut run = |action: &str, count: i64, fail: &str, batch: u64| {
+        app.ok(json!({
+            "command":"fixture_message_batches",
+            "action":action,"count":count,"fail":fail,"failBatch":batch,
+        }))
+    };
+    let sizes = |reply: &Value, kind: &str| -> Vec<u64> {
+        reply["requests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|request| request["kind"] == kind)
+            .map(|request| request["size"].as_u64().unwrap())
+            .collect()
+    };
+    let len = |value: &Value| value.as_array().unwrap().len();
+
+    for (count, expected) in [
+        (1, vec![1]),
+        (100, vec![100]),
+        (101, vec![100, 1]),
+        (250, vec![100, 100, 50]),
+    ] {
+        let moved = run("move", count, "", 0);
+        assert!(moved["error"].is_null(), "{}", moved["error"]);
+        assert_eq!(sizes(&moved, "forward"), expected);
+        assert_eq!(sizes(&moved, "delete"), expected);
+        assert_eq!(len(&moved["source"]), 0);
+        assert_eq!(len(&moved["target"]), count as usize);
+        for pair in moved["done"].as_array().unwrap() {
+            assert_eq!(pair[1].as_i64(), pair[0].as_i64().map(|id| id + 10_000));
+        }
+        let deleted = run("delete", count, "", 0);
+        assert!(deleted["error"].is_null(), "{}", deleted["error"]);
+        assert_eq!(sizes(&deleted, "delete"), expected);
+        assert_eq!(len(&deleted["done"]), count as usize);
+        assert_eq!(len(&deleted["source"]), 0);
+    }
+
+    // The second batch fails: the first is done, all other originals remain.
+    // The account is checked before every forward and every delete.
+    for (fail, batch, error, deletes) in [
+        ("forward", 2, "Forward(", 1),
+        ("copy", 2, "Incomplete(", 1),
+        ("delete", 2, "DeleteOriginal(", 2),
+        ("account", 3, "Account(", 1),
+        ("account", 4, "Account(", 1),
+    ] {
+        let moved = run("move", 250, fail, batch);
+        assert!(
+            moved["error"].as_str().unwrap().starts_with(error),
+            "{fail}"
+        );
+        assert_eq!(len(&moved["done"]), 100, "{fail}");
+        assert_eq!(len(&moved["source"]), 150, "{fail}");
+        assert_eq!(sizes(&moved, "delete").len(), deletes, "{fail}");
+    }
+    let deleted = run("delete", 250, "delete", 2);
+    assert!(deleted["error"].as_str().unwrap().starts_with("Delete("));
+    assert_eq!(len(&deleted["done"]), 100);
+    assert_eq!(len(&deleted["source"]), 150);
+    app.stop();
 }
 
 #[test]

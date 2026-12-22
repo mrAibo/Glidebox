@@ -226,7 +226,7 @@ curl -X POST \
   http://127.0.0.1:8550/api/v1/files
 ```
 
-The endpoint returns `400` for invalid multipart fields, `413` for an oversized file, and `500` if local staging or Telegram delivery fails.
+The endpoint returns `400` for invalid multipart fields, `413` for an oversized file, and `500` if local staging or Telegram delivery fails. Retries inside one request cannot post the file twice. After `500 SEND_MESSAGE_FAILED` Telegram may still have stored the file, so list the folder before you send it again.
 
 #### Response (200 OK)
 ```json
@@ -403,6 +403,10 @@ Download selected files as a zip archive. The selection is checked first (missin
   }
 }
 ```
+
+**Folders.** `folder_id` is an integer. `null`, or leaving out the source folder, means Saved Messages. Any other value is refused with `400 INVALID_FOLDER_ID`. A move has to name its target: without `payload.folder_id` it answers `400 TARGET_FOLDER_REQUIRED`.
+
+**Large selections.** Delete and move work in batches of 100 files. If a batch fails, the batches before it stay done and the error message says how many files were finished. Originals are deleted only after Telegram confirmed their copies. List the folder again before you repeat the request.
 
 ---
 

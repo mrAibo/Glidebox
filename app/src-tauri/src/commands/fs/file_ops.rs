@@ -164,36 +164,172 @@ pub async fn cmd_move_files(
     account.validate_client(&client).await?;
     let source_peer = resolve_peer(&client, source_folder_id, &state.peer_cache).await?;
     let target_peer = resolve_peer(&client, target_folder_id, &state.peer_cache).await?;
-    account.validate()?;
-    let forwarded = client
-        .forward_messages(&target_peer, &message_ids, &source_peer)
-        .await
-        .map_err(|error| format!("Forward failed: {error}"))?;
-    verify_forwarded_messages(&message_ids, &forwarded)?;
-    // An account change after forwarding leaves the verified copies and original
-    // files intact. It can never authorize deletion through another session.
-    account.validate()?;
-    client
-        .delete_messages(&source_peer, &message_ids)
-        .await
-        .map_err(|error| format!("Delete original failed: {error}"))?;
-    let changes = message_ids
-        .iter()
-        .zip(forwarded.iter())
-        .filter_map(|(old, message)| {
-            message
-                .as_ref()
-                .map(|message| crate::workspace::remote_changes::Change::Move {
-                    source: source_folder_id,
-                    message: *old,
-                    target: target_folder_id,
-                    new_message: message.id(),
-                })
-        })
+    let (moved, outcome) =
+        move_messages(&account, &client, &source_peer, &target_peer, &message_ids).await;
+    let done = moved.len();
+    let changes = moved
+        .into_iter()
+        .map(
+            |(message, new_message)| crate::workspace::remote_changes::Change::Move {
+                source: source_folder_id,
+                message,
+                target: target_folder_id,
+                new_message,
+            },
+        )
         .collect();
     if let Err(error) = crate::workspace::remote_changes::record(&account, changes).await {
         log::warn!("Remote move succeeded but its account cache could not be updated: {error}");
     }
+    if let Err(error) = outcome {
+        let error = match error {
+            BatchError::Forward(error) => format!("Forward failed: {error}"),
+            BatchError::DeleteOriginal(error) => format!("Delete original failed: {error}"),
+            BatchError::Account(error)
+            | BatchError::Incomplete(error)
+            | BatchError::Delete(error) => error,
+        };
+        return Err(if done == 0 {
+            error
+        } else {
+            // The interface refreshes its lists on this code.
+            format!(
+                "[MOVE_PARTIAL] Moved {done} of {}: {error}",
+                message_ids.len()
+            )
+        });
+    }
     account.validate()?;
     Ok(true)
+}
+
+/// Telegram takes at most this many messages in one forward or delete request.
+const MESSAGE_BATCH: usize = 100;
+
+/// Why a batched move or delete stopped.
+#[derive(Debug)]
+pub(crate) enum BatchError {
+    Account(String),
+    Forward(String),
+    Incomplete(String),
+    DeleteOriginal(String),
+    Delete(String),
+}
+
+/// Split a selection into requests Telegram accepts, each message once.
+fn message_batches(ids: &[i32]) -> Vec<Vec<i32>> {
+    let mut seen = HashSet::new();
+    let ids: Vec<i32> = ids.iter().copied().filter(|id| seen.insert(*id)).collect();
+    ids.chunks(MESSAGE_BATCH).map(<[i32]>::to_vec).collect()
+}
+
+/// Move batch by batch: copy, check every copy, then delete those originals.
+/// Returns the (old, new) ids that are done even when a later batch fails.
+pub(crate) async fn move_in_batches<F, D>(
+    ids: &[i32],
+    validate: impl Fn() -> Result<(), String>,
+    forward: impl Fn(Vec<i32>) -> F,
+    delete: impl Fn(Vec<i32>) -> D,
+) -> (Vec<(i32, i32)>, Result<(), BatchError>)
+where
+    F: std::future::Future<Output = Result<Vec<Option<i32>>, String>>,
+    D: std::future::Future<Output = Result<(), String>>,
+{
+    let mut moved = Vec::with_capacity(ids.len());
+    for batch in message_batches(ids) {
+        let step = async {
+            validate().map_err(BatchError::Account)?;
+            let copies = forward(batch.clone()).await.map_err(BatchError::Forward)?;
+            verify_forwarded_messages(&batch, &copies).map_err(BatchError::Incomplete)?;
+            // An account change after forwarding leaves the verified copies and
+            // the originals intact. It never authorizes deletion through
+            // another session.
+            validate().map_err(BatchError::Account)?;
+            delete(batch.clone())
+                .await
+                .map_err(BatchError::DeleteOriginal)?;
+            Ok(copies)
+        };
+        match step.await {
+            Ok(copies) => moved.extend(batch.into_iter().zip(copies.into_iter().flatten())),
+            Err(error) => return (moved, Err(error)),
+        }
+    }
+    (moved, Ok(()))
+}
+
+/// Delete batch by batch. Returns the ids that are gone even when a later
+/// batch fails.
+pub(crate) async fn delete_in_batches<D>(
+    ids: &[i32],
+    validate: impl Fn() -> Result<(), String>,
+    delete: impl Fn(Vec<i32>) -> D,
+) -> (Vec<i32>, Result<(), BatchError>)
+where
+    D: std::future::Future<Output = Result<(), String>>,
+{
+    let mut deleted = Vec::with_capacity(ids.len());
+    for batch in message_batches(ids) {
+        if let Err(error) = validate() {
+            return (deleted, Err(BatchError::Account(error)));
+        }
+        if let Err(error) = delete(batch.clone()).await {
+            return (deleted, Err(BatchError::Delete(error)));
+        }
+        deleted.extend(batch);
+    }
+    (deleted, Ok(()))
+}
+
+async fn delete_batch(
+    client: &grammers_client::Client,
+    peer: &Peer,
+    batch: Vec<i32>,
+) -> Result<(), String> {
+    client
+        .delete_messages(peer, &batch)
+        .await
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+pub(crate) async fn move_messages(
+    account: &crate::workspace::AccountGuard,
+    client: &grammers_client::Client,
+    source: &Peer,
+    target: &Peer,
+    ids: &[i32],
+) -> (Vec<(i32, i32)>, Result<(), BatchError>) {
+    move_in_batches(
+        ids,
+        || account.validate(),
+        |batch| async move {
+            client
+                .forward_messages(target, &batch, source)
+                .await
+                .map(|copies| {
+                    copies
+                        .iter()
+                        .map(|copy| copy.as_ref().map(|message| message.id()))
+                        .collect()
+                })
+                .map_err(|error| error.to_string())
+        },
+        |batch| delete_batch(client, source, batch),
+    )
+    .await
+}
+
+pub(crate) async fn delete_messages(
+    account: &crate::workspace::AccountGuard,
+    client: &grammers_client::Client,
+    peer: &Peer,
+    ids: &[i32],
+) -> (Vec<i32>, Result<(), BatchError>) {
+    delete_in_batches(
+        ids,
+        || account.validate(),
+        |batch| delete_batch(client, peer, batch),
+    )
+    .await
 }

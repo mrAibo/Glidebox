@@ -282,7 +282,7 @@ async fn upload(
                 app.state::<SyncEngine>().subscribe_shutdown()?,
             )
             .await?;
-        account.validate()?;
+        // The caller checks the account: failing here would lose the message id.
         let message_id = job.message_id.ok_or_else(|| {
             "Upload succeeded but Telegram did not return its message id".to_string()
         })?;
@@ -757,86 +757,80 @@ pub async fn execute(
                                                             .await
                                                             .map_err(|error| error.to_string())
                                                             .and_then(|result| result);
-                                                        match current_hash {
-                                                            Err(error) => Err(error),
-                                                            Ok(current_hash)
-                                                                if current_hash != local.hash =>
+                                                        // The message is in Telegram already. Unless it
+                                                        // is accepted here, it is taken back or queued.
+                                                        let rejected = match current_hash {
+                                                            Err(error) => Some(format!("The uploaded file could not be checked and was discarded: {error}")),
+                                                            Ok(current_hash) if current_hash != local.hash => Some("Local file changed during upload; uploaded attempt was discarded and will be retried".to_string()),
+                                                            Ok(_) => account.validate().err(),
+                                                        };
+                                                        if let Some(mut detail) = rejected {
+                                                            if let Some(note) =
+                                                                super::orphans::discard_upload(
+                                                                    app, db, pair, message_id,
+                                                                    &path, account,
+                                                                )
+                                                                .await
                                                             {
-                                                                let mut detail = "Local file changed during upload; uploaded attempt was discarded and will be retried".to_string();
-                                                                // A copy that stays in Telegram is
-                                                                // queued, not forgotten.
-                                                                if let Some(note) =
-                                                                    super::orphans::discard_upload(
-                                                                        app, db, pair, message_id,
-                                                                        &path, account,
+                                                                detail =
+                                                                    format!("{detail}. {note}");
+                                                            }
+                                                            Err(detail)
+                                                        } else {
+                                                            uploaded_message_id = Some(message_id);
+                                                            // Recorded now, not after
+                                                            // the whole batch: if the
+                                                            // engine stops before then,
+                                                            // the next cycle still
+                                                            // knows this message is
+                                                            // this file.
+                                                            if let Err(error) =
+                                                                super::journal_upload(
+                                                                    db, pair.id, &path, &local,
+                                                                    message_id,
+                                                                )
+                                                                .await
+                                                            {
+                                                                log::warn!("Folder sync could not journal an upload yet: {error}");
+                                                            }
+                                                            // The hash just confirmed
+                                                            // is what Telegram holds.
+                                                            // A protected file is
+                                                            // checked by its envelope.
+                                                            if !protected {
+                                                                if let Err(error) = crate::db::record_content_hash(
+                                                                        db.clone(),
+                                                                        account.owner,
+                                                                        commands::file_inventory::folder_key(Some(pair.channel_id)),
+                                                                        message_id,
+                                                                        crate::db::ContentHash {
+                                                                            sha256: local.hash.clone(),
+                                                                            size: local.file_size,
+                                                                        },
                                                                     )
                                                                     .await
-                                                                {
-                                                                    detail =
-                                                                        format!("{detail}. {note}");
-                                                                }
-                                                                Err(detail)
-                                                            }
-                                                            Ok(_) => match account.validate() {
-                                                                Err(error) => Err(error),
-                                                                Ok(()) => {
-                                                                    uploaded_message_id =
-                                                                        Some(message_id);
-                                                                    // Recorded now, not after
-                                                                    // the whole batch: if the
-                                                                    // engine stops before then,
-                                                                    // the next cycle still
-                                                                    // knows this message is
-                                                                    // this file.
-                                                                    if let Err(error) =
-                                                                        super::journal_upload(
-                                                                            db, pair.id, &path,
-                                                                            &local, message_id,
-                                                                        )
-                                                                        .await
                                                                     {
-                                                                        log::warn!("Folder sync could not journal an upload yet: {error}");
+                                                                        log::warn!("Folder sync could not record a content hash: {error}");
                                                                     }
-                                                                    // The hash just confirmed
-                                                                    // is what Telegram holds.
-                                                                    // A protected file is
-                                                                    // checked by its envelope.
-                                                                    if !protected {
-                                                                        if let Err(error) = crate::db::record_content_hash(
-                                                                            db.clone(),
-                                                                            account.owner,
-                                                                            commands::file_inventory::folder_key(Some(pair.channel_id)),
-                                                                            message_id,
-                                                                            crate::db::ContentHash {
-                                                                                sha256: local.hash.clone(),
-                                                                                size: local.file_size,
-                                                                            },
-                                                                        )
-                                                                        .await
-                                                                        {
-                                                                            log::warn!("Folder sync could not record a content hash: {error}");
-                                                                        }
-                                                                    }
-                                                                    // A protected file keeps its
-                                                                    // envelope marker as caption:
-                                                                    // writing the path there would
-                                                                    // expose it and is refused for
-                                                                    // envelopes. Its path is mapped
-                                                                    // by the journaled message id.
-                                                                    if !protected {
-                                                                        rename_uploaded(
-                                                                            app,
-                                                                            pair.channel_id,
-                                                                            message_id,
-                                                                            &path,
-                                                                            account,
-                                                                        )
-                                                                        .await
-                                                                    } else {
-                                                                        Ok(())
-                                                                    }
-                                                                }
-                                                            },
+                                                            }
+                                                            // A protected file keeps its
+                                                            // envelope marker as caption:
+                                                            // writing the path there would
+                                                            // expose it and is refused for
+                                                            // envelopes. Its path is mapped
+                                                            // by the journaled message id.
+                                                            if !protected {
+                                                                rename_uploaded(
+                                                                    app,
+                                                                    pair.channel_id,
+                                                                    message_id,
+                                                                    &path,
+                                                                    account,
+                                                                )
+                                                                .await
+                                                            } else {
+                                                                Ok(())
+                                                            }
                                                         }
                                                     }
                                                     Err(error) => Err(error),

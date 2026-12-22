@@ -130,7 +130,14 @@ export function useFileOperations(
             onSuccess?.();
             return true;
         } catch (error) {
-            if (isCurrent()) toast.error(userFacingError(error, t));
+            if (!isCurrent()) return false;
+            toast.error(userFacingError(error, t));
+            // Some files are already in the target folder: the selection names
+            // messages that no longer exist, so drop it and reload the lists.
+            if (String(error).includes('[MOVE_PARTIAL]')) {
+                void invalidateOwnedFileQueries(queryClient, ownerId);
+                onSuccess?.();
+            }
             return false;
         }
     }, [activeFolderId, capture, confirm, ownerId, queryClient, t]);
