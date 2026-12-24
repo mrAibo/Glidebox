@@ -76,11 +76,33 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libssl-dev libdbus-1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libarchive-tools rpm patchelf libfuse2 xvfb xauth dbus-x11 ffmpeg
 
       - name: Ensure macOS video upload decoder for E2E journeys
-        if: runner.os == 'macOS'
+        if: matrix.target == 'aarch64-apple-darwin'
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             brew install ffmpeg
           fi
+
+      - name: Install pinned Intel macOS video upload decoder for E2E journeys
+        if: matrix.target == 'x86_64-apple-darwin'
+        shell: bash
+        run: |
+          # Homebrew has no Intel bottles any more and compiles FFmpeg for over an hour.
+          # Test-only decoder from the macOS build provider linked by ffmpeg.org.
+          # Keep the archive version and independently reviewed release digest fixed.
+          archive="$RUNNER_TEMP/ffmpeg-8.1.2.zip"
+          bin="$RUNNER_TEMP/video-upload-ffmpeg-8.1.2"
+          curl --fail --silent --show-error --location --proto '=https' --retry 5 --max-time 300 \
+            --output "$archive" https://evermeet.cx/ffmpeg/ffmpeg-8.1.2.zip
+          echo "e91df72a1ee7c26606f90dd2dd4dcccc6a75140ff9ea6fdd50faae828b82ba69  $archive" | shasum -a 256 --check
+          unzip -q "$archive" ffmpeg -d "$bin"
+          version="$("$bin/ffmpeg" -version)"
+          [[ "$version" =~ ^ffmpeg\ version\ 8\.1\.2[-[:space:]] ]] || { echo 'Unexpected FFmpeg E2E version' >&2; exit 1; }
+          decoders="$("$bin/ffmpeg" -hide_banner -decoders 2>&1)"
+          for codec in vp9 hevc libdav1d; do
+            grep -Eq "^ *V[^ ]* +$codec " <<<"$decoders" || { echo "The pinned FFmpeg E2E decoder lacks $codec support" >&2; exit 1; }
+          done
+          echo "${version%%$'\n'*}"
+          echo "$bin" >> "$GITHUB_PATH"
 
       - name: Install pinned Windows video upload decoder for E2E journeys
         if: runner.os == 'Windows'
