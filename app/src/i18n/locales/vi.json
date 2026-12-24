@@ -93,7 +93,18 @@
     "download_folder_to": "Tải thư mục xuống…",
     "upload_folder_picker": "Chọn thư mục để tải lên",
     "show_in_folder": "Hiện trong thư mục",
-    "webdav_settings": "Cài đặt WebDAV"
+    "webdav_settings": "Cài đặt WebDAV",
+    "upload_to": "Tải lên: {{folder}}",
+    "empty_folder": "Thư mục này trống",
+    "empty_folder_hint": "Kéo tệp vào đây hoặc dùng nút bên dưới để tải lên từ máy tính.",
+    "load_failed": "Không tải được danh sách tệp",
+    "used_this_week": "Đã dùng tuần này:",
+    "syncing_messages": "Tin nhắn đã đồng bộ: {{count}}",
+    "results_count": "Kết quả: {{count}}",
+    "results_for": "Kết quả cho “{{query}}”: {{count}}",
+    "zipping": "Đang nén “{{name}}”…",
+    "zip_queued": "“{{name}}” đang chờ tải lên",
+    "zip_required": "Để tải thư mục lên, hãy bật nén thư mục thành ZIP trong Cài đặt."
   },
   "existing_channel_help": {
     "title": "Dùng một kênh Telegram hiện có",
@@ -860,7 +871,11 @@
     "adopt_matching": "Coi các tệp cùng kích thước đã có ở cả hai nơi là đã đồng bộ",
     "adopt_matching_help": "Nếu không, các tệp có ở cả hai phía trước lần đồng bộ đầu tiên sẽ được liệt kê là xung đột.",
     "fast_scan": "Bỏ qua tệp không thay đổi khi quét",
-    "fast_scan_help": "Tệp có cùng kích thước và thời gian sửa đổi sẽ không được đọc lại. Mọi tệp vẫn được xác minh mỗi 6 giờ."
+    "fast_scan_help": "Tệp có cùng kích thước và thời gian sửa đổi sẽ không được đọc lại. Mọi tệp vẫn được xác minh mỗi 6 giờ.",
+    "waiting_schedule": "Đang chờ khung giờ đã chọn",
+    "hours": "Chỉ hoạt động vào giờ nhất định",
+    "hours_help": "Ngoài khung giờ này không bắt đầu gì mới. Tệp đang sao chép sẽ được hoàn tất.",
+    "speed_limit": "Giới hạn tốc độ sao lưu, KB/s (0 = không giới hạn)"
   },
   "cleanup": {
     "title": "Xem lại và dọn dẹp",
@@ -1170,7 +1185,6 @@
     "delete_files": "Xóa tệp",
     "delete_files_question": "Xóa các tệp đã chọn ({{count}})?",
     "delete_all": "Xóa tất cả",
-    "deleted_count": "Số tệp đã xóa: {{count}}",
     "delete_failed_count": "Số tệp không thể xóa: {{count}}",
     "renamed": "Đã đổi tên thành \"{{name}}\"",
     "move_one_source": "Mỗi lần chỉ di chuyển tệp từ một thư mục nguồn.",
@@ -1188,8 +1202,7 @@
     "share_failed": "Không thể chia sẻ {{name}}: {{error}}",
     "share_links_failed": "Không thể tạo liên kết chia sẻ",
     "link_copied": "Đã sao chép liên kết vào bảng nhớ tạm",
-    "share_failed_copied": "Chia sẻ thất bại nhưng liên kết đã được sao chép",
-    "file_deleted": "Đã xóa tệp"
+    "share_failed_copied": "Chia sẻ thất bại nhưng liên kết đã được sao chép"
   },
   "transfer_copy": {
     "queue_load_error": "Không thể tải hàng đợi truyền của ứng dụng máy tính.",
@@ -1509,7 +1522,8 @@
     "password": "Không thể xác minh mật khẩu.",
     "verify_bundle": "Kiểm tra cụm mật khẩu và bản sao gói khôi phục của bạn.",
     "replace_keys": "Gói này thiếu một số khóa. Việc thay thế kho có thể khiến các tệp dùng những khóa đó không đọc được. Tiếp tục?",
-    "file_limit": "Tệp vượt quá giới hạn kích thước của Telegram (2 GB, hoặc 4 GB với Telegram Premium). Hãy chia nhỏ trước khi tải lên."
+    "file_limit": "Tệp vượt quá giới hạn kích thước của Telegram (2 GB, hoặc 4 GB với Telegram Premium). Hãy chia nhỏ trước khi tải lên.",
+    "empty_file": "Tệp này trống. Telegram không lưu được tệp trống."
   },
   "backups": {
     "title": "Sao lưu",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "Giữ hai nơi giống nhau, nên thay đổi ở một bên sẽ được sao chép sang bên kia.",
     "deletions_hint": "Tệp đã xóa sẽ không bị xóa ở bên kia trừ khi bạn bật tùy chọn này.",
     "more_options": "Thêm tùy chọn",
-    "started": "Đã bắt đầu sao lưu"
+    "started": "Đã bắt đầu sao lưu",
+    "restore": "Khôi phục từ Telegram",
+    "restore_folder": "Chọn nơi đặt tệp trên máy tính này",
+    "restore_source": "Chọn thư mục Telegram để khôi phục",
+    "restore_plan": "Kiểm tra những gì sẽ được sao chép",
+    "restore_hint": "Hãy dùng thư mục trống. Không có gì thay đổi trong Telegram. Mở khóa kho trước nếu có tệp được bảo vệ.",
+    "restore_started": "Đã bắt đầu khôi phục",
+    "check": "Kiểm tra",
+    "check_matching": "Tệp trùng khớp: {{count}}",
+    "check_only_local": "Chỉ có trên máy tính này: {{count}}",
+    "check_only_remote": "Chỉ có trong Telegram: {{count}}",
+    "check_different": "Khác nhau hoặc chưa đồng bộ: {{count}}",
+    "check_locked": "Tệp được bảo vệ chưa kiểm tra vì kho đang khóa: {{count}}",
+    "continue_here": "Sao lưu từ máy tính này",
+    "continued": "Thư mục này hiện được sao lưu từ máy tính này"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Kiểu khi thiết bị ở chế độ tối",
     "cycle": "Kiểu: {{name}}",
     "accents": "Bảng màu nhấn"
+  },
+  "trash": {
+    "title": "Thùng rác",
+    "description": "Tệp đã xóa được giữ ở đây 30 ngày, sau đó bị xóa vĩnh viễn khỏi Telegram. Cho đến lúc đó, các thiết bị khác vẫn thấy chúng.",
+    "empty": "Thùng rác trống.",
+    "restore": "Khôi phục",
+    "delete_forever": "Xóa vĩnh viễn",
+    "empty_trash": "Dọn thùng rác",
+    "forever_question": "Số tệp sẽ bị xóa vĩnh viễn: {{count}}. Không thể hoàn tác.",
+    "moved": "Đã chuyển vào thùng rác: {{count}}",
+    "hint": "Có thể khôi phục từ thùng rác trong 30 ngày."
   }
 }

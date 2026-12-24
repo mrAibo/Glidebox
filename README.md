@@ -14,7 +14,7 @@ Free. No ads. Your files go straight between your computer and Telegram, with no
 
 ![Glidebox showing a folder of files](screenshots/dashboard-warm.webp)
 
-Glidebox (formerly Glidebox) turns the storage in your Telegram account (Saved Messages and your own channels) into a tidy file manager. You sign in with your own Telegram account, and the app talks to Telegram directly. There is no separate account to create and no third-party server that stores your files.
+Glidebox (formerly Telegram Drive) turns the storage in your Telegram account (Saved Messages and your own channels) into a tidy file manager. You sign in with your own Telegram account, and the app talks to Telegram directly. There is no separate account to create and no third-party server that stores your files.
 
 > Glidebox is an independent project and is not affiliated with Telegram. Your files stay subject to Telegram's own limits, so keep another copy of anything important.
 
@@ -23,7 +23,7 @@ Glidebox (formerly Glidebox) turns the storage in your Telegram account (Saved M
 - **Folders.** Use Saved Messages or Telegram channels as folders, in grid or list view, with search, sorting and multi-select.
 - **Upload and download.** Add files or whole folders, or drag and drop. A transfer queue keeps going in the background and lets you pause, retry or cancel.
 - **Previews and playback.** Look at images, read PDFs, play audio and stream video without downloading first.
-- **Backups of a computer folder.** The Backups wizard walks you through copying a folder to Telegram in three steps. It starts as upload-only and never deletes anything unless you turn that on.
+- **Backups of a computer folder.** The Backups wizard walks you through copying a folder to Telegram in three steps. It starts as upload-only and never deletes anything unless you turn that on. On a new computer it copies the folder back, and a check shows files that are missing or different.
 - **Sharing links.** Create password-protected download links for files (they work while the app is running on your computer).
 - **WebDAV.** Optionally open your files in a file manager on your computer. It is off by default and only reachable from your own machine.
 - **Optional encryption.** Encrypt files on your computer before they are uploaded. This is a beta feature without an independent security audit, so test it first and keep your passphrase and recovery bundle safe. A lost one cannot be recovered.

@@ -1,3 +1,27 @@
+## [Unreleased]
+
+### Added
+
+- **Trash for 30 days.** Files deleted in the app go to the trash first. They disappear from lists, search, REST and WebDAV, can be restored, and are deleted in Telegram after 30 days or when you empty them yourself. The trash is kept on this computer: other devices still show the files, and the app must run for the final deletion. Deleting through REST or WebDAV still deletes at once.
+- **Restore a backup on a new computer.** The Backups page copies a Telegram folder back with its subfolders and can then continue the backup from this computer.
+- **Check a backup.** The check reads every local file again and lists files that are missing on one side or differ from the last confirmed transfer. It changes and downloads nothing.
+- **Hours and speed for backups.** Folder Sync can work only at certain hours, also over midnight, and has its own speed limit for uploads and downloads together.
+- File lists can be used with the keyboard.
+
+### Changed
+
+- Folder sync uploads up to three files at a time and sends the path together with the file, so an interruption cannot leave a file without its path.
+- Deleting many files uses requests of 100. "Pause all" is saved as one change: all transfers pause, or none.
+- The upload button names the destination folder. The window can be made smaller, down to 800 × 600.
+- More texts on the main screen and in error messages are translated.
+
+### Fixed
+
+- Empty files are refused with a clear reason (REST: `400 EMPTY_FILE`), because Telegram cannot store them. Folder sync skips them.
+- WebDAV refuses a file over the Telegram limit with `413` and an empty file with `403`.
+- A REST copy that Telegram did not confirm completely answers `502 COPY_INCOMPLETE` instead of success.
+- A mapping that only downloads no longer says "Up to date" when protected files were left out because the vault is locked.
+
 ## [5.0.1] - 2026-12-22
 
 ### Fixed

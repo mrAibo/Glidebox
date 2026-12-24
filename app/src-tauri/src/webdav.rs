@@ -20,7 +20,7 @@ use std::io::SeekFrom;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use tokio::io::{AsyncSeekExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 
 use crate::bandwidth::{BandwidthManager, BandwidthReservation};
 use crate::commands::utils::{media_size, resolve_peer};
@@ -1014,6 +1014,12 @@ impl DavFileSystem for TelegramDavFs {
                 if !self.write_enabled || !supports_staged_write(&options) {
                     return Err(FsError::Forbidden);
                 }
+                let account = self.account()?;
+                let size_limit =
+                    crate::crypto::policy::telegram_max_file_size(account.is_premium());
+                if options.size.is_some_and(|size| size > size_limit) {
+                    return Err(FsError::TooLarge);
+                }
                 if options.create_new && self.node(&path).await.is_ok() {
                     return Err(FsError::Exists);
                 }
@@ -1042,7 +1048,9 @@ impl DavFileSystem for TelegramDavFs {
                     etag: None,
                 };
                 return Ok(Box::new(TelegramDavFile::Write {
-                    account: self.account()?,
+                    account,
+                    size_limit,
+                    written: 0,
                     fs: self.clone(),
                     target_path: path,
                     temp_path,
@@ -1249,6 +1257,8 @@ enum TelegramDavFile {
         target_path: String,
         temp_path: PathBuf,
         file: tokio::fs::File,
+        size_limit: u64,
+        written: u64,
         metadata: DavMetadata,
         committed: bool,
     },
@@ -1316,17 +1326,26 @@ impl DavFile for TelegramDavFile {
     fn write_bytes(&mut self, bytes: Bytes) -> FsFuture<'_, ()> {
         Box::pin(async move {
             self.account().validate().map_err(|_| FsError::Forbidden)?;
-            let Self::Write { file, metadata, .. } = self else {
+            let Self::Write {
+                file,
+                size_limit,
+                written,
+                metadata,
+                ..
+            } = self
+            else {
                 return Err(FsError::Forbidden);
             };
+            // A chunked PUT declares no size, so the received bytes count too.
+            let total = *written + bytes.len() as u64;
+            if total > *size_limit {
+                return Err(FsError::TooLarge);
+            }
             file.write_all(&bytes)
                 .await
                 .map_err(|_| FsError::GeneralFailure)?;
-            metadata.len = metadata.len.max(
-                file.stream_position()
-                    .await
-                    .map_err(|_| FsError::GeneralFailure)?,
-            );
+            *written = total;
+            metadata.len = metadata.len.max(total);
             Ok(())
         })
     }
@@ -1400,8 +1419,10 @@ impl DavFile for TelegramDavFile {
                 target_path,
                 temp_path,
                 file,
+                written,
                 metadata,
                 committed,
+                ..
             } = self
             else {
                 return Ok(());
@@ -1409,6 +1430,10 @@ impl DavFile for TelegramDavFile {
             account.validate().map_err(|_| FsError::Forbidden)?;
             if *committed {
                 return Ok(());
+            }
+            // Telegram has no empty files; refuse before contacting it.
+            if *written == 0 {
+                return Err(FsError::Forbidden);
             }
             file.flush().await.map_err(|_| FsError::GeneralFailure)?;
             *metadata = fs

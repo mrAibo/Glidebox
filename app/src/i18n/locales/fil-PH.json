@@ -93,7 +93,18 @@
     "download_folder_to": "I-download ang folder sa…",
     "upload_folder_picker": "Piliin ang folder na ia-upload",
     "show_in_folder": "Ipakita sa folder",
-    "webdav_settings": "Mga setting ng WebDAV"
+    "webdav_settings": "Mga setting ng WebDAV",
+    "upload_to": "I-upload sa: {{folder}}",
+    "empty_folder": "Walang laman ang folder na ito",
+    "empty_folder_hint": "I-drag ang mga file dito, o gamitin ang button sa ibaba para mag-upload mula sa computer.",
+    "load_failed": "Hindi ma-load ang mga file",
+    "used_this_week": "Nagamit ngayong linggo:",
+    "syncing_messages": "Mga mensaheng na-sync: {{count}}",
+    "results_count": "Mga resulta: {{count}}",
+    "results_for": "Mga resulta para sa “{{query}}”: {{count}}",
+    "zipping": "Pinapakete ang “{{name}}”…",
+    "zip_queued": "Nakapila na ang “{{name}}” para i-upload",
+    "zip_required": "Para mag-upload ng folder, buksan sa Settings ang pag-zip ng mga folder."
   },
   "existing_channel_help": {
     "title": "Gumamit ng dati nang channel sa Telegram",
@@ -860,7 +871,11 @@
     "adopt_matching": "Ituring na naka-sync ang mga file na magkapareho ang laki at nasa magkabilang panig na",
     "adopt_matching_help": "Kung hindi, ililista bilang conflict ang mga file na nasa magkabilang panig bago ang unang sync.",
     "fast_scan": "Laktawan ang mga hindi nabagong file kapag nag-i-scan",
-    "fast_scan_help": "Hindi na muling binabasa ang file na pareho ang laki at oras ng pagbabago. Bine-verify pa rin ang bawat file kada 6 na oras."
+    "fast_scan_help": "Hindi na muling binabasa ang file na pareho ang laki at oras ng pagbabago. Bine-verify pa rin ang bawat file kada 6 na oras.",
+    "waiting_schedule": "Hinihintay ang napiling oras",
+    "hours": "Gumana lang sa piling oras",
+    "hours_help": "Sa labas ng oras na ito, walang bagong magsisimula. Tatapusin ang file na kinokopya na.",
+    "speed_limit": "Limitasyon sa bilis ng backup sa KB/s (0 = walang limitasyon)"
   },
   "cleanup": {
     "title": "Suriin at linisin",
@@ -1170,7 +1185,6 @@
     "delete_files": "Tanggalin ang mga file",
     "delete_files_question": "Tanggalin ang mga napiling file ({{count}})?",
     "delete_all": "Tanggalin lahat",
-    "deleted_count": "Mga natanggal na file: {{count}}",
     "delete_failed_count": "Mga file na hindi natanggal: {{count}}",
     "renamed": "Pinalitan ang pangalan ng \"{{name}}\"",
     "move_one_source": "Maglipat ng mga file mula sa isang pinagmulang folder sa bawat pagkakataon.",
@@ -1188,8 +1202,7 @@
     "share_failed": "Hindi maibahagi ang {{name}}: {{error}}",
     "share_links_failed": "Hindi makagawa ng mga link sa pagbabahagi",
     "link_copied": "Nakopya ang link sa clipboard",
-    "share_failed_copied": "Nabigo ang pagbabahagi, ngunit nakopya ang link",
-    "file_deleted": "Natanggal ang file"
+    "share_failed_copied": "Nabigo ang pagbabahagi, ngunit nakopya ang link"
   },
   "transfer_copy": {
     "queue_load_error": "Hindi ma-load ang desktop transfer queue.",
@@ -1509,7 +1522,8 @@
     "password": "Hindi maberipika ang password.",
     "verify_bundle": "Suriin ang passphrase at ang kopya mo ng bundle.",
     "replace_keys": "May mga susi na wala sa bundle na ito. Kapag pinalitan ang vault, maaaring hindi na mabasa ang mga file na gumagamit ng mga susing iyon. Magpatuloy?",
-    "file_limit": "Lampas ang file sa limitasyon ng laki ng Telegram (2 GB, o 4 GB sa Telegram Premium). Hatiin ito bago i-upload."
+    "file_limit": "Lampas ang file sa limitasyon ng laki ng Telegram (2 GB, o 4 GB sa Telegram Premium). Hatiin ito bago i-upload.",
+    "empty_file": "Walang laman ang file na ito. Hindi nag-iimbak ang Telegram ng mga file na walang laman."
   },
   "backups": {
     "title": "Mga backup",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "Pinapanatiling pareho ang dalawang lugar, kaya ang pagbabago sa isang panig ay makokopya sa kabila.",
     "deletions_hint": "Ang mga na-delete na file ay hindi aalisin sa kabilang panig maliban kung io-on mo ito.",
     "more_options": "Higit pang opsyon",
-    "started": "Nagsimula na ang backup"
+    "started": "Nagsimula na ang backup",
+    "restore": "I-restore mula sa Telegram",
+    "restore_folder": "Piliin kung saan ilalagay ang mga file sa computer na ito",
+    "restore_source": "Piliin ang Telegram folder na ire-restore",
+    "restore_plan": "Suriin kung ano ang makokopya",
+    "restore_hint": "Gumamit ng walang lamang folder. Walang magbabago sa Telegram. I-unlock muna ang vault kung may protektadong file.",
+    "restore_started": "Nagsimula na ang pag-restore",
+    "check": "Suriin",
+    "check_matching": "Magkatugmang file: {{count}}",
+    "check_only_local": "Nasa computer lang na ito: {{count}}",
+    "check_only_remote": "Nasa Telegram lang: {{count}}",
+    "check_different": "Magkaiba o hindi pa naka-sync: {{count}}",
+    "check_locked": "Mga protektadong file na hindi nasuri dahil naka-lock ang vault: {{count}}",
+    "continue_here": "Mag-backup mula sa computer na ito",
+    "continued": "Bina-back up na ang folder na ito mula sa computer na ito"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Estilo kapag madilim ang device",
     "cycle": "Estilo: {{name}}",
     "accents": "Mga palette ng accent"
+  },
+  "trash": {
+    "title": "Basurahan",
+    "description": "Mananatili rito ang mga binurang file nang 30 araw, saka tuluyang aalisin sa Telegram. Hanggang noon, makikita pa rin ang mga ito sa ibang device.",
+    "empty": "Walang laman ang basurahan.",
+    "restore": "Ibalik",
+    "delete_forever": "Burahin nang tuluyan",
+    "empty_trash": "Alisan ng laman ang basurahan",
+    "forever_question": "Mga file na buburahin nang tuluyan: {{count}}. Hindi na ito mababawi.",
+    "moved": "Inilipat sa basurahan: {{count}}",
+    "hint": "Maibabalik mula sa basurahan sa loob ng 30 araw."
   }
 }

@@ -66,8 +66,8 @@ test('file deletion confirms and reports the outcome in the saved language',asyn
  const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:'Eliminar archivo',exact:true})).toBeVisible();
  await expect(dialog).toContainText('¿Seguro que quieres eliminar este archivo?');
  await dialog.getByRole('button',{name:'Eliminar',exact:true}).click();
- await expect(page.getByText('Archivo eliminado',{exact:true})).toBeVisible();
- expect(await nativeCalls(page,'cmd_delete_file')).toHaveLength(1);
+ await expect(page.getByText('Movidos a la papelera: 1',{exact:true})).toBeVisible();
+ expect(await nativeCalls(page,'cmd_trash_files')).toHaveLength(1);
 });
 
 test('download confirmation localizes its destination summary and cancellation creates no job',async({page})=>{

@@ -93,7 +93,18 @@
     "download_folder_to": "Ordner herunterladen nach…",
     "upload_folder_picker": "Ordner zum Hochladen auswählen",
     "show_in_folder": "Im Ordner anzeigen",
-    "webdav_settings": "WebDAV-Einstellungen"
+    "webdav_settings": "WebDAV-Einstellungen",
+    "upload_to": "Hochladen nach: {{folder}}",
+    "empty_folder": "Dieser Ordner ist leer",
+    "empty_folder_hint": "Ziehe Dateien hierher oder lade sie über die Schaltfläche unten vom Computer hoch.",
+    "load_failed": "Dateien konnten nicht geladen werden",
+    "used_this_week": "Diese Woche genutzt:",
+    "syncing_messages": "Synchronisierte Nachrichten: {{count}}",
+    "results_count": "Ergebnisse: {{count}}",
+    "results_for": "Ergebnisse für „{{query}}“: {{count}}",
+    "zipping": "„{{name}}“ wird gepackt…",
+    "zip_queued": "„{{name}}“ ist zum Hochladen eingereiht",
+    "zip_required": "Um einen Ordner hochzuladen, aktiviere in den Einstellungen das Packen von Ordnern als ZIP."
   },
   "existing_channel_help": {
     "title": "Einen bestehenden Telegram-Kanal verwenden",
@@ -683,7 +694,11 @@
     "adopt_matching": "Gleich große Dateien, die bereits an beiden Orten liegen, als synchronisiert behandeln",
     "adopt_matching_help": "Andernfalls werden Dateien, die vor der ersten Synchronisierung auf beiden Seiten vorhanden sind, als Konflikte aufgeführt.",
     "fast_scan": "Unveränderte Dateien beim Scannen überspringen",
-    "fast_scan_help": "Eine Datei mit gleicher Größe und Änderungszeit wird nicht erneut gelesen. Alle 6 Stunden wird trotzdem jede Datei überprüft."
+    "fast_scan_help": "Eine Datei mit gleicher Größe und Änderungszeit wird nicht erneut gelesen. Alle 6 Stunden wird trotzdem jede Datei überprüft.",
+    "waiting_schedule": "Wartet auf die gewählte Uhrzeit",
+    "hours": "Nur zu bestimmten Zeiten arbeiten",
+    "hours_help": "Außerhalb dieser Zeiten beginnt nichts Neues. Eine laufende Datei wird fertig kopiert.",
+    "speed_limit": "Tempolimit für Backups in KB/s (0 = unbegrenzt)"
   },
   "playback": {
     "retry": "Erneut versuchen",
@@ -1170,7 +1185,6 @@
     "delete_files": "Dateien löschen",
     "delete_files_question": "Ausgewählte Dateien ({{count}}) löschen?",
     "delete_all": "Alle löschen",
-    "deleted_count": "Gelöschte Dateien: {{count}}",
     "delete_failed_count": "Nicht gelöschte Dateien: {{count}}",
     "renamed": "Umbenannt in \"{{name}}\"",
     "move_one_source": "Verschiebe jeweils Dateien aus nur einem Quellordner.",
@@ -1188,8 +1202,7 @@
     "share_failed": "{{name}} konnte nicht geteilt werden: {{error}}",
     "share_links_failed": "Es konnten keine Freigabelinks erstellt werden",
     "link_copied": "Link in die Zwischenablage kopiert",
-    "share_failed_copied": "Teilen fehlgeschlagen, aber der Link wurde kopiert",
-    "file_deleted": "Datei gelöscht"
+    "share_failed_copied": "Teilen fehlgeschlagen, aber der Link wurde kopiert"
   },
   "transfer_copy": {
     "queue_load_error": "Die Desktop-Übertragungswarteschlange konnte nicht geladen werden.",
@@ -1509,7 +1522,8 @@
     "password": "Das Passwort konnte nicht bestätigt werden.",
     "verify_bundle": "Passphrase und Kopie des Pakets prüfen.",
     "replace_keys": "Im Paket fehlen Schlüssel. Beim Ersetzen des Tresors können Dateien, die diese Schlüssel verwenden, unlesbar werden. Fortfahren?",
-    "file_limit": "Die Datei überschreitet das Größenlimit von Telegram (2 GB, 4 GB mit Telegram Premium). Teile sie vor dem Hochladen auf."
+    "file_limit": "Die Datei überschreitet das Größenlimit von Telegram (2 GB, 4 GB mit Telegram Premium). Teile sie vor dem Hochladen auf.",
+    "empty_file": "Diese Datei ist leer. Telegram kann keine leeren Dateien speichern."
   },
   "backups": {
     "title": "Datensicherungen",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "Hält beide Seiten gleich, sodass eine Änderung auf einer Seite auf die andere übertragen wird.",
     "deletions_hint": "Gelöschte Dateien werden auf der anderen Seite nur entfernt, wenn Sie dies einschalten.",
     "more_options": "Weitere Optionen",
-    "started": "Backup gestartet"
+    "started": "Backup gestartet",
+    "restore": "Aus Telegram wiederherstellen",
+    "restore_folder": "Zielordner auf diesem Computer wählen",
+    "restore_source": "Telegram-Ordner zum Wiederherstellen wählen",
+    "restore_plan": "Prüfen, was kopiert wird",
+    "restore_hint": "Nimm einen leeren Ordner. In Telegram ändert sich nichts. Entsperre zuerst den Tresor, falls Dateien geschützt sind.",
+    "restore_started": "Wiederherstellung gestartet",
+    "check": "Prüfen",
+    "check_matching": "Übereinstimmende Dateien: {{count}}",
+    "check_only_local": "Nur auf diesem Computer: {{count}}",
+    "check_only_remote": "Nur in Telegram: {{count}}",
+    "check_different": "Abweichend oder noch nicht synchronisiert: {{count}}",
+    "check_locked": "Geschützte Dateien, wegen gesperrtem Tresor nicht geprüft: {{count}}",
+    "continue_here": "Von diesem Computer sichern",
+    "continued": "Dieser Ordner wird jetzt von diesem Computer gesichert"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Stil bei dunklem Gerät",
     "cycle": "Stil: {{name}}",
     "accents": "Akzentpaletten"
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "description": "Gelöschte Dateien bleiben 30 Tage hier und werden dann endgültig aus Telegram entfernt. Bis dahin sind sie auf anderen Geräten noch sichtbar.",
+    "empty": "Der Papierkorb ist leer.",
+    "restore": "Wiederherstellen",
+    "delete_forever": "Endgültig löschen",
+    "empty_trash": "Papierkorb leeren",
+    "forever_question": "Endgültig zu löschende Dateien: {{count}}. Das lässt sich nicht rückgängig machen.",
+    "moved": "In den Papierkorb verschoben: {{count}}",
+    "hint": "Die Wiederherstellung aus dem Papierkorb ist 30 Tage lang möglich."
   }
 }

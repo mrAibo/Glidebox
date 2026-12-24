@@ -11,7 +11,7 @@ test('original video filename caption preference reaches queued uploads and pers
   await page.getByRole('combobox', { name: 'Default video upload', exact: true }).selectOption('media');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('desktop-e2e-stores')!)['settings.json'].settings.videoUploadMode)).toBe('media');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: /^Store Upload normally/ }).click();
   await expect.poll(async () => (await nativeCalls(page, 'cmd_transfer_enqueue_many')).length).toBe(1);
   let request = (await nativeCalls(page, 'cmd_transfer_enqueue_many'))[0].args.requests[0];
@@ -26,7 +26,7 @@ test('original video filename caption preference reaches queued uploads and pers
   await expect(captionSetting).not.toBeChecked();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: /^Store Upload normally/ }).click();
   await expect.poll(async () => (await nativeCalls(page, 'cmd_transfer_enqueue_many')).length).toBe(1);
   request = (await nativeCalls(page, 'cmd_transfer_enqueue_many'))[0].args.requests[0];

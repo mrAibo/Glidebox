@@ -3,6 +3,7 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Plus, ArrowUpDown, ArrowUp, ArrowDown, FolderUp } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
+import { previewFileKey } from '../../../services/previewNavigation';
 import { useSettings } from '../../../context/SettingsContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { FileCard } from './FileCard';
@@ -34,6 +35,7 @@ interface FileExplorerProps {
     onDownload: (file: TelegramFile) => void;
     onPreview: (file: TelegramFile, orderedFiles?: TelegramFile[]) => void;
     onManualUpload: () => void;
+    uploadDestination?: string;
     onFolderUpload: () => void;
     showFolderUpload: boolean;
     onToggleSelection: (id: number) => void;
@@ -86,11 +88,12 @@ function useGridColumns(containerRef: React.RefObject<HTMLDivElement | null>) {
 
 export function FileExplorer({
     files, loading, showEmptyFolder = true, error, viewMode, selectedIds, activeFolderId,
-    onFileClick, onDelete, onDownload, onPreview, onManualUpload, onFolderUpload, showFolderUpload, onToggleSelection, onShare, onRename, onFileMove,
+    onFileClick, onDelete, onDownload, onPreview, onManualUpload, uploadDestination, onFolderUpload, showFolderUpload, onToggleSelection, onShare, onRename, onFileMove,
     folders, cardScale, sortField, sortDirection, onSortChange, onToggleFavorite, onTogglePinned, syncProgress, selectionDisabled = false
 }: FileExplorerProps) {
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; file: TelegramFile } | null>(null);
     const { t } = useTranslation();
+    const uploadLabel = uploadDestination ? t('common.upload_to', { folder: uploadDestination }) : t('common.upload_file');
     const { settings } = useSettings();
 
     const parentRef = useRef<HTMLDivElement>(null);
@@ -170,6 +173,36 @@ export function FileExplorer({
         overscan: 5,
     });
 
+    // Keyboard use of the list: arrows, Home and End move, Space selects and
+    // Enter opens. The rows are virtual, so the target is scrolled in first.
+    const pendingFocus = useRef<string | null>(null);
+    const focusPendingRow = useCallback(() => {
+        const row = pendingFocus.current && parentRef.current?.querySelector<HTMLElement>(`[data-file-row="${pendingFocus.current}"]`);
+        if (row) { pendingFocus.current = null; row.focus(); }
+    }, []);
+    const handleRowKeyDown = useCallback((event: React.KeyboardEvent, file: TelegramFile) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const index = sortedFiles.indexOf(file);
+        const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: sortedFiles.length - 1 }[event.key];
+        if (target !== undefined) {
+            const next = sortedFiles[target];
+            if (next) {
+                pendingFocus.current = previewFileKey(next);
+                listVirtualizer.scrollToIndex(target);
+                focusPendingRow();
+            }
+        } else if (event.key === ' ') {
+            if (!selectionDisabled && file.type !== 'folder') onToggleSelection(file.id);
+        } else if (event.key === 'Enter') {
+            if (file.type === 'folder') onFileClick({ preventDefault: () => { }, stopPropagation: () => { } } as React.MouseEvent, file, sortedFiles);
+            else handlePreviewRequest(file);
+        } else return;
+        event.preventDefault();
+        event.stopPropagation();
+    }, [focusPendingRow, handlePreviewRequest, listVirtualizer, onFileClick, onToggleSelection, selectionDisabled, sortedFiles]);
+    // A row that was not mounted yet is focused once the list has drawn it.
+    useEffect(focusPendingRow);
+
     useEffect(() => {
         if (parentRef.current) {
             parentRef.current.scrollTop = 0;
@@ -219,14 +252,14 @@ export function FileExplorer({
     }
 
     if (error) {
-        return <div className="flex flex-1 items-center justify-center p-3 text-ui text-app-danger">Error loading files</div>;
+        return <div className="flex flex-1 items-center justify-center p-3 text-ui text-app-danger">{t('common.load_failed')}</div>;
     }
 
     if (files.length === 0) {
         if (!showEmptyFolder) return null;
         return (
             <div className="flex-1 overflow-auto p-3">
-                <EmptyState onUpload={onManualUpload} />
+                <EmptyState onUpload={onManualUpload} uploadLabel={uploadLabel} />
             </div>
         );
     }
@@ -240,7 +273,7 @@ export function FileExplorer({
             {syncProgress?.active && syncProgress.count > 0 && (
                 <div className="sticky top-0 z-10 mx-auto mb-3 flex w-fit items-center gap-2 rounded-full border border-app-accent/20 bg-app-surface-raised px-3 py-1.5 text-xs text-app-text-secondary shadow-lg" role="status" aria-live="polite">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-app-accent" />
-                    Syncing {syncProgress.count.toLocaleString()} messages…
+                    {t('common.syncing_messages', { count: syncProgress.count })}
                 </div>
             )}
             {viewMode === 'grid' ? (
@@ -272,7 +305,7 @@ export function FileExplorer({
                                                     style={{ height: `${cardHeight}px` }}
                                                 >
                                                     <Plus className="mb-1.5 h-6 w-6" />
-                                                    <span className="text-ui font-medium">{t('common.upload_file')}</span>
+                                                    <span className="max-w-full truncate px-2 text-ui font-medium">{uploadLabel}</span>
                                                 </button>
                                             );
                                         }
@@ -349,7 +382,7 @@ export function FileExplorer({
                                         className="flex h-10 w-full cursor-pointer items-center gap-3 px-3 text-app-text-secondary hover:bg-app-hover hover:text-app-text"
                                         >
                                             <div className="flex h-5 w-5 items-center justify-center"><Plus className="h-3.5 w-3.5" /></div>
-                                            <span className="text-ui font-medium">{t('common.upload_file')}...</span>
+                                            <span className="text-ui font-medium">{uploadLabel}...</span>
                                         </button>
                                     </div>
                                 );
@@ -384,6 +417,7 @@ export function FileExplorer({
                                         onFileClick={(e, clickedFile) => onFileClick(e, clickedFile, sortedFiles)}
                                         handleContextMenu={handleContextMenu}
                                         disableDrag={selectionDisabled}
+                                        onKeyDown={handleRowKeyDown}
                                     />
                                 </div>
                             );

@@ -4,6 +4,36 @@ export interface SyncSettings {
   encryption: 'inherit' | 'always_vault' | string;
   /** `incremental` reuses recorded hashes for unchanged files; `full` is the default. */
   scanner?: 'full' | 'incremental';
+  /** Local hours in which Folder Sync works; `null` or absent is any time. */
+  window?: SyncWindow | null;
+  /** KB/s shared by all Folder Sync transfers; 0 or absent is unlimited. */
+  speedLimitKbs?: number;
+}
+
+/** Minutes of the day. A window ending before it starts runs over midnight. */
+export interface SyncWindow {
+  startMinute: number;
+  endMinute: number;
+}
+
+export interface SyncLimits {
+  window: SyncWindow | null;
+  speedLimitKbs: number;
+}
+
+/** `paths` holds at most the first 100 names; `count` is complete. */
+export interface SyncPathList {
+  count: number;
+  paths: string[];
+}
+
+export interface SyncPairCheck {
+  matching: number;
+  onlyLocal: SyncPathList;
+  onlyRemote: SyncPathList;
+  different: SyncPathList;
+  /** Protected files left out because the vault is locked. */
+  locked: number;
 }
 
 export interface SyncPair {
@@ -42,7 +72,7 @@ export interface SyncPreferences {
 export interface SyncPairStatus {
   pairId: number;
   phase: 'waiting' | 'scanning' | 'syncing' | 'paused' | 'ready';
-  waitReason?: 'telegram' | null;
+  waitReason?: 'telegram' | 'schedule' | null;
   pendingOps: number;
   conflicts: number;
   lastError: string | null;

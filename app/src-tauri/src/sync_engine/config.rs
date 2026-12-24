@@ -14,6 +14,58 @@ pub struct SyncSettings {
     /// and modification time are unchanged and polls idle mappings less often.
     #[serde(default = "default_scanner")]
     pub scanner: String,
+    #[serde(flatten)]
+    pub limits: SyncLimits,
+}
+
+/// When Folder Sync may work, and how fast.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SyncLimits {
+    /// `None` works at any time.
+    pub window: Option<SyncWindow>,
+    /// KiB/s shared by all uploads and downloads of Folder Sync; 0 is unlimited.
+    pub speed_limit_kbs: u32,
+}
+
+/// Minutes of the local day. A window that ends before it starts runs over
+/// midnight.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncWindow {
+    pub start_minute: u16,
+    pub end_minute: u16,
+}
+
+impl SyncLimits {
+    pub fn validated(self) -> Result<Self, String> {
+        let window_ok = self.window.is_none_or(|window| {
+            window.start_minute < 1440
+                && window.end_minute < 1440
+                && window.start_minute != window.end_minute
+        });
+        if window_ok && self.speed_limit_kbs <= 65536 {
+            Ok(self)
+        } else {
+            Err("Choose two different times and a speed of at most 65536 KB/s".into())
+        }
+    }
+
+    pub fn open_at(&self, now: jiff::civil::DateTime) -> bool {
+        let Some(SyncWindow {
+            start_minute: start,
+            end_minute: end,
+        }) = self.window
+        else {
+            return true;
+        };
+        let minute = now.hour() as u16 * 60 + now.minute() as u16;
+        if start < end {
+            (start..end).contains(&minute)
+        } else {
+            minute >= start || minute < end
+        }
+    }
 }
 
 pub const SCANNER_FULL: &str = "full";
@@ -36,6 +88,7 @@ impl Default for SyncSettings {
             debounce_ms: 3_000,
             encryption: "inherit".to_string(),
             scanner: default_scanner(),
+            limits: SyncLimits::default(),
         }
     }
 }
@@ -76,12 +129,29 @@ pub async fn load_settings(db: DbConnection) -> Result<SyncSettings, String> {
                 "sync_encryption" => settings.encryption = value,
                 // An unknown value keeps the conservative full scanner.
                 "sync_scanner" if value == SCANNER_INCREMENTAL => settings.scanner = value,
+                // Unreadable limits stop the load: running at the wrong time or
+                // at full speed is what the user asked not to happen.
+                "sync_limits" => {
+                    settings.limits = serde_json::from_str(&value)
+                        .map_err(|_| "Stored backup limits are unreadable".to_string())?
+                }
                 _ => {}
             }
         }
         Ok(settings)
     })
     .await
+}
+
+pub(crate) fn write_limits(connection: &sqlite::Connection, value: &str) -> Result<(), String> {
+    let mut statement = connection
+        .prepare("INSERT INTO sync_settings (key, value) VALUES ('sync_limits', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .map_err(|error| error.to_string())?;
+    statement
+        .bind((1, value))
+        .map_err(|error| error.to_string())?;
+    statement.next().map_err(|error| error.to_string())?;
+    Ok(())
 }
 
 pub async fn load_pairs(db: DbConnection, active_only: bool) -> Result<Vec<SyncPair>, String> {

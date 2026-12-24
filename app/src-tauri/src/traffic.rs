@@ -51,6 +51,9 @@ impl Window {
 pub enum Direction {
     Upload,
     Download,
+    /// A transfer of Folder Sync, in either direction. It is held to the
+    /// backup speed limit first and then to the limits of every transfer.
+    Backup,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 struct Policy {
@@ -114,7 +117,9 @@ impl Drop for WaitObservation {
 }
 
 pub struct Pacer {
-    lanes: Mutex<[Lane; 2]>,
+    lanes: Mutex<[Lane; 3]>,
+    /// Speed limit of Folder Sync alone, in KiB/s. 0 is unlimited.
+    backup_kbs: std::sync::atomic::AtomicU32,
     changed: tokio::sync::Notify,
     revision: std::sync::atomic::AtomicU64,
     #[cfg(feature = "native-e2e")]
@@ -129,6 +134,7 @@ impl Default for Pacer {
                 queue: Default::default(),
                 next_id: 0,
             })),
+            backup_kbs: std::sync::atomic::AtomicU32::new(0),
             changed: tokio::sync::Notify::new(),
             revision: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "native-e2e")]
@@ -141,6 +147,11 @@ impl Pacer {
     pub fn pending(&self) -> usize {
         ACTIVE_WAITS.load(std::sync::atomic::Ordering::SeqCst)
     }
+    pub fn set_backup_limit(&self, kbs: u32) {
+        self.backup_kbs
+            .store(kbs, std::sync::atomic::Ordering::SeqCst);
+        self.changed();
+    }
     pub fn changed(&self) {
         self.revision
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -151,7 +162,7 @@ impl Pacer {
         *self.clock.write().unwrap_or_else(|e| e.into_inner()) = Some(now);
         self.changed();
     }
-    fn now(&self) -> DateTime {
+    pub(crate) fn now(&self) -> DateTime {
         #[cfg(feature = "native-e2e")]
         if let Some(now) = *self.clock.read().unwrap_or_else(|e| e.into_inner()) {
             return now;
@@ -167,11 +178,14 @@ impl Pacer {
                     u64::from(vpn.bandwidth_limit_up_kbs) * 1024
                 }
                 Direction::Upload => 0,
+                Direction::Backup => {
+                    u64::from(self.backup_kbs.load(std::sync::atomic::Ordering::SeqCst)) * 1024
+                }
             },
             revision: self.revision.load(std::sync::atomic::Ordering::SeqCst),
             ..Policy::default()
         };
-        if vpn.bandwidth_schedule {
+        if vpn.bandwidth_schedule && !matches!(direction, Direction::Backup) {
             let now = self.now();
             for (index, window) in vpn.bandwidth_windows.iter().take(32).enumerate() {
                 if !window.active(now) {
@@ -181,7 +195,7 @@ impl Pacer {
                 policy.pause |= window.pause;
                 let rate = u64::from(match direction {
                     Direction::Upload => window.up_kbs,
-                    Direction::Download => window.down_kbs,
+                    Direction::Download | Direction::Backup => window.down_kbs,
                 }) * 1024;
                 if rate > 0 && (policy.rate == 0 || rate < policy.rate) {
                     policy.rate = rate;
@@ -205,6 +219,7 @@ impl Pacer {
         let lane_index = match direction {
             Direction::Upload => 0,
             Direction::Download => 1,
+            Direction::Backup => 2,
         };
         let mut ticket: Option<Ticket<'_>> = None;
         loop {
@@ -314,16 +329,19 @@ impl Pacer {
 pub struct Traffic {
     pub network: Arc<crate::vpn_optimizer::NetworkConfig>,
     pub account: crate::workspace::AccountGuard,
+    /// `Backup` stands for an upload of Folder Sync here.
     pub direction: Direction,
 }
 impl Traffic {
     pub async fn wait(&self, bytes: usize) -> Result<(), String> {
-        self.network
-            .pacer
-            .wait(&self.network, self.direction, bytes, || {
-                self.account.validate()
-            })
-            .await
+        let check = || self.account.validate();
+        let pacer = &self.network.pacer;
+        let mut direction = self.direction;
+        if matches!(direction, Direction::Backup) {
+            pacer.wait(&self.network, direction, bytes, check).await?;
+            direction = Direction::Upload;
+        }
+        pacer.wait(&self.network, direction, bytes, check).await
     }
 }
 /// Bounded content adapter used by the SDK's ordinary upload path. Completed

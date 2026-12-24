@@ -205,6 +205,9 @@ pub(crate) async fn delete_folder(
     let _lock = FOLDER_OPERATIONS.lock().await;
     let client = folder_client(state, &account).await?;
     delete_folder_inner(folder_id, &client, &state.peer_cache).await?;
+    if let Err(error) = crate::workspace::cleanup::forget_folder(&account, folder_id) {
+        log::warn!("The deleted folder's trash could not be cleared: {error}");
+    }
 
     // Delete from SQLite
     crate::db::with_connection(db_pool, move |conn| {

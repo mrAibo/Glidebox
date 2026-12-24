@@ -505,6 +505,93 @@ test('a partly finished move reports the failure, drops the stale selection and 
   expect((await nativeCalls(page,'cmd_move_files')).map(call=>call.args.messageIds)).toEqual([[42,43]]);
 });
 
+test('a bulk delete is one request and counts what a failed batch left behind', async ({ page }) => {
+  await desktopFixture(page,{extraPhoto:true,partialTrash:true,settings:{viewMode:'grid'}});await page.goto('/');
+  await page.getByRole('group',{name:'Photos',exact:true}).click();
+  await page.getByRole('button',{name:'Select Holiday folder photo.jpg',exact:true}).click();
+  await page.getByRole('button',{name:'Select Holiday second photo.jpg',exact:true}).click();
+  await page.getByRole('region',{name:'Files',exact:true}).getByRole('button',{name:'Delete',exact:true}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Delete All',exact:true}).click();
+  await expect(page.getByText('Holiday folder photo.jpg',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Holiday second photo.jpg',{exact:true})).toBeVisible();
+  await expect(page.getByText('Moved to trash: 1',{exact:true})).toBeVisible();
+  await expect(page.getByText('Files that could not be deleted: 1',{exact:true})).toBeVisible();
+  expect((await nativeCalls(page,'cmd_trash_files')).map(call=>call.args)).toEqual([{messageIds:[42,43],folderId:9,ownerId:'101'}]);
+});
+
+test('a deleted file waits in the trash, comes back, and is deleted forever only on request', async ({ page }) => {
+  await desktopFixture(page,{extraPhoto:true});await page.goto('/');
+  await page.getByRole('group',{name:'Photos',exact:true}).click();
+  const row=page.getByRole('group',{name:'Holiday folder photo.jpg',exact:true});
+  const remove=async()=>{
+    await row.click({button:'right'});await page.getByRole('button',{name:'Delete',exact:true}).click();
+    const question=page.getByRole('dialog',{name:'Delete File',exact:true});await expect(question).toContainText('30 days');
+    await question.getByRole('button',{name:'Delete',exact:true}).click();await expect(row).toHaveCount(0);
+  };
+  await remove();
+  await page.locator('[data-sonner-toast]').getByRole('button',{name:'Restore',exact:true}).click();
+  await expect(row).toBeVisible();
+
+  await remove();
+  await page.getByRole('button',{name:'Trash',exact:true}).click();
+  const trash=page.getByRole('dialog',{name:'Trash',exact:true});
+  await expect(trash.getByText('Holiday folder photo.jpg',{exact:true})).toBeVisible();
+  await trash.getByRole('button',{name:'Restore',exact:true}).click();
+  await expect(trash.getByText('The trash is empty.',{exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');await expect(trash).toHaveCount(0);await expect(row).toBeVisible();
+
+  await remove();
+  await page.getByRole('button',{name:'Trash',exact:true}).click();
+  await trash.getByRole('button',{name:'Empty trash',exact:true}).click();
+  const question=page.getByRole('dialog',{name:'Delete forever',exact:true});
+  await question.getByRole('button',{name:'Cancel',exact:true}).click();
+  expect(await nativeCalls(page,'cmd_trash_purge')).toHaveLength(0);
+  await trash.getByRole('button',{name:'Empty trash',exact:true}).click();
+  await question.getByRole('button',{name:'Delete forever',exact:true}).click();
+  await expect(trash.getByText('The trash is empty.',{exact:true})).toBeVisible();
+  expect((await nativeCalls(page,'cmd_trash_purge')).map(call=>call.args)).toEqual([{ownerId:'101',keys:['9:42']}]);
+});
+
+test('the file list works from the keyboard', async ({ page }) => {
+  await desktopFixture(page,{extraPhoto:true});await page.goto('/');
+  await page.getByRole('group',{name:'Photos',exact:true}).click();
+  const rows=page.locator('[data-file-row]');await expect(rows).toHaveCount(2);
+  await rows.first().focus();
+  await page.keyboard.press('ArrowDown');await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowDown');await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Home');await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('End');await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(rows.nth(1)).toHaveAttribute('aria-description','1 file selected');
+  await expect(page.getByRole('button',{name:'Clear',exact:true})).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(rows.nth(1)).not.toHaveAttribute('aria-description');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('a view that is not a folder names the upload destination', async ({ page }) => {
+  await desktopFixture(page,{settings:{viewMode:'list'}});await page.goto('/');
+  const upload=page.getByRole('region',{name:'Recents',exact:true}).getByRole('button',{name:'Upload to Photos',exact:true});
+  await expect(upload).toBeVisible();
+  await page.getByRole('group',{name:'Photos',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Upload',exact:true})).toBeVisible();
+  await expect(upload).toHaveCount(0);
+});
+
+test('the smallest window keeps the toolbar and the file list usable', async ({ page }) => {
+  await page.setViewportSize({width:800,height:600});
+  await desktopFixture(page,{extraPhoto:true,settings:{language:'de'}});await page.goto('/');
+  await page.getByRole('group',{name:'Photos',exact:true}).click();
+  const row=page.locator('[data-file-row]').first();await expect(row).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(800);
+  const upload=(await page.getByRole('button',{name:'Hochladen',exact:true}).boundingBox())!;
+  expect(upload.x+upload.width).toBeLessThanOrEqual(800);
+  await row.click();
+  const clear=(await page.getByRole('button',{name:'Auswahl aufheben',exact:true}).boundingBox())!;
+  expect(clear.x+clear.width).toBeLessThanOrEqual(800);
+});
+
 test('duplicate message IDs in global search cannot enter ambiguous bulk selection', async ({ page }) => {
   await desktopFixture(page,{settings:{viewMode:'grid'}});await page.goto('/');await expect(page.getByText('Holiday folder photo.jpg',{exact:true})).toBeVisible();
   await page.evaluate(()=>{(window as any).__desktopTest.searchDuplicateIds=true;});
@@ -514,8 +601,8 @@ test('duplicate message IDs in global search cannot enter ambiguous bulk selecti
   await expect(page.getByRole('button',{name:'Select Holiday folder photo.jpg',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Delete Holiday saved photo.jpg',exact:true}).click();
   await page.getByRole('dialog',{name:'Delete File',exact:true}).getByRole('button',{name:'Delete',exact:true}).click();
-  await expect.poll(async()=>(await nativeCalls(page,'cmd_delete_file')).length).toBe(1);
-  expect((await nativeCalls(page,'cmd_delete_file'))[0].args).toMatchObject({messageId:42,folderId:null,ownerId:'101'});
+  await expect.poll(async()=>(await nativeCalls(page,'cmd_trash_files')).length).toBe(1);
+  expect((await nativeCalls(page,'cmd_trash_files'))[0].args).toMatchObject({messageIds:[42],folderId:null,ownerId:'101'});
 });
 
 

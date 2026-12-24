@@ -31,6 +31,8 @@ export async function desktopFixture(page: Page, options: {
   extraPhoto?: boolean;
   /** A move finishes for file 42 and then fails, as a later batch can. */
   partialMove?: boolean;
+  /** Only file 42 reaches the trash, as when a later batch fails. */
+  partialTrash?: boolean;
   holdThumbnails?: boolean;
   encryptionReady?: boolean;
   vaultState?: 'none' | 'locked' | 'unlocked';
@@ -61,6 +63,7 @@ export async function desktopFixture(page: Page, options: {
     const startupHealthGate=new Promise<void>(resolve=>{releaseStartupHealth=resolve;});
     const savedTransfers = options.persistTransfersAcrossReload ? JSON.parse(sessionStorage.getItem('desktop-e2e-native-transfers') || 'null') : null;
     const state = {
+      trash: [] as any[],
       folderServiceOnline: false,
       vaultExists:options.vaultState !== undefined && options.vaultState !== 'none',
       jobs: savedTransfers?.jobs ?? (options.populatedTransfers ? [
@@ -179,13 +182,20 @@ export async function desktopFixture(page: Page, options: {
           // plan a preview returns is a stand-in for the native planner.
           if (command === 'cmd_get_sync_settings') return state.sync.settings;
           if (command === 'cmd_set_sync_scanner') { state.sync.settings = { ...state.sync.settings, scanner: args.scanner }; return state.sync.settings; }
+          if (command === 'cmd_set_sync_limits') { state.sync.settings = { ...state.sync.settings, ...args.limits }; return state.sync.settings; }
+          if (command === 'cmd_check_sync_pair') return { matching: 3, onlyLocal: { count: 0, paths: [] }, onlyRemote: { count: 1, paths: ['photos/lost.jpg'] }, different: { count: 0, paths: [] }, locked: 0 };
+          if (command === 'cmd_update_sync_pair') {
+            const pair = state.sync.pairs.find((value: any) => value.id === args.request.pairId)!;
+            Object.assign(pair, { syncDirection: args.request.syncDirection, preferences: args.request.preferences, isActive: args.isActive });
+            return pair;
+          }
           if (command === 'cmd_get_sync_pairs') return state.sync.pairs;
           if (command === 'cmd_get_sync_status') return state.syncStatus ?? { enabled: state.sync.settings.enabled, running: false, activePairs: 0, pendingOps: 0, conflicts: 0, lastError: null, pairs: [] };
           if (command === 'plugin:dialog|save') return '/synthetic/Downloads/photo.jpg';
           if (command === 'plugin:dialog|open') return options.pickedUploadPaths ?? '/synthetic/Library';
           if (command === 'cmd_preview_sync_pair') return {
             request: args.request, generatedAt: 1_790_000_000, reviewToken: 'fixture-review-token', accountOwner: args.ownerId, localFiles: 2, remoteFiles: 2,
-            counts: { uploads: 0, downloads: 0, deleteLocal: 0, deleteRemote: 0, conflicts: args.request.preferences.adoptMatchingFiles ? 0 : 2, skipped: args.request.preferences.adoptMatchingFiles ? 2 : 0 },
+            counts: { uploads: 0, downloads: 0, deleteLocal: 0, deleteRemote: 0, conflicts: args.request.preferences.adoptMatchingFiles || args.request.pairId !== null ? 0 : 2, skipped: args.request.preferences.adoptMatchingFiles ? 2 : 0 },
             operations: [], pauseReasons: [], warnings: [],
           };
           if (command === 'cmd_add_sync_pair') {
@@ -196,6 +206,19 @@ export async function desktopFixture(page: Page, options: {
           if (['cmd_get_groups', 'cmd_get_cached_files', 'cmd_get_sync_jobs', 'cmd_list_shares', 'cmd_list_cached_files'].includes(command)) return [];
           if (command === 'cmd_get_file_activity') return [file(42, 9)];
           if (command === 'cmd_touch_file_inventory') return state.inventoryPresent;
+          // The trash is kept by this fixture; what the native side hides and deletes has its own E2E.
+          if (command === 'cmd_trash_files') {
+            const trashed = options.partialTrash ? [42] : args.messageIds;
+            for (const id of trashed) {
+              const key = `${args.folderId ?? 'saved'}:${id}`;
+              state.trash = state.trash.filter((item: any) => item.key !== key);
+              state.trash.push({ id: key, key, file: { ...file(id, args.folderId), key, folderName: 'Photos' }, requestedAt: Date.now(), deleteAfter: Date.now() + 30 * 86_400_000, status: 'pending', error: null });
+            }
+            return { trashed, error: options.partialTrash ? 'fixture' : null };
+          }
+          if (command === 'cmd_cleanup_list') return structuredClone(state.trash);
+          if (command === 'cmd_cleanup_restore') { const item = state.trash.find((value: any) => value.key === args.key); item.status = 'restored'; return structuredClone(item); }
+          if (command === 'cmd_trash_purge') { for (const item of state.trash) if (args.keys.includes(item.key)) item.status = 'deleted'; return structuredClone(state.trash); }
           if (command === 'cmd_move_files' && options.partialMove) { state.movedFirst = true; throw '[MOVE_PARTIAL] Moved 1 of 2: Forward failed: fixture'; }
           if (command === 'cmd_get_files') {
             state.inventoryPresent = true;
@@ -214,6 +237,7 @@ export async function desktopFixture(page: Page, options: {
             if (options.rejectPdfStream) files.push({ ...file(78, args.folderId, owner), name: 'Unavailable.pdf', file_ext: 'pdf', mime_type: 'application/pdf', size: 200 * 1024 * 1024, type: 'document' });
             if (options.pdfBase64) files.push({ ...file(77, args.folderId, owner), name: 'Fixture report.pdf', mime_type: 'application/pdf', file_ext: 'pdf', type: 'document' });
             if (state.movedFirst) files.shift();
+            for (const item of state.trash) if (item.status !== 'restored' && files.some(value => value.id === item.file.id && args.folderId === item.file.folder_id)) files.splice(files.findIndex(value => value.id === item.file.id), 1);
             const result = { ownerId: owner, folderId: args.folderId, requestId: args.requestId, files };
             state.emit('folder-load-chunk', result);
             state.completedFileRequests.push({ ownerId: owner, requestId: args.requestId });

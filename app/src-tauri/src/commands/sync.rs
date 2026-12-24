@@ -1,6 +1,7 @@
 use crate::{
     db::DbConnection,
     sync_engine::{
+        check,
         config::{self, SyncPair, SyncSettings},
         policy::{StoredPairPolicy, SyncPreferences},
         preview::{self, SyncPreview, SyncPreviewRequest},
@@ -251,6 +252,42 @@ pub async fn cmd_set_sync_scanner(
     let result = config::load_settings(db.inner().clone()).await?;
     account.validate()?;
     Ok(result)
+}
+
+/// Chooses the hours in which Folder Sync works, and its own speed limit.
+#[tauri::command]
+pub async fn cmd_set_sync_limits(
+    app: tauri::AppHandle,
+    db: State<'_, DbConnection>,
+    limits: config::SyncLimits,
+    owner_id: String,
+) -> Result<SyncSettings, String> {
+    let value = serde_json::to_string(&limits.validated()?).map_err(|error| error.to_string())?;
+    let account = request_account(&app, &owner_id)?;
+    let account_for_db = account.clone();
+    crate::db::with_connection(db.inner().clone(), move |connection| {
+        change_account(connection, &account_for_db, |connection| {
+            config::write_limits(connection, &value)
+        })
+    })
+    .await?;
+    account.validate()?;
+    restart_sync_engine(&app).await?;
+    let result = config::load_settings(db.inner().clone()).await?;
+    account.validate()?;
+    Ok(result)
+}
+
+/// Compares a mapped folder with its Telegram copy without changing either.
+#[tauri::command]
+pub async fn cmd_check_sync_pair(
+    app: tauri::AppHandle,
+    db: State<'_, DbConnection>,
+    pair_id: i64,
+    owner_id: String,
+) -> Result<check::PairCheck, String> {
+    let account = request_account(&app, &owner_id)?;
+    check::check_pair(&app, db.inner(), pair_id, &account).await
 }
 
 #[tauri::command]

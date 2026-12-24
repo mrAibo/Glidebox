@@ -93,7 +93,18 @@
     "download_folder_to": "Pobierz folder do…",
     "upload_folder_picker": "Wybierz folder do wysłania",
     "show_in_folder": "Pokaż w folderze",
-    "webdav_settings": "Ustawienia WebDAV"
+    "webdav_settings": "Ustawienia WebDAV",
+    "upload_to": "Prześlij do: {{folder}}",
+    "empty_folder": "Ten folder jest pusty",
+    "empty_folder_hint": "Przeciągnij tu pliki lub prześlij je z komputera przyciskiem poniżej.",
+    "load_failed": "Nie udało się wczytać plików",
+    "used_this_week": "Wykorzystano w tym tygodniu:",
+    "syncing_messages": "Zsynchronizowane wiadomości: {{count}}",
+    "results_count": "Wyniki: {{count}}",
+    "results_for": "Wyniki dla „{{query}}”: {{count}}",
+    "zipping": "Pakowanie „{{name}}”…",
+    "zip_queued": "„{{name}}” czeka na przesłanie",
+    "zip_required": "Aby przesłać folder, włącz w ustawieniach pakowanie folderów do ZIP."
   },
   "existing_channel_help": {
     "title": "Użyj istniejącego kanału w Telegramie",
@@ -874,7 +885,11 @@
     "adopt_matching": "Traktuj pliki o tym samym rozmiarze obecne już po obu stronach jako zsynchronizowane",
     "adopt_matching_help": "W przeciwnym razie pliki istniejące po obu stronach przed pierwszą synchronizacją są wyświetlane jako konflikty.",
     "fast_scan": "Pomijaj niezmienione pliki podczas skanowania",
-    "fast_scan_help": "Plik o tym samym rozmiarze i czasie modyfikacji nie jest ponownie odczytywany. Mimo to każdy plik jest weryfikowany co 6 godzin."
+    "fast_scan_help": "Plik o tym samym rozmiarze i czasie modyfikacji nie jest ponownie odczytywany. Mimo to każdy plik jest weryfikowany co 6 godzin.",
+    "waiting_schedule": "Czeka na wybrane godziny",
+    "hours": "Pracuj tylko w określonych godzinach",
+    "hours_help": "Poza tymi godzinami nic nowego się nie zaczyna. Rozpoczęty plik zostanie skopiowany do końca.",
+    "speed_limit": "Limit szybkości kopii w KB/s (0 = bez limitu)"
   },
   "cleanup": {
     "title": "Sprawdź i uporządkuj",
@@ -1184,7 +1199,6 @@
     "delete_files": "Usuń pliki",
     "delete_files_question": "Usunąć wybrane pliki ({{count}})?",
     "delete_all": "Usuń wszystkie",
-    "deleted_count": "Usunięte pliki: {{count}}",
     "delete_failed_count": "Pliki, których nie udało się usunąć: {{count}}",
     "renamed": "Zmieniono nazwę na \"{{name}}\"",
     "move_one_source": "Przenoś pliki tylko z jednego folderu źródłowego naraz.",
@@ -1202,8 +1216,7 @@
     "share_failed": "Nie udało się udostępnić {{name}}: {{error}}",
     "share_links_failed": "Nie udało się wygenerować linków udostępniania",
     "link_copied": "Link skopiowano do schowka",
-    "share_failed_copied": "Udostępnianie nie powiodło się, ale link skopiowano",
-    "file_deleted": "Plik usunięty"
+    "share_failed_copied": "Udostępnianie nie powiodło się, ale link skopiowano"
   },
   "transfer_copy": {
     "queue_load_error": "Nie udało się wczytać kolejki transferów aplikacji komputerowej.",
@@ -1523,7 +1536,8 @@
     "password": "Nie udało się zweryfikować hasła.",
     "verify_bundle": "Sprawdź hasło i swoją kopię pakietu.",
     "replace_keys": "W pakiecie brakuje kluczy. Zastąpienie sejfu może uniemożliwić odczyt plików, które ich używają. Kontynuować?",
-    "file_limit": "Plik przekracza limit rozmiaru Telegrama (2 GB, a z Telegram Premium 4 GB). Podziel go przed wysłaniem."
+    "file_limit": "Plik przekracza limit rozmiaru Telegrama (2 GB, a z Telegram Premium 4 GB). Podziel go przed wysłaniem.",
+    "empty_file": "Ten plik jest pusty. Telegram nie przechowuje pustych plików."
   },
   "backups": {
     "title": "Kopie zapasowe",
@@ -1545,7 +1559,21 @@
     "mode_both_desc": "Utrzymuje oba miejsca takie same: zmiana po jednej stronie jest kopiowana na drugą.",
     "deletions_hint": "Usunięte pliki nie są usuwane po drugiej stronie, dopóki tego nie włączysz.",
     "more_options": "Więcej opcji",
-    "started": "Kopiowanie rozpoczęte"
+    "started": "Kopiowanie rozpoczęte",
+    "restore": "Przywróć z Telegrama",
+    "restore_folder": "Wybierz miejsce na pliki na tym komputerze",
+    "restore_source": "Wybierz folder Telegrama do przywrócenia",
+    "restore_plan": "Sprawdź, co zostanie skopiowane",
+    "restore_hint": "Użyj pustego folderu. W Telegramie nic się nie zmieni. Najpierw odblokuj sejf, jeśli są chronione pliki.",
+    "restore_started": "Rozpoczęto przywracanie",
+    "check": "Sprawdź",
+    "check_matching": "Zgodne pliki: {{count}}",
+    "check_only_local": "Tylko na tym komputerze: {{count}}",
+    "check_only_remote": "Tylko w Telegramie: {{count}}",
+    "check_different": "Różne lub jeszcze niezsynchronizowane: {{count}}",
+    "check_locked": "Chronione pliki niesprawdzone, bo sejf jest zablokowany: {{count}}",
+    "continue_here": "Twórz kopię z tego komputera",
+    "continued": "Kopia tego folderu powstaje teraz z tego komputera"
   },
   "shell": {
     "auth": {
@@ -1577,5 +1605,16 @@
     "pair_dark": "Styl przy ciemnym urządzeniu",
     "cycle": "Styl: {{name}}",
     "accents": "Palety akcentów"
+  },
+  "trash": {
+    "title": "Kosz",
+    "description": "Usunięte pliki pozostają tu przez 30 dni, a potem są trwale usuwane z Telegrama. Do tego czasu nadal widać je na innych urządzeniach.",
+    "empty": "Kosz jest pusty.",
+    "restore": "Przywróć",
+    "delete_forever": "Usuń trwale",
+    "empty_trash": "Opróżnij kosz",
+    "forever_question": "Pliki do trwałego usunięcia: {{count}}. Tej operacji nie można cofnąć.",
+    "moved": "Przeniesiono do kosza: {{count}}",
+    "hint": "Z kosza można przywracać przez 30 dni."
   }
 }

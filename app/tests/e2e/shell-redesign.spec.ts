@@ -89,7 +89,7 @@ test('top bar controls do not overlap at a 400px window', async ({ page }) => {
   const targets = {
     breadcrumb: header.getByText('Files', { exact: true }),
     filter: header.getByRole('button', { name: 'Search filters', exact: true }),
-    upload: header.getByRole('button', { name: 'Upload', exact: true }),
+    upload: header.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first(),
     more: header.getByRole('button', { name: 'Preferences', exact: true }),
   };
   const boxes: Record<string, { x: number; y: number; width: number; height: number }> = {};

@@ -10,6 +10,7 @@ use crate::{
     },
     vpn_optimizer::NetworkConfig,
 };
+use futures::{FutureExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Component, Path, PathBuf},
@@ -231,6 +232,7 @@ async fn upload(
     if let Some(fixture) = fixture_channel(app) {
         return fixture
             .upload(path, relative_path)
+            .await
             .map(|message_id| UploadedFile {
                 message_id,
                 protected: false,
@@ -400,33 +402,6 @@ fn fixture_channel(
 }
 
 /// Write the relative path into the caption of an uploaded file.
-async fn rename_uploaded(
-    app: &tauri::AppHandle,
-    channel_id: i64,
-    message_id: i32,
-    relative_path: &str,
-    account: &crate::workspace::AccountGuard,
-) -> Result<(), String> {
-    #[cfg(feature = "native-e2e")]
-    if let Some(fixture) = fixture_channel(app) {
-        return fixture.rename(message_id, relative_path);
-    }
-    crate::workspace::with_operation_account(
-        account,
-        commands::fs::cmd_rename_file(
-            message_id,
-            Some(channel_id),
-            relative_path.to_string(),
-            app.state::<TelegramState>(),
-            app.state::<DbConnection>(),
-            app.clone(),
-            Some(account.owner.to_string()),
-        ),
-    )
-    .await
-    .map(|_| ())
-}
-
 pub(crate) async fn delete_remote(
     app: &tauri::AppHandle,
     channel_id: i64,
@@ -504,6 +479,8 @@ async fn download(
     }
     let temporary = temporary_download_path(destination)?;
     reserve_temporary_download(&temporary).await?;
+    #[cfg(feature = "native-e2e")]
+    let channel = fixture_channel(app);
     let transfer_id = format!("sync-{}", uuid::Uuid::new_v4());
     // Registered so shutdown can cancel the download and, if it has to be
     // abandoned, remove this reserved staging file.
@@ -516,6 +493,8 @@ async fn download(
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let queue: Option<()> = None;
     let result = match queue {
+        #[cfg(feature = "native-e2e")]
+        _ if channel.is_some() => channel.unwrap().download(message_id, &temporary),
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         Some(queue) => match app.state::<SyncEngine>().subscribe_shutdown() {
             Ok(stop) => queue
@@ -686,6 +665,10 @@ fn windows_extended_path(path: &Path) -> Vec<u16> {
     extended
 }
 
+/// Uploads of one mapping that run at the same time. The transfer queue still
+/// applies the user's own upload limit.
+const PARALLEL_UPLOADS: usize = 3;
+
 pub async fn execute(
     app: &tauri::AppHandle,
     db: &DbConnection,
@@ -694,111 +677,145 @@ pub async fn execute(
     operations: Vec<SyncOperation>,
     account: &crate::workspace::AccountGuard,
 ) -> Vec<ExecutionResult> {
-    let root = Path::new(&pair.local_path);
-    let mut results = Vec::with_capacity(operations.len());
-    for operation in operations {
-        let path = operation.path().to_string();
-        let action = match &operation {
-            SyncOperation::Upload { .. } => "upload",
-            SyncOperation::Download {
-                keep_both: true, ..
-            } => "keep_both",
-            SyncOperation::Download { .. } => "download",
-            SyncOperation::DeleteLocal { .. } => "delete_local",
-            SyncOperation::DeleteRemote { .. } => "delete_remote",
-            SyncOperation::Conflict { .. } => "conflict",
-            SyncOperation::Skip { .. } => "skip",
-        }
-        .to_string();
-        let mut uploaded_message_id = None;
-        let mut downloaded_hash = None;
-        let precondition = account.validate().and_then(|_| {
-            if *app.state::<SyncEngine>().subscribe_shutdown()?.borrow() {
-                Err("Folder sync paused after the current operation".to_string())
-            } else {
-                Ok(())
+    // Outside the chosen hours nothing more is started. What is left out has no
+    // result and is planned again by the next pass.
+    let run = |operation| {
+        async move {
+            if !super::window_open(app, settings) {
+                return None;
             }
-        });
-        let outcome = match precondition {
-            Err(error) => Err(error),
-            Ok(()) => match operation {
-                SyncOperation::Upload { local, .. } => {
-                    match validate_upload_size(local.file_size, account) {
-                        Err(error) => Err(error),
-                        Ok(()) => match safe_local_path(root, &path) {
-                            Ok(local_path) if local_path.is_file() => {
-                                match tokio::fs::metadata(&local_path).await {
-                                    Err(error) => Err(error.to_string()),
-                                    Ok(metadata) => {
-                                        match validate_upload_size(metadata.len(), account) {
-                                            Err(error) => Err(error),
-                                            Ok(()) => {
-                                                match upload(
-                                                    app,
-                                                    pair,
-                                                    &local_path,
-                                                    &path,
-                                                    settings,
-                                                    account,
-                                                )
-                                                .await
-                                                {
-                                                    Ok(UploadedFile {
-                                                        message_id,
-                                                        protected,
-                                                    }) => {
-                                                        let verify_path = local_path.clone();
-                                                        let current_hash =
-                                                            tokio::task::spawn_blocking(
-                                                                move || {
-                                                                    super::hash_file(&verify_path)
-                                                                },
-                                                            )
-                                                            .await
-                                                            .map_err(|error| error.to_string())
-                                                            .and_then(|result| result);
-                                                        // The message is in Telegram already. Unless it
-                                                        // is accepted here, it is taken back or queued.
-                                                        let rejected = match current_hash {
+            Some(execute_one(app, db, pair, settings, operation, account).await)
+        }
+        .boxed()
+    };
+    let is_upload = |operation: &SyncOperation| matches!(operation, SyncOperation::Upload { .. });
+    let mut results = Vec::with_capacity(operations.len());
+    let mut operations = operations.into_iter().peekable();
+    // Neighbouring uploads run together. Everything else keeps its place, so a
+    // download or a deletion never overtakes the operation before it.
+    while let Some(operation) = operations.next() {
+        if !is_upload(&operation) {
+            results.extend(run(operation).await);
+            continue;
+        }
+        let mut uploads = vec![run(operation)];
+        while let Some(next) = operations.next_if(is_upload) {
+            uploads.push(run(next));
+        }
+        let mut uploads = futures::stream::iter(uploads).buffered(PARALLEL_UPLOADS);
+        while let Some(result) = uploads.next().await {
+            results.extend(result);
+        }
+    }
+    results
+}
+
+async fn execute_one(
+    app: &tauri::AppHandle,
+    db: &DbConnection,
+    pair: &SyncPair,
+    settings: &SyncSettings,
+    operation: SyncOperation,
+    account: &crate::workspace::AccountGuard,
+) -> ExecutionResult {
+    let root = Path::new(&pair.local_path);
+    let path = operation.path().to_string();
+    let action = match &operation {
+        SyncOperation::Upload { .. } => "upload",
+        SyncOperation::Download {
+            keep_both: true, ..
+        } => "keep_both",
+        SyncOperation::Download { .. } => "download",
+        SyncOperation::DeleteLocal { .. } => "delete_local",
+        SyncOperation::DeleteRemote { .. } => "delete_remote",
+        SyncOperation::Conflict { .. } => "conflict",
+        SyncOperation::Skip { .. } => "skip",
+    }
+    .to_string();
+    let mut uploaded_message_id = None;
+    let mut downloaded_hash = None;
+    let precondition = account.validate().and_then(|_| {
+        if *app.state::<SyncEngine>().subscribe_shutdown()?.borrow() {
+            Err("Folder sync paused after the current operation".to_string())
+        } else {
+            Ok(())
+        }
+    });
+    let outcome = match precondition {
+        Err(error) => Err(error),
+        Ok(()) => match operation {
+            SyncOperation::Upload { local, .. } => {
+                match validate_upload_size(local.file_size, account) {
+                    Err(error) => Err(error),
+                    Ok(()) => match safe_local_path(root, &path) {
+                        Ok(local_path) if local_path.is_file() => {
+                            match tokio::fs::metadata(&local_path).await {
+                                Err(error) => Err(error.to_string()),
+                                Ok(metadata) => {
+                                    match validate_upload_size(metadata.len(), account) {
+                                        Err(error) => Err(error),
+                                        Ok(()) => {
+                                            match upload(
+                                                app,
+                                                pair,
+                                                &local_path,
+                                                &path,
+                                                settings,
+                                                account,
+                                            )
+                                            .await
+                                            {
+                                                Ok(UploadedFile {
+                                                    message_id,
+                                                    protected,
+                                                }) => {
+                                                    let verify_path = local_path.clone();
+                                                    let current_hash =
+                                                        tokio::task::spawn_blocking(move || {
+                                                            super::hash_file(&verify_path)
+                                                        })
+                                                        .await
+                                                        .map_err(|error| error.to_string())
+                                                        .and_then(|result| result);
+                                                    // The message is in Telegram already. Unless it
+                                                    // is accepted here, it is taken back or queued.
+                                                    let rejected = match current_hash {
                                                             Err(error) => Some(format!("The uploaded file could not be checked and was discarded: {error}")),
                                                             Ok(current_hash) if current_hash != local.hash => Some("Local file changed during upload; uploaded attempt was discarded and will be retried".to_string()),
                                                             Ok(_) => account.validate().err(),
                                                         };
-                                                        if let Some(mut detail) = rejected {
-                                                            if let Some(note) =
-                                                                super::orphans::discard_upload(
-                                                                    app, db, pair, message_id,
-                                                                    &path, account,
-                                                                )
-                                                                .await
-                                                            {
-                                                                detail =
-                                                                    format!("{detail}. {note}");
-                                                            }
-                                                            Err(detail)
-                                                        } else {
-                                                            uploaded_message_id = Some(message_id);
-                                                            // Recorded now, not after
-                                                            // the whole batch: if the
-                                                            // engine stops before then,
-                                                            // the next cycle still
-                                                            // knows this message is
-                                                            // this file.
-                                                            if let Err(error) =
-                                                                super::journal_upload(
-                                                                    db, pair.id, &path, &local,
-                                                                    message_id,
-                                                                )
-                                                                .await
-                                                            {
-                                                                log::warn!("Folder sync could not journal an upload yet: {error}");
-                                                            }
-                                                            // The hash just confirmed
-                                                            // is what Telegram holds.
-                                                            // A protected file is
-                                                            // checked by its envelope.
-                                                            if !protected {
-                                                                if let Err(error) = crate::db::record_content_hash(
+                                                    if let Some(mut detail) = rejected {
+                                                        if let Some(note) =
+                                                            super::orphans::discard_upload(
+                                                                app, db, pair, message_id, &path,
+                                                                account,
+                                                            )
+                                                            .await
+                                                        {
+                                                            detail = format!("{detail}. {note}");
+                                                        }
+                                                        Err(detail)
+                                                    } else {
+                                                        uploaded_message_id = Some(message_id);
+                                                        // Recorded now, not after
+                                                        // the whole batch: if the
+                                                        // engine stops before then,
+                                                        // the next cycle still
+                                                        // knows this message is
+                                                        // this file.
+                                                        if let Err(error) = super::journal_upload(
+                                                            db, pair.id, &path, &local, message_id,
+                                                        )
+                                                        .await
+                                                        {
+                                                            log::warn!("Folder sync could not journal an upload yet: {error}");
+                                                        }
+                                                        // The hash just confirmed
+                                                        // is what Telegram holds.
+                                                        // A protected file is
+                                                        // checked by its envelope.
+                                                        if !protected {
+                                                            if let Err(error) = crate::db::record_content_hash(
                                                                         db.clone(),
                                                                         account.owner,
                                                                         commands::file_inventory::folder_key(Some(pair.channel_id)),
@@ -812,141 +829,120 @@ pub async fn execute(
                                                                     {
                                                                         log::warn!("Folder sync could not record a content hash: {error}");
                                                                     }
-                                                            }
-                                                            // A protected file keeps its
-                                                            // envelope marker as caption:
-                                                            // writing the path there would
-                                                            // expose it and is refused for
-                                                            // envelopes. Its path is mapped
-                                                            // by the journaled message id.
-                                                            if !protected {
-                                                                rename_uploaded(
-                                                                    app,
-                                                                    pair.channel_id,
-                                                                    message_id,
-                                                                    &path,
-                                                                    account,
-                                                                )
-                                                                .await
-                                                            } else {
-                                                                Ok(())
-                                                            }
                                                         }
+                                                        Ok(())
                                                     }
-                                                    Err(error) => Err(error),
                                                 }
+                                                Err(error) => Err(error),
                                             }
                                         }
                                     }
                                 }
                             }
-                            Ok(_) => Err("Local file disappeared before upload".to_string()),
-                            Err(error) => Err(error),
-                        },
-                    }
-                }
-                SyncOperation::Download {
-                    remote,
-                    keep_both,
-                    expected_local_hash,
-                    ..
-                } => match remote.message_id {
-                    None => Err("Remote file has no Telegram message id".to_string()),
-                    Some(message_id) => match safe_download_path(root, &path) {
-                        Ok(destination) => {
-                            let destination = if keep_both {
-                                conflict_path(&destination)
-                            } else {
-                                destination
-                            };
-                            let expected_hash = if keep_both {
-                                None
-                            } else {
-                                expected_local_hash.as_deref()
-                            };
-                            download(
-                                app,
-                                pair,
-                                message_id,
-                                &path,
-                                remote.file_size,
-                                &destination,
-                                expected_hash,
-                                account,
-                            )
-                            .await
-                            .map(|hash| {
-                                if !keep_both {
-                                    downloaded_hash = Some(hash);
-                                }
-                            })
                         }
+                        Ok(_) => Err("Local file disappeared before upload".to_string()),
                         Err(error) => Err(error),
                     },
-                },
-                SyncOperation::DeleteLocal {
-                    expected_local_hash,
-                    ..
-                } => match safe_local_path(root, &path) {
-                    Ok(local) => {
-                        match verify_local_precondition(&local, Some(&expected_local_hash)).await {
-                            Ok(()) => match account.validate() {
-                                Ok(()) => tokio::fs::remove_file(local)
-                                    .await
-                                    .map_err(|error| error.to_string()),
-                                Err(error) => Err(error),
-                            },
-                            Err(error) => Err(error),
-                        }
+                }
+            }
+            SyncOperation::Download {
+                remote,
+                keep_both,
+                expected_local_hash,
+                ..
+            } => match remote.message_id {
+                None => Err("Remote file has no Telegram message id".to_string()),
+                Some(message_id) => match safe_download_path(root, &path) {
+                    Ok(destination) => {
+                        let destination = if keep_both {
+                            conflict_path(&destination)
+                        } else {
+                            destination
+                        };
+                        let expected_hash = if keep_both {
+                            None
+                        } else {
+                            expected_local_hash.as_deref()
+                        };
+                        download(
+                            app,
+                            pair,
+                            message_id,
+                            &path,
+                            remote.file_size,
+                            &destination,
+                            expected_hash,
+                            account,
+                        )
+                        .await
+                        .map(|hash| {
+                            if !keep_both {
+                                downloaded_hash = Some(hash);
+                            }
+                        })
                     }
                     Err(error) => Err(error),
                 },
-                SyncOperation::DeleteRemote {
-                    message_id,
-                    expected_remote_hash,
-                    ..
-                } => {
-                    match verify_remote_precondition(
-                        app,
-                        pair,
-                        message_id,
-                        &expected_remote_hash,
-                        account,
-                    )
-                    .await
-                    {
-                        Ok(()) => delete_remote(app, pair.channel_id, message_id, account).await,
+            },
+            SyncOperation::DeleteLocal {
+                expected_local_hash,
+                ..
+            } => match safe_local_path(root, &path) {
+                Ok(local) => {
+                    match verify_local_precondition(&local, Some(&expected_local_hash)).await {
+                        Ok(()) => match account.validate() {
+                            Ok(()) => tokio::fs::remove_file(local)
+                                .await
+                                .map_err(|error| error.to_string()),
+                            Err(error) => Err(error),
+                        },
                         Err(error) => Err(error),
                     }
                 }
-                SyncOperation::Conflict { .. } => {
-                    Err("Conflict requires user resolution".to_string())
-                }
-                SyncOperation::Skip { .. } => Ok(()),
+                Err(error) => Err(error),
             },
-        };
-        let (success, detail) = match outcome {
-            Ok(()) => (true, None),
-            Err(error) => (false, Some(error)),
-        };
-        log_sync(
-            db.clone(),
-            Some(pair.id),
-            action.clone(),
-            Some(path.clone()),
-            detail.clone(),
-        )
-        .await;
-        let result = ExecutionResult {
-            relative_path: path,
-            action,
-            success,
-            detail,
-            message_id: uploaded_message_id,
-            local_hash: downloaded_hash,
-        };
-        let _ = app.emit("sync-operation", &result);
-        results.push(result);
-    }
-    results
+            SyncOperation::DeleteRemote {
+                message_id,
+                expected_remote_hash,
+                ..
+            } => {
+                match verify_remote_precondition(
+                    app,
+                    pair,
+                    message_id,
+                    &expected_remote_hash,
+                    account,
+                )
+                .await
+                {
+                    Ok(()) => delete_remote(app, pair.channel_id, message_id, account).await,
+                    Err(error) => Err(error),
+                }
+            }
+            SyncOperation::Conflict { .. } => Err("Conflict requires user resolution".to_string()),
+            SyncOperation::Skip { .. } => Ok(()),
+        },
+    };
+    let (success, detail) = match outcome {
+        Ok(()) => (true, None),
+        Err(error) => (false, Some(error)),
+    };
+    log_sync(
+        db.clone(),
+        Some(pair.id),
+        action.clone(),
+        Some(path.clone()),
+        detail.clone(),
+    )
+    .await;
+    let result = ExecutionResult {
+        relative_path: path,
+        action,
+        success,
+        detail,
+        message_id: uploaded_message_id,
+        local_hash: downloaded_hash,
+    };
+    let _ = app.emit("sync-operation", &result);
+    result
 }

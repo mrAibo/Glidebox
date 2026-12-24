@@ -4,9 +4,10 @@ import { Button } from '../../ui';
 
 interface EmptyStateProps {
     onUpload: () => void;
+    uploadLabel: string;
 }
 
-export function EmptyState({ onUpload }: EmptyStateProps) {
+export function EmptyState({ onUpload, uploadLabel }: EmptyStateProps) {
     const { t } = useTranslation();
 
     return (
@@ -19,10 +20,10 @@ export function EmptyState({ onUpload }: EmptyStateProps) {
             </div>
 
             <h3 className="mb-1.5 text-app-title font-semibold text-app-text">
-                This folder is empty
+                {t('common.empty_folder')}
             </h3>
             <p className="mb-5 max-w-sm text-ui text-app-text-secondary">
-                Drag and drop files here, or click the button below to upload from your computer.
+                {t('common.empty_folder_hint')}
             </p>
 
             <Button
@@ -31,11 +32,11 @@ export function EmptyState({ onUpload }: EmptyStateProps) {
                 leadingIcon={<UploadCloud className="h-3.5 w-3.5" />}
                 className="toolbar-upload-action"
             >
-                {t('common.upload_file')}
+                {uploadLabel}
             </Button>
 
             <p className="mt-5 text-badge text-app-text-tertiary">
-                Tip: Use <kbd className="rounded-control border border-app-border bg-app-surface-sunken/45 px-1.5 py-0.5 font-mono text-app-text-secondary">Ctrl/Cmd + F</kbd> to search
+                <kbd className="rounded-control border border-app-border bg-app-surface-sunken/45 px-1.5 py-0.5 font-mono text-app-text-secondary">Ctrl/Cmd + F</kbd> {t('common.search_placeholder')}
             </p>
         </div>
     );

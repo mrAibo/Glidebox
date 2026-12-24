@@ -16,6 +16,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { quietMetrics } from '../../../design/contracts';
 import { CreateFolderDialog } from './CreateFolderDialog';
 import { SyncStatusBadge } from '../sync/SyncStatusBadge';
+const TrashDialog = lazy(() => import('./TrashDialog').then(module => ({ default: module.TrashDialog })));
 const BackupsDialog = lazy(() => import('../sync/BackupsDialog').then(module => ({ default: module.BackupsDialog })));
 
 const ExistingChannelHelp = lazy(() => import('./ExistingChannelHelp'));
@@ -119,15 +120,17 @@ interface SidebarProps {
     createFolderRequest?: number;
     activeSmartView?: SmartView | null;
     onSmartViewChange?: (view: SmartView | null) => void;
+    accountId?: string | null;
 }
 
 export function Sidebar({
     folders, groups = [], activeFolderId, setActiveFolderId, onDelete, onRename, onToggleVisibility, onExportInvite, onCreate,
     isSyncing, isConnected, onSync, onLogout, bandwidth,
-    onAssignFolderToGroup, onCreateGroup, onUpdateGroup, onDeleteGroup, createFolderRequest = 0, activeSmartView = null, onSmartViewChange
+    onAssignFolderToGroup, onCreateGroup, onUpdateGroup, onDeleteGroup, createFolderRequest = 0, activeSmartView = null, onSmartViewChange, accountId = null
 }: SidebarProps) {
     const [showNewFolderInput, setShowNewFolderInput] = useState(false);
     const [showBackups, setShowBackups] = useState(false);
+    const [showTrash, setShowTrash] = useState(false);
     const [freeUpOpen, setFreeUpOpen] = useState(false);
     const { t } = useTranslation();
     const { settings, updateSetting, hasStoredSettings } = useSettings();
@@ -394,6 +397,15 @@ export function Sidebar({
                         ['old', CalendarClock, t('common.old_files')],
                         ['duplicates', Copy, t('common.duplicates')],
                     ] as const).map(item => <div key={item[0]} className={settings.sidebarCollapsed ? '' : 'ms-4'}>{renderSmartViewButton(item)}</div>)}
+                    <button
+                        type="button"
+                        onClick={() => setShowTrash(true)}
+                        title={t('trash.title')}
+                        className={`quiet-control flex h-8 w-full items-center ${settings.sidebarCollapsed ? 'justify-center' : 'gap-2 px-2.5'} text-ui font-medium text-app-text-secondary hover:text-app-text`}
+                    >
+                        <Trash2 className="h-4 w-4 shrink-0" />
+                        {!settings.sidebarCollapsed && <span>{t('trash.title')}</span>}
+                    </button>
                     {!settings.sidebarCollapsed && <div className="my-2" />}
                     <SidebarItem
                         icon={HardDrive}
@@ -445,6 +457,7 @@ export function Sidebar({
                 </div>
             )}
 
+            {showTrash && accountId && <Suspense fallback={null}><TrashDialog ownerId={accountId} onClose={() => setShowTrash(false)} /></Suspense>}
             {showBackups && <Suspense fallback={null}><BackupsDialog folders={folders} onCreateFolder={onCreate} onClose={() => setShowBackups(false)} /></Suspense>}
 
             {showNewFolderInput && (

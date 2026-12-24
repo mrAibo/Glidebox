@@ -93,7 +93,18 @@
     "download_folder_to": "将文件夹下载到…",
     "upload_folder_picker": "选择要上传的文件夹",
     "show_in_folder": "在文件夹中显示",
-    "webdav_settings": "WebDAV 设置"
+    "webdav_settings": "WebDAV 设置",
+    "upload_to": "上传到：{{folder}}",
+    "empty_folder": "此文件夹为空",
+    "empty_folder_hint": "将文件拖到此处，或使用下方按钮从电脑上传。",
+    "load_failed": "无法加载文件",
+    "used_this_week": "本周已用：",
+    "syncing_messages": "已同步消息：{{count}}",
+    "results_count": "结果：{{count}}",
+    "results_for": "“{{query}}”的结果：{{count}}",
+    "zipping": "正在打包“{{name}}”…",
+    "zip_queued": "“{{name}}”已加入上传队列",
+    "zip_required": "要上传文件夹，请在设置中开启将文件夹打包为 ZIP。"
   },
   "existing_channel_help": {
     "title": "使用已有的 Telegram 频道",
@@ -860,7 +871,11 @@
     "adopt_matching": "将两边已存在且大小相同的文件视为已同步",
     "adopt_matching_help": "否则，首次同步前两边都存在的文件会被列为冲突。",
     "fast_scan": "扫描时跳过未更改的文件",
-    "fast_scan_help": "大小和修改时间相同的文件不会重新读取。仍会每 6 小时验证所有文件。"
+    "fast_scan_help": "大小和修改时间相同的文件不会重新读取。仍会每 6 小时验证所有文件。",
+    "waiting_schedule": "正在等待所选时段",
+    "hours": "仅在特定时段工作",
+    "hours_help": "在此时段之外不会开始新任务。正在复制的文件会完成。",
+    "speed_limit": "备份速度限制（KB/s，0 = 不限）"
   },
   "cleanup": {
     "title": "检查与清理",
@@ -1170,7 +1185,6 @@
     "delete_files": "删除文件",
     "delete_files_question": "删除所选文件（{{count}}）吗？",
     "delete_all": "全部删除",
-    "deleted_count": "已删除文件数：{{count}}",
     "delete_failed_count": "未能删除的文件数：{{count}}",
     "renamed": "已重命名为 \"{{name}}\"",
     "move_one_source": "请每次移动一个来源文件夹中的文件。",
@@ -1188,8 +1202,7 @@
     "share_failed": "分享 {{name}} 失败：{{error}}",
     "share_links_failed": "未能生成任何分享链接",
     "link_copied": "链接已复制到剪贴板",
-    "share_failed_copied": "分享失败，但已复制链接",
-    "file_deleted": "文件已删除"
+    "share_failed_copied": "分享失败，但已复制链接"
   },
   "transfer_copy": {
     "queue_load_error": "无法加载桌面传输队列。",
@@ -1509,7 +1522,8 @@
     "password": "密码验证失败。",
     "verify_bundle": "请检查口令和已保存的恢复包副本。",
     "replace_keys": "此恢复包缺少部分密钥。替换保险库可能导致使用这些密钥的文件无法读取。要继续吗？",
-    "file_limit": "文件超过 Telegram 的大小限制（2 GB，使用 Telegram Premium 为 4 GB），请分割后再上传。"
+    "file_limit": "文件超过 Telegram 的大小限制（2 GB，使用 Telegram Premium 为 4 GB），请分割后再上传。",
+    "empty_file": "此文件为空。Telegram 无法存储空文件。"
   },
   "backups": {
     "title": "备份",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "让两边保持一致，任何一边的更改都会复制到另一边。",
     "deletions_hint": "除非你开启此选项，否则已删除的文件不会从另一边移除。",
     "more_options": "更多选项",
-    "started": "备份已开始"
+    "started": "备份已开始",
+    "restore": "从 Telegram 恢复",
+    "restore_folder": "选择文件在此电脑上的存放位置",
+    "restore_source": "选择要恢复的 Telegram 文件夹",
+    "restore_plan": "检查将要复制的内容",
+    "restore_hint": "请使用空文件夹。Telegram 中的内容不会改变。如有受保护的文件，请先解锁保管库。",
+    "restore_started": "已开始恢复",
+    "check": "检查",
+    "check_matching": "一致的文件：{{count}}",
+    "check_only_local": "仅在此电脑上：{{count}}",
+    "check_only_remote": "仅在 Telegram 中：{{count}}",
+    "check_different": "不同或尚未同步：{{count}}",
+    "check_locked": "因保管库已锁定而未检查的受保护文件：{{count}}",
+    "continue_here": "从此电脑备份",
+    "continued": "此文件夹现在从此电脑备份"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "设备为深色时的样式",
     "cycle": "样式: {{name}}",
     "accents": "强调色调色板"
+  },
+  "trash": {
+    "title": "回收站",
+    "description": "已删除的文件会在这里保留 30 天，之后将从 Telegram 永久删除。在此之前，其他设备上仍可看到它们。",
+    "empty": "回收站是空的。",
+    "restore": "恢复",
+    "delete_forever": "永久删除",
+    "empty_trash": "清空回收站",
+    "forever_question": "将永久删除的文件：{{count}}。此操作无法撤销。",
+    "moved": "已移至回收站：{{count}}",
+    "hint": "30 天内可从回收站恢复。"
   }
 }

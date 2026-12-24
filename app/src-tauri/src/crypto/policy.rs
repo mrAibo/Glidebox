@@ -101,6 +101,11 @@ pub fn file_limit_message(limit: u64) -> String {
     format!("File exceeds the Telegram limit of {limit} bytes (2 GB; 4 GB with Telegram Premium)")
 }
 
+/// Telegram has no empty files. An encrypted empty file is an envelope with
+/// content, so only standard uploads are refused.
+pub const EMPTY_FILE_MESSAGE: &str =
+    "[EMPTY_FILE] The file is empty; Telegram cannot store empty files";
+
 /// Largest envelope that is still read. Files stay readable after Premium ends.
 pub const MAX_CIPHERTEXT_SIZE: u64 = TELEGRAM_PREMIUM_MAX_FILE_SIZE;
 

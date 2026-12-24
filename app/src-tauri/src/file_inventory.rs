@@ -745,6 +745,30 @@ impl<R: Row> Job<R> {
     }
 }
 
+/// The one place every listing passes through (app, search, REST, WebDAV), so
+/// a trashed file is hidden everywhere at once.
+async fn without_trash<R: Row + 'static>(
+    account: &AccountGuard,
+    folder: Option<i64>,
+    rows: Arc<Vec<Arc<R>>>,
+) -> Result<Arc<Vec<Arc<R>>>, String> {
+    let account = account.clone();
+    let trashed = tokio::task::spawn_blocking(move || {
+        Store::open(&account.root, account.owner)?.trashed(folder)
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    if !rows.iter().any(|row| trashed.contains(&row.id())) {
+        return Ok(rows);
+    }
+    Ok(Arc::new(
+        rows.iter()
+            .filter(|row| !trashed.contains(&row.id()))
+            .cloned()
+            .collect(),
+    ))
+}
+
 struct Completion<R: Row>(Arc<Job<R>>);
 impl<R: Row> Drop for Completion<R> {
     fn drop(&mut self) {
@@ -1066,6 +1090,7 @@ impl<R: Row + 'static> InventoryCache<R> {
                             };
                             let previous_audit = inventory.last_audit;
                             let rows = inventory.read(&source, audit).await?;
+                            let rows = without_trash(&account, folder, rows).await?;
                             if inventory.last_audit != previous_audit
                                 && target
                                     .stale

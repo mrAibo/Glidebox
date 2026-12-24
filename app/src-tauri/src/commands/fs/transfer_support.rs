@@ -269,8 +269,25 @@ pub(super) async fn pace_download(
     transfer_id: &str,
     bytes: usize,
 ) -> Result<(), String> {
+    let paced = async {
+        // Folder Sync names its transfers `sync-<uuid>`.
+        if transfer_id.starts_with("sync-") {
+            network
+                .pacer
+                .wait(network, crate::traffic::Direction::Backup, bytes, || {
+                    account.validate()
+                })
+                .await?;
+        }
+        network
+            .pacer
+            .wait(network, crate::traffic::Direction::Download, bytes, || {
+                account.validate()
+            })
+            .await
+    };
     tokio::select! {
-        result=network.pacer.wait(network,crate::traffic::Direction::Download,bytes,||account.validate())=>result,
+        result=paced=>result,
         _=async {loop {if state.cancelled_transfers.read().await.contains(transfer_id){break;}tokio::time::sleep(std::time::Duration::from_millis(100)).await;}}=>Err("Transfer cancelled".into()),
     }
 }

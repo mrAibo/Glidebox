@@ -12,6 +12,7 @@ import { useConfirm } from '../context/ConfirmContext';
 import { TelegramFile } from '../types';
 import { updateFileQueryData, invalidateOwnedFileQueries } from '../services/fileListRefresh';
 import { userFacingError } from '../services/userFacingError';
+import { restoreRemoval, trashFiles } from '../services/cleanup';
 import { useTranslation } from 'react-i18next';
 
 export function useFileOperations(
@@ -33,6 +34,42 @@ export function useFileOperations(
     const displayedFilesRef = useRef(displayedFiles);
     displayedFilesRef.current = displayedFiles;
 
+    /** Returns false when the account changed meanwhile and nothing may be shown. */
+    const moveToTrash = useCallback(async (targets: { id: number; folderId: number | null }[], isCurrent: () => boolean) => {
+        if (!ownerId) return false;
+        const idsByFolder = new Map<number | null, number[]>();
+        for (const { id, folderId } of targets) idsByFolder.set(folderId, [...(idsByFolder.get(folderId) ?? []), id]);
+        const keys: string[] = [];
+        let failure: unknown = null;
+        for (const [folderId, messageIds] of idsByFolder) {
+            // A later batch can fail after earlier files are in the trash.
+            const { trashed, error } = await trashFiles(ownerId, folderId, messageIds)
+                .catch(error => ({ trashed: [] as number[], error: error as unknown }));
+            if (!isCurrent()) return false;
+            failure ??= error;
+            keys.push(...trashed.map(id => `${folderId ?? 'saved'}:${id}`));
+            updateFileQueryData(queryClient, folderId, new Set(trashed), () => null, ownerId);
+        }
+        const refresh = () => {
+            void queryClient.invalidateQueries({ queryKey: ['removals', ownerId] });
+            void invalidateOwnedFileQueries(queryClient, ownerId);
+        };
+        refresh();
+        if (keys.length > 0) toast.success(t('trash.moved', { count: keys.length }), {
+            action: {
+                label: t('trash.restore'),
+                onClick: () => void (async () => {
+                    try { for (const key of keys) await restoreRemoval(ownerId, key); }
+                    catch (error) { toast.error(userFacingError(error, t)); }
+                    refresh();
+                })(),
+            },
+        });
+        const failed = targets.length - keys.length;
+        if (failed > 0) toast.error(targets.length === 1 ? userFacingError(failure, t) : t('operations.delete_failed_count', { count: failed }));
+        return true;
+    }, [ownerId, queryClient, t]);
+
     const handleDelete = useCallback(async (target: TelegramFile | number) => {
         const isCurrent = capture();
         if (!ownerId || !isCurrent()) return;
@@ -42,19 +79,9 @@ export function useFileOperations(
             ? displayedFilesRef.current.find(candidate => candidate.id === target)
             : target;
         if (!file) { toast.error(t('common.operation_failed')); return; }
-        const id = file.id;
-        const sourceFolderId = sourceFolder(file, activeFolderId);
-        if (!await confirm({ title: t('operations.delete_file'), message: t('operations.delete_file_question'), confirmText: i18n.t("files.delete"), variant: 'danger' }) || !isCurrent()) return;
-        try {
-            await invoke('cmd_delete_file', { messageId: id, folderId: sourceFolderId, ownerId });
-            if (!isCurrent()) return;
-            updateFileQueryData(queryClient, sourceFolderId, new Set([id]), () => null, ownerId);
-            void invalidateOwnedFileQueries(queryClient, ownerId);
-            toast.success(t('operations.file_deleted'));
-        } catch (error) {
-            if (isCurrent()) toast.error(userFacingError(error, t));
-        }
-    }, [activeFolderId, capture, confirm, ownerId, queryClient, t]);
+        if (!await confirm({ title: t('operations.delete_file'), message: `${t('operations.delete_file_question')} ${t('trash.hint')}`, confirmText: i18n.t("files.delete"), variant: 'danger' }) || !isCurrent()) return;
+        await moveToTrash([{ id: file.id, folderId: sourceFolder(file, activeFolderId) }], isCurrent);
+    }, [activeFolderId, capture, confirm, moveToTrash, ownerId, t]);
 
     const handleBulkDelete = useCallback(async () => {
         const isCurrent = capture();
@@ -65,31 +92,9 @@ export function useFileOperations(
             .filter((file): file is TelegramFile => Boolean(file))
             .map(file => ({ id: file.id, folderId: sourceFolder(file, activeFolderId) }));
         if (targets.length !== ids.length) { toast.error(t('common.operation_failed')); return; }
-        if (!await confirm({ title: t('operations.delete_files'), message: t('operations.delete_files_question',{count:ids.length}), confirmText: t('operations.delete_all'), variant: 'danger' }) || !isCurrent()) return;
-        let success = 0;
-        let fail = 0;
-        const deletedByFolder = new Map<number | null, number[]>();
-        for (const target of targets) {
-            if (!isCurrent()) return;
-            try {
-                await invoke('cmd_delete_file', { messageId: target.id, folderId: target.folderId, ownerId });
-                if (!isCurrent()) return;
-                success++;
-                deletedByFolder.set(target.folderId, [...(deletedByFolder.get(target.folderId) ?? []), target.id]);
-            } catch {
-                if (!isCurrent()) return;
-                fail++;
-            }
-        }
-        if (!isCurrent()) return;
-        setSelectedIds([]);
-        for (const [folderId, deletedIds] of deletedByFolder) {
-            updateFileQueryData(queryClient, folderId, new Set(deletedIds), () => null, ownerId);
-        }
-        void invalidateOwnedFileQueries(queryClient, ownerId);
-        if (success > 0) toast.success(t('operations.deleted_count',{count:success}));
-        if (fail > 0) toast.error(t('operations.delete_failed_count',{count:fail}));
-    }, [activeFolderId, capture, confirm, ownerId, queryClient, setSelectedIds, t]);
+        if (!await confirm({ title: t('operations.delete_files'), message: `${t('operations.delete_files_question',{count:ids.length})} ${t('trash.hint')}`, confirmText: t('operations.delete_all'), variant: 'danger' }) || !isCurrent()) return;
+        if (await moveToTrash(targets, isCurrent)) setSelectedIds([]);
+    }, [activeFolderId, capture, confirm, moveToTrash, ownerId, setSelectedIds, t]);
 
     const handleRenameFile = useCallback(async (file: TelegramFile, newName: string) => {
         const isCurrent = capture();

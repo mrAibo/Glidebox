@@ -49,6 +49,8 @@ interface TopBarProps {
     onDownloadFolder: () => void;
     onClearSelection: () => void;
     onUploadClick: () => void;
+    /** Folder an upload goes to; set while the open view is not that folder. */
+    uploadDestination?: string;
     viewMode: 'grid' | 'list';
     setViewMode: (mode: 'grid' | 'list') => void;
     cardScale: number;
@@ -78,6 +80,7 @@ export function TopBar({
     onDownloadFolder,
     onClearSelection,
     onUploadClick,
+    uploadDestination,
     viewMode,
     setViewMode,
     cardScale,
@@ -169,7 +172,7 @@ export function TopBar({
                             <span className="font-mono">{!proxyStatus ? '…' : proxyStatus.reachable ? `${proxyStatus.latency_ms}ms` : '—'}</span>
                         </div>
                     )}
-                    <Button variant="primary" onClick={onUploadClick} leadingIcon={<UploadCloud className={toolbarIcon} />} className="toolbar-upload-action">{t('common.upload')}</Button>
+                    <Button variant="primary" onClick={onUploadClick} leadingIcon={<UploadCloud className={toolbarIcon} />} className="toolbar-upload-action" title={uploadDestination && t('common.upload_to', { folder: uploadDestination })}>{uploadDestination && <span className="hidden max-w-48 truncate sm:inline">{t('common.upload_to', { folder: uploadDestination })}</span>}<span className={uploadDestination ? 'sm:hidden' : ''}>{t('common.upload')}</span></Button>
                     <div className="relative" ref={moreRef}>
                         <IconButton label={t('common.preferences')} onClick={toggleMore} aria-expanded={showMore}>
                             <MoreHorizontal className={toolbarIcon} />

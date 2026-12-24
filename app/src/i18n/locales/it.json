@@ -93,7 +93,18 @@
     "download_folder_to": "Scarica cartella in…",
     "upload_folder_picker": "Seleziona cartella da caricare",
     "show_in_folder": "Mostra nella cartella",
-    "webdav_settings": "Impostazioni WebDAV"
+    "webdav_settings": "Impostazioni WebDAV",
+    "upload_to": "Carica in: {{folder}}",
+    "empty_folder": "Questa cartella è vuota",
+    "empty_folder_hint": "Trascina qui i file o usa il pulsante qui sotto per caricarli dal computer.",
+    "load_failed": "Impossibile caricare i file",
+    "used_this_week": "Usato questa settimana:",
+    "syncing_messages": "Messaggi sincronizzati: {{count}}",
+    "results_count": "Risultati: {{count}}",
+    "results_for": "Risultati per “{{query}}”: {{count}}",
+    "zipping": "Compressione di “{{name}}”…",
+    "zip_queued": "“{{name}}” è in coda per il caricamento",
+    "zip_required": "Per caricare una cartella, attiva nelle impostazioni la compressione ZIP delle cartelle."
   },
   "existing_channel_help": {
     "title": "Usa un canale Telegram esistente",
@@ -687,7 +698,11 @@
     "adopt_matching": "Considera sincronizzati i file della stessa dimensione già presenti su entrambi i lati",
     "adopt_matching_help": "Altrimenti, i file presenti su entrambi i lati prima della prima sincronizzazione vengono elencati come conflitti.",
     "fast_scan": "Salta i file non modificati durante la scansione",
-    "fast_scan_help": "Un file con la stessa dimensione e ora di modifica non viene riletto. Ogni file viene comunque verificato ogni 6 ore."
+    "fast_scan_help": "Un file con la stessa dimensione e ora di modifica non viene riletto. Ogni file viene comunque verificato ogni 6 ore.",
+    "waiting_schedule": "In attesa delle ore scelte",
+    "hours": "Lavora solo in certe ore",
+    "hours_help": "Fuori da queste ore non inizia nulla di nuovo. Un file già in copia viene completato.",
+    "speed_limit": "Limite di velocità dei backup in KB/s (0 = illimitato)"
   },
   "playback": {
     "off": "Disattivato",
@@ -1177,7 +1192,6 @@
     "delete_files": "Elimina file",
     "delete_files_question": "Eliminare i file selezionati ({{count}})?",
     "delete_all": "Elimina tutti",
-    "deleted_count": "File eliminati: {{count}}",
     "delete_failed_count": "File non eliminati: {{count}}",
     "renamed": "Rinominato in \"{{name}}\"",
     "move_one_source": "Sposta i file da una sola cartella di origine alla volta.",
@@ -1195,8 +1209,7 @@
     "share_failed": "Impossibile condividere {{name}}: {{error}}",
     "share_links_failed": "Impossibile generare link di condivisione",
     "link_copied": "Link copiato negli appunti",
-    "share_failed_copied": "Condivisione non riuscita, ma il link è stato copiato",
-    "file_deleted": "File eliminato"
+    "share_failed_copied": "Condivisione non riuscita, ma il link è stato copiato"
   },
   "transfer_copy": {
     "queue_load_error": "Impossibile caricare la coda dei trasferimenti desktop.",
@@ -1516,7 +1529,8 @@
     "password": "Verifica della password non riuscita.",
     "verify_bundle": "Controlla la passphrase e la tua copia del pacchetto.",
     "replace_keys": "Nel pacchetto mancano delle chiavi. Sostituendo la cassaforte potresti rendere illeggibili i file che le usano. Continuare?",
-    "file_limit": "Il file supera il limite di dimensione di Telegram (2 GB, o 4 GB con Telegram Premium). Dividilo prima del caricamento."
+    "file_limit": "Il file supera il limite di dimensione di Telegram (2 GB, o 4 GB con Telegram Premium). Dividilo prima del caricamento.",
+    "empty_file": "Questo file è vuoto. Telegram non può archiviare file vuoti."
   },
   "backups": {
     "title": "Backup",
@@ -1538,7 +1552,21 @@
     "mode_both_desc": "Mantiene uguali i due lati: una modifica da una parte viene copiata sull'altra.",
     "deletions_hint": "I file eliminati non vengono rimossi dall'altro lato a meno che tu non lo attivi.",
     "more_options": "Altre opzioni",
-    "started": "Backup avviato"
+    "started": "Backup avviato",
+    "restore": "Ripristina da Telegram",
+    "restore_folder": "Scegli dove mettere i file su questo computer",
+    "restore_source": "Scegli la cartella Telegram da ripristinare",
+    "restore_plan": "Controlla cosa verrà copiato",
+    "restore_hint": "Usa una cartella vuota. In Telegram non cambia nulla. Sblocca prima la cassaforte se ci sono file protetti.",
+    "restore_started": "Ripristino avviato",
+    "check": "Controlla",
+    "check_matching": "File corrispondenti: {{count}}",
+    "check_only_local": "Solo su questo computer: {{count}}",
+    "check_only_remote": "Solo in Telegram: {{count}}",
+    "check_different": "Diversi o non ancora sincronizzati: {{count}}",
+    "check_locked": "File protetti non controllati perché la cassaforte è bloccata: {{count}}",
+    "continue_here": "Esegui il backup da questo computer",
+    "continued": "Ora il backup di questa cartella parte da questo computer"
   },
   "shell": {
     "auth": {
@@ -1570,5 +1598,16 @@
     "pair_dark": "Stile con dispositivo scuro",
     "cycle": "Stile: {{name}}",
     "accents": "Palette di accento"
+  },
+  "trash": {
+    "title": "Cestino",
+    "description": "I file eliminati restano qui per 30 giorni, poi vengono rimossi definitivamente da Telegram. Fino ad allora restano visibili sugli altri dispositivi.",
+    "empty": "Il cestino è vuoto.",
+    "restore": "Ripristina",
+    "delete_forever": "Elimina definitivamente",
+    "empty_trash": "Svuota cestino",
+    "forever_question": "File da eliminare definitivamente: {{count}}. L’operazione non può essere annullata.",
+    "moved": "Spostati nel cestino: {{count}}",
+    "hint": "Il ripristino dal cestino è possibile per 30 giorni."
   }
 }

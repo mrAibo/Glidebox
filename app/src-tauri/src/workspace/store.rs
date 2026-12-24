@@ -346,6 +346,32 @@ impl Store {
             &[kind.into(), id.into()],
         )
     }
+    /// Files that are in the trash, or were deleted from it: Telegram can
+    /// still report them, but no listing may show them.
+    pub fn trashed(&self, folder: Option<i64>) -> Result<std::collections::HashSet<i32>> {
+        let prefix = folder.map_or("saved".into(), |id| id.to_string());
+        let mut statement = self
+            .db
+            .prepare(
+                "SELECT id FROM workspace_records WHERE kind='removal' AND id>=? AND id<?
+                 AND json_extract(value,'$.status') IN ('pending','deleting','deleted')",
+            )
+            .map_err(|e| e.to_string())?;
+        statement
+            .bind(
+                &[
+                    (1, format!("{prefix}:").as_str()),
+                    (2, format!("{prefix};").as_str()),
+                ][..],
+            )
+            .map_err(|e| e.to_string())?;
+        let mut ids = std::collections::HashSet::new();
+        while statement.next().map_err(|e| e.to_string())? == State::Row {
+            let key: String = statement.read(0).map_err(|e| e.to_string())?;
+            ids.extend(key.rsplit(':').next().and_then(|id| id.parse::<i32>().ok()));
+        }
+        Ok(ids)
+    }
     pub fn remember_files(
         &self,
         files: &[FileMetadata],

@@ -9,13 +9,14 @@ import type { TelegramFolder } from '../../../types';
 import type { SyncDirection, SyncPair, SyncPairStatus, SyncPreview, SyncPreviewRequest } from '../../../types/sync';
 import { previewSyncPair } from '../../../services/syncService';
 import { userFacingError } from '../../../services/userFacingError';
+import { SyncLimitsForm } from './SyncLimitsForm';
 import { SyncPlanPreview } from './SyncPlanPreview';
 
 export const DEFAULT_IGNORES = '.git/\nnode_modules/\n.DS_Store';
 
 export function SyncSettingsPanel() {
   const { t } = useTranslation();
-  const { ownerId, settings, pairs, status, setEnabled, setScanner, addPair, updatePair, setPairActive, removePair } = useSync();
+  const { ownerId, settings, pairs, status, setEnabled, setScanner, setLimits, addPair, updatePair, setPairActive, removePair } = useSync();
   const [folders, setFolders] = useState<TelegramFolder[]>([]);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [channelId, setChannelId] = useState<number | ''>('');
@@ -122,6 +123,7 @@ export function SyncSettingsPanel() {
     if (current?.phase === 'scanning') return t('syncPreview.scanning');
     if (current?.phase === 'syncing') return t('syncPreview.syncing');
     if (current?.phase === 'waiting' && current.waitReason === 'telegram') return t('syncPreview.waiting_telegram');
+    if (current?.phase === 'waiting' && current.waitReason === 'schedule') return t('syncPreview.waiting_schedule');
     return current?.phase === 'ready' ? t('syncPreview.ready') : t('syncPreview.waiting');
   };
 
@@ -140,6 +142,7 @@ export function SyncSettingsPanel() {
       <label className="flex items-start gap-2 text-xs leading-5 text-app-text"><input type="checkbox" disabled={busy || settings.isLoading} checked={fastScan} onChange={event => void runAction(() => setScanner(event.target.checked ? 'incremental' : 'full'))} aria-describedby="sync-fast-scan-help" className="mt-1 accent-app-accent" />{t('syncPreview.fast_scan')}</label>
       <p id="sync-fast-scan-help" className="mt-1 text-xs leading-5 text-app-text-tertiary">{t('syncPreview.fast_scan_help')}</p>
     </div>
+    {settings.data && <SyncLimitsForm key={ownerId} settings={settings.data} disabled={busy} onSave={limits => void runAction(async () => { await setLimits(limits); toast.success(t('settings.saved')); })} />}
     <div className="space-y-3">{(pairs.data ?? []).map(pair => {
       const current = status.data?.pairs?.find(value => value.pairId === pair.id);
       return <div key={pair.id} className="quiet-surface space-y-2 p-3">

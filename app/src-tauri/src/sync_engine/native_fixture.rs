@@ -21,6 +21,7 @@ use tokio::sync::Notify;
 #[derive(Default)]
 struct Channel {
     files: Vec<RemoteFile>,
+    contents: HashMap<i32, Vec<u8>>,
     last_id: i32,
     /// Every delete fails while set, like a dead network.
     deletes_fail: bool,
@@ -37,6 +38,10 @@ pub(crate) struct NativeSyncFixture {
     owner: Mutex<Option<i64>>,
     remote: Mutex<HashMap<i64, FileTree>>,
     channel: Mutex<Option<Channel>>,
+    /// How long every upload takes, and how many ran at the same time.
+    upload_delay_ms: AtomicUsize,
+    uploads_running: AtomicUsize,
+    uploads_peak: AtomicUsize,
     pub scans: AtomicUsize,
     pub probes: AtomicUsize,
     history: Mutex<Vec<Value>>,
@@ -55,6 +60,9 @@ impl NativeSyncFixture {
             owner: Mutex::new(None),
             remote: Mutex::new(remote),
             channel: Mutex::new(None),
+            upload_delay_ms: AtomicUsize::new(0),
+            uploads_running: AtomicUsize::new(0),
+            uploads_peak: AtomicUsize::new(0),
             scans: AtomicUsize::new(0),
             probes: AtomicUsize::new(0),
             history: Mutex::new(Vec::new()),
@@ -123,6 +131,27 @@ impl NativeSyncFixture {
         if let Some(remove) = request["removeNextUpload"].as_bool() {
             channel.remove_next_upload = remove;
         }
+        if let Some(delay) = request["uploadDelayMs"].as_u64() {
+            self.upload_delay_ms.store(delay as usize, Ordering::SeqCst);
+        }
+        if request["peakUploads"] == true {
+            return Ok(json!(self.uploads_peak.load(Ordering::SeqCst)));
+        }
+        // A protected file of another computer, whose path only the vault knows.
+        if request["addProtected"] == true {
+            channel.last_id += 1;
+            channel.files.push(RemoteFile {
+                message_id: channel.last_id,
+                caption: String::new(),
+                document_name: Some("fixture.tdenc".into()),
+                media_id: 9_000 + i64::from(channel.last_id),
+                file_size: 100,
+                created_at: 1_700_000_000,
+                edited_at: None,
+                sync_path: None,
+                plaintext_size: None,
+            });
+        }
         // A message removed behind the application's back.
         if let Some(id) = request["removeMessage"].as_i64() {
             channel
@@ -145,14 +174,24 @@ impl NativeSyncFixture {
         self.channel.lock().unwrap().is_some()
     }
 
-    /// Store the file as a new message named after its file name, as Telegram
-    /// does for an upload that has not been renamed yet.
-    pub fn upload(&self, path: &Path, relative_path: &str) -> Result<i32, String> {
+    /// Store the file as a new message. Its relative path is the caption, sent
+    /// together with the file.
+    pub async fn upload(&self, path: &Path, relative_path: &str) -> Result<i32, String> {
+        let running = self.uploads_running.fetch_add(1, Ordering::SeqCst) + 1;
+        self.uploads_peak.fetch_max(running, Ordering::SeqCst);
+        let delay = self.upload_delay_ms.load(Ordering::SeqCst) as u64;
+        tokio::time::sleep(Duration::from_millis(delay)).await;
+        self.uploads_running.fetch_sub(1, Ordering::SeqCst);
+        self.store(path, relative_path)
+    }
+
+    fn store(&self, path: &Path, relative_path: &str) -> Result<i32, String> {
         let mut guard = self.channel.lock().unwrap();
         let channel = guard.as_mut().ok_or("No fixture channel")?;
         let file_size = std::fs::metadata(path)
             .map_err(|error| error.to_string())?
             .len();
+        let content = std::fs::read(path).map_err(|error| error.to_string())?;
         if let Some(bytes) = channel.edit_next_upload.take() {
             std::fs::write(path, bytes).map_err(|error| error.to_string())?;
         }
@@ -161,9 +200,10 @@ impl NativeSyncFixture {
         }
         channel.last_id += 1;
         let message_id = channel.last_id;
+        channel.contents.insert(message_id, content);
         channel.files.push(RemoteFile {
             message_id,
-            caption: String::new(),
+            caption: relative_path.to_string(),
             document_name: relative_path.rsplit('/').next().map(str::to_owned),
             media_id: 9_000 + i64::from(message_id),
             file_size,
@@ -175,18 +215,13 @@ impl NativeSyncFixture {
         Ok(message_id)
     }
 
-    /// Sync writes the relative path into the caption of an uploaded file.
-    pub fn rename(&self, message_id: i32, relative_path: &str) -> Result<(), String> {
-        let mut guard = self.channel.lock().unwrap();
-        let channel = guard.as_mut().ok_or("No fixture channel")?;
-        let file = channel
-            .files
-            .iter_mut()
-            .find(|file| file.message_id == message_id)
+    pub fn download(&self, message_id: i32, destination: &Path) -> Result<(), String> {
+        let guard = self.channel.lock().unwrap();
+        let content = guard
+            .as_ref()
+            .and_then(|channel| channel.contents.get(&message_id))
             .ok_or("The file was not found; refresh the folder")?;
-        file.caption = relative_path.to_string();
-        file.edited_at = Some(file.created_at + 1);
-        Ok(())
+        std::fs::write(destination, content).map_err(|error| error.to_string())
     }
 
     /// Same answers as the production delete: a missing message is reported as
@@ -248,6 +283,7 @@ impl NativeSyncFixture {
                                     || !pair["lastError"].is_null()
                             })
                     }
+                    Some("schedule") => pairs.iter().any(|pair| pair["waitReason"] == "schedule"),
                     Some("ready") => {
                         !pairs.is_empty()
                             && pairs.iter().all(|pair| {

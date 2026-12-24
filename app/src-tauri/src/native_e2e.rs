@@ -1755,6 +1755,11 @@ impl Driver {
             | "inventory_watch_finish"
             | "inventory_timer_lifecycle"
             | "inventory_deadline"
+            | "trash_files"
+            | "trash_restore"
+            | "trash_expire"
+            | "trash_process"
+            | "trash_forget_folder"
             | "legacy_inventory_write" => self.dispatch_inventory(request).await,
             "heic_pin_gate"
             | "heic_pin_start"
@@ -1869,6 +1874,9 @@ impl Driver {
             | "sync_record"
             | "sync_execute"
             | "sync_channel"
+            | "sync_set_limits"
+            | "sync_check"
+            | "sync_forget_pair"
             | "sync_pass"
             | "sync_orphans"
             | "zip_folder_fixture"
@@ -2460,6 +2468,92 @@ impl Driver {
                     }],
                 )
                 .await?;
+                Ok(json!(true))
+            }
+            "trash_files" => {
+                let account = AccountGuard::open(&self.root, Some(text(&request, "owner")?))?;
+                let folder = request["folder"].as_i64();
+                let store = Store::open(&account.root, account.owner)?;
+                let items = request["ids"]
+                    .as_array()
+                    .ok_or("Missing ids")?
+                    .iter()
+                    .map(|id| {
+                        let id = id.as_i64().ok_or("Invalid id")?;
+                        let file = serde_json::from_value(json!({
+                            "id": id, "folder_id": folder, "name": format!("File {id}"), "size": 1,
+                            "mime_type": null, "file_ext": null, "created_at": "", "icon_type": "file"
+                        }))
+                        .map_err(error)?;
+                        store.remember_files(&[file], "Folder", "trash-fixture")?;
+                        let key = crate::workspace::store::file_key(folder, id);
+                        let file = store.file(&key)?.ok_or("Missing file")?;
+                        Ok((file, format!("fingerprint {id}")))
+                    })
+                    .collect::<Result<Vec<_>, String>>()?;
+                drop(store);
+                crate::workspace::cleanup::discard(
+                    &account,
+                    items,
+                    crate::workspace::cleanup::TRASH_DAYS,
+                    request["now"].as_i64().ok_or("Missing now")?,
+                )
+                .await?;
+                Ok(json!(true))
+            }
+            "trash_restore" => {
+                let account = AccountGuard::open(&self.root, Some(text(&request, "owner")?))?;
+                let restored =
+                    crate::workspace::cleanup::bring_back(&account, text(&request, "key")?)?;
+                serde_json::to_value(restored).map_err(error)
+            }
+            "trash_expire" => {
+                let account = AccountGuard::open(&self.root, Some(text(&request, "owner")?))?;
+                crate::workspace::cleanup::expire(
+                    &Store::open(&account.root, account.owner)?,
+                    &[text(&request, "key")?.to_string()],
+                    request["now"].as_i64().ok_or("Missing now")?,
+                )?;
+                Ok(json!(true))
+            }
+            "trash_process" => {
+                // Telegram's answers are controlled; the claim, the outcome and
+                // the listing filter are the application's own.
+                use crate::workspace::cleanup;
+                let account = AccountGuard::open(&self.root, Some(text(&request, "owner")?))?;
+                let now = request["now"].as_i64().ok_or("Missing now")?;
+                let mut due = cleanup::list(&Store::open(&account.root, account.owner)?)?;
+                due.retain(|removal| cleanup::is_due(removal, now));
+                let remote = serde_json::from_value(request["remote"].clone()).map_err(error)?;
+                let deleted = std::sync::Mutex::new(Vec::new());
+                cleanup::process_batch(
+                    &account.root,
+                    account.owner,
+                    due,
+                    &remote,
+                    || account.validate(),
+                    |ids| async {
+                        deleted.lock().map_err(error)?.extend(ids);
+                        if request["fail"] == true {
+                            return Err("offline".into());
+                        }
+                        Ok(())
+                    },
+                )
+                .await?;
+                crate::file_inventory::changed(&account, request["folder"].as_i64(), &[])?;
+                let removals: Vec<_> = cleanup::list(&Store::open(&account.root, account.owner)?)?
+                    .into_iter()
+                    .map(|removal| json!([removal.key, removal.status, removal.error]))
+                    .collect();
+                Ok(json!({"requested": *deleted.lock().map_err(error)?, "removals": removals}))
+            }
+            "trash_forget_folder" => {
+                let account = AccountGuard::open(&self.root, Some(text(&request, "owner")?))?;
+                crate::workspace::cleanup::forget_folder(
+                    &account,
+                    request["folder"].as_i64().ok_or("Missing folder")?,
+                )?;
                 Ok(json!(true))
             }
             "inventory_upload_published" => {
@@ -3798,6 +3892,11 @@ impl Driver {
                     })
                     .collect::<Result<Vec<_>, String>>()?;
                 let account = AccountGuard::open(&self.root, None)?;
+                let direction = if request["backup"] == true {
+                    crate::traffic::Direction::Backup
+                } else {
+                    crate::traffic::Direction::Upload
+                };
                 let holds = (0..copies)
                     .map(|_| {
                         crate::bandwidth::BandwidthReservation::upload(
@@ -3820,7 +3919,7 @@ impl Driver {
                             crate::traffic::Traffic {
                                 network,
                                 account: account.clone(),
-                                direction: crate::traffic::Direction::Upload,
+                                direction,
                             },
                         );
                         let mut options = std::fs::OpenOptions::new();
@@ -5381,6 +5480,30 @@ impl Driver {
                                 .await
                                 .map(|jobs| jobs.len().to_string())
                             }
+                            // The webview's "pause/resume/cancel all uploads".
+                            "pause_all" | "resume_all" | "cancel_all" => {
+                                use crate::transfer_engine as engine;
+                                let uploads = engine::TransferDirection::Upload;
+                                let owner = Some(owner.to_string());
+                                let state = app.state::<Arc<engine::TransferEngine>>();
+                                let jobs = match call.as_str() {
+                                    "pause_all" => {
+                                        engine::cmd_transfer_pause_all(uploads, owner, state).await
+                                    }
+                                    "resume_all" => {
+                                        engine::cmd_transfer_resume_all(uploads, owner, state).await
+                                    }
+                                    _ => {
+                                        engine::cmd_transfer_cancel_all(uploads, owner, state).await
+                                    }
+                                }?;
+                                serde_json::to_string(&jobs).map_err(error)
+                            }
+                            "queue" => {
+                                let engine =
+                                    app.state::<Arc<crate::transfer_engine::TransferEngine>>();
+                                serde_json::to_string(&engine.snapshot().await).map_err(error)
+                            }
                             "upload" => {
                                 crate::commands::fs::upload_local_file(
                                     path.ok_or("Missing path")?,
@@ -5601,6 +5724,40 @@ impl Driver {
                 let app = self.sync_app()?;
                 app.state::<Arc<NativeSyncFixture>>()
                     .configure_channel(&request)
+            }
+            "sync_set_limits" => {
+                let limits: sync_config::SyncLimits =
+                    serde_json::from_value(request["limits"].clone()).map_err(error)?;
+                let value = serde_json::to_string(&limits.validated()?).map_err(error)?;
+                crate::db::with_connection(crate::db::init_db_at(&self.root)?, move |connection| {
+                    sync_config::write_limits(connection, &value)
+                })
+                .await?;
+                Ok(json!(true))
+            }
+            "sync_forget_pair" => {
+                // Models another computer: no mapping, no records.
+                let pair_id = request["pairId"].as_i64().ok_or("Missing pairId")?;
+                crate::db::with_connection(crate::db::init_db_at(&self.root)?, move |connection| {
+                    connection
+                        .execute(format!(
+                            "DELETE FROM sync_state WHERE pair_id = {pair_id};
+                                 DELETE FROM sync_pairs WHERE id = {pair_id};"
+                        ))
+                        .map_err(error)
+                })
+                .await?;
+                Ok(json!(true))
+            }
+            "sync_check" => {
+                let pair_id = request["pairId"].as_i64().ok_or("Missing pairId")?;
+                let app = self.sync_app()?.handle().clone();
+                let db = crate::db::init_db_at(&self.root)?;
+                let account = AccountGuard::open(&self.root, Some("101"))?;
+                serde_json::to_value(
+                    sync_engine::check::check_pair(&app, &db, pair_id, &account).await?,
+                )
+                .map_err(error)
             }
             "sync_pass" => {
                 // One full production pass of the mapping (orphan retry, scan,

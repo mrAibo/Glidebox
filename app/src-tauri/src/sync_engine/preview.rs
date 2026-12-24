@@ -223,7 +223,10 @@ pub async fn preview_pair(
     // A preview is read-only: it neither resolves conflicts nor retries remote
     // cleanup. Its cancellation channel is independent of automatic sync.
     let (_preview_shutdown, shutdown) = tokio::sync::watch::channel(false);
-    let mut remote = super::scan_remote(app, &pair, &synced, shutdown, &account).await?;
+    let super::RemoteScan {
+        tree: mut remote,
+        locked,
+    } = super::scan_remote(app, &pair, &synced, shutdown, &account).await?;
     account.validate()?;
     super::retain_tree_paths(&mut local, &mut remote, &mut synced, &pair.preferences);
     // Mirror what execution will do, without persisting anything.
@@ -231,29 +234,44 @@ pub async fn preview_pair(
     if pair.preferences.adopt_matching_files {
         planner::adopt_matching_files(&local, &remote, &mut synced);
     }
-    let operations = planner::operations_for_policy(
+    let mut operations = planner::operations_for_policy(
         &local,
         &remote,
         &synced,
         &pair.sync_direction,
         pair.preferences.propagate_deletions,
     );
+    let settings = config::load_settings(db.clone()).await?;
+    let mut pause_reasons = Vec::new();
+    let mut warnings = Vec::new();
+    if locked > 0 && pair.sync_direction != "upload_only" {
+        warnings.push(super::locked_files_message(locked));
+    }
+    if operations
+        .iter()
+        .any(|operation| matches!(operation, SyncOperation::Upload { .. }))
+    {
+        match super::executor::upload_protection_mode(app, &settings) {
+            Err(reason) => pause_reasons.push(reason),
+            Ok(None) => {
+                let skipped = super::drop_empty_uploads(&mut operations);
+                if skipped > 0 {
+                    warnings.push(format!(
+                        "Empty files are skipped because Telegram cannot store them: {skipped}"
+                    ));
+                }
+            }
+            Ok(Some(_)) => {}
+        }
+    }
     let (counts, entries) =
         summarize_operations(&operations, &local, &remote, &pair.sync_direction);
-    let mut pause_reasons = Vec::new();
     if let Err(error) = planner::enforce_mass_deletion(operations.clone(), &synced) {
         pause_reasons.push(error.to_string());
     }
     if counts.conflicts > 0 && pair.preferences.pause_on_conflicts {
         pause_reasons.push("This mapping will pause until its conflicts are resolved".into());
     }
-    let settings = config::load_settings(db.clone()).await?;
-    if counts.uploads > 0 {
-        if let Err(reason) = super::executor::upload_protection_mode(app, &settings) {
-            pause_reasons.push(reason);
-        }
-    }
-    let mut warnings = Vec::new();
     if existing
         .as_ref()
         .is_some_and(|pair| pair.account_owner.is_none())

@@ -182,13 +182,7 @@ pub async fn cmd_move_files(
         log::warn!("Remote move succeeded but its account cache could not be updated: {error}");
     }
     if let Err(error) = outcome {
-        let error = match error {
-            BatchError::Forward(error) => format!("Forward failed: {error}"),
-            BatchError::DeleteOriginal(error) => format!("Delete original failed: {error}"),
-            BatchError::Account(error)
-            | BatchError::Incomplete(error)
-            | BatchError::Delete(error) => error,
-        };
+        let error = error.into_message();
         return Err(if done == 0 {
             error
         } else {
@@ -214,6 +208,16 @@ pub(crate) enum BatchError {
     Incomplete(String),
     DeleteOriginal(String),
     Delete(String),
+}
+
+impl BatchError {
+    fn into_message(self) -> String {
+        match self {
+            Self::Forward(error) => format!("Forward failed: {error}"),
+            Self::DeleteOriginal(error) => format!("Delete original failed: {error}"),
+            Self::Account(error) | Self::Incomplete(error) | Self::Delete(error) => error,
+        }
+    }
 }
 
 /// Split a selection into requests Telegram accepts, each message once.

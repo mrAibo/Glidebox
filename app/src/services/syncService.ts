@@ -1,9 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { ConflictResolution, SyncConflict, SyncPair, SyncPairSaveOptions, SyncPreview, SyncPreviewRequest, SyncSettings, SyncStatus } from '../types/sync';
+import type { ConflictResolution, SyncConflict, SyncLimits, SyncPair, SyncPairCheck, SyncPairSaveOptions, SyncPreview, SyncPreviewRequest, SyncSettings, SyncStatus } from '../types/sync';
 
 export const getSyncSettings = (ownerId: string) => invoke<SyncSettings>('cmd_get_sync_settings', { ownerId });
 export const toggleSync = (enabled: boolean, ownerId: string) => invoke<SyncSettings>('cmd_toggle_sync', { enabled, ownerId });
 export const setSyncScanner = (scanner: NonNullable<SyncSettings['scanner']>, ownerId: string) => invoke<SyncSettings>('cmd_set_sync_scanner', { scanner, ownerId });
+export const setSyncLimits = (limits: SyncLimits, ownerId: string) => invoke<SyncSettings>('cmd_set_sync_limits', { limits, ownerId });
+/** Compares both sides of a mapping without changing either. */
+export const checkSyncPair = (pairId: number, ownerId: string) => invoke<SyncPairCheck>('cmd_check_sync_pair', { pairId, ownerId });
 export const getSyncPairs = (ownerId: string) => invoke<SyncPair[]>('cmd_get_sync_pairs', { ownerId });
 export const addSyncPair = (localPath: string, channelId: number, label: string | undefined, options: SyncPairSaveOptions, ownerId: string) => invoke<SyncPair>('cmd_add_sync_pair', {
   localPath,

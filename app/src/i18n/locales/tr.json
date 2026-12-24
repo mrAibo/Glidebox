@@ -93,7 +93,18 @@
     "download_folder_to": "Klasörü şuraya indir…",
     "upload_folder_picker": "Yüklenecek klasörü seç",
     "show_in_folder": "Klasörde göster",
-    "webdav_settings": "WebDAV ayarları"
+    "webdav_settings": "WebDAV ayarları",
+    "upload_to": "Şuraya yükle: {{folder}}",
+    "empty_folder": "Bu klasör boş",
+    "empty_folder_hint": "Dosyaları buraya sürükleyin veya aşağıdaki düğmeyle bilgisayarınızdan yükleyin.",
+    "load_failed": "Dosyalar yüklenemedi",
+    "used_this_week": "Bu hafta kullanılan:",
+    "syncing_messages": "Eşitlenen mesajlar: {{count}}",
+    "results_count": "Sonuçlar: {{count}}",
+    "results_for": "“{{query}}” için sonuçlar: {{count}}",
+    "zipping": "“{{name}}” paketleniyor…",
+    "zip_queued": "“{{name}}” yükleme sırasında",
+    "zip_required": "Klasör yüklemek için Ayarlar’da klasörleri ZIP olarak paketlemeyi açın."
   },
   "existing_channel_help": {
     "title": "Mevcut bir Telegram kanalını kullanın",
@@ -860,7 +871,11 @@
     "adopt_matching": "Her iki tarafta da bulunan aynı boyuttaki dosyaları eşitlenmiş say",
     "adopt_matching_help": "Aksi halde ilk eşitlemeden önce iki tarafta da bulunan dosyalar çakışma olarak listelenir.",
     "fast_scan": "Tarama sırasında değişmemiş dosyaları atla",
-    "fast_scan_help": "Boyutu ve değiştirilme zamanı aynı olan dosya yeniden okunmaz. Yine de tüm dosyalar 6 saatte bir doğrulanır."
+    "fast_scan_help": "Boyutu ve değiştirilme zamanı aynı olan dosya yeniden okunmaz. Yine de tüm dosyalar 6 saatte bir doğrulanır.",
+    "waiting_schedule": "Seçilen saatler bekleniyor",
+    "hours": "Yalnızca belirli saatlerde çalış",
+    "hours_help": "Bu saatler dışında yeni bir şey başlamaz. Kopyalanmakta olan dosya tamamlanır.",
+    "speed_limit": "Yedekler için hız sınırı, KB/s (0 = sınırsız)"
   },
   "cleanup": {
     "large": "Büyük dosyalar",
@@ -1170,7 +1185,6 @@
     "delete_files": "Dosyaları sil",
     "delete_files_question": "Seçilen dosyalar ({{count}}) silinsin mi?",
     "delete_all": "Tümünü sil",
-    "deleted_count": "Silinen dosyalar: {{count}}",
     "delete_failed_count": "Silinemeyen dosyalar: {{count}}",
     "renamed": "Adı \"{{name}}\" olarak değiştirildi",
     "move_one_source": "Her seferinde tek bir kaynak klasördeki dosyaları taşıyın.",
@@ -1188,8 +1202,7 @@
     "share_failed": "{{name}} paylaşılamadı: {{error}}",
     "share_links_failed": "Paylaşım bağlantıları oluşturulamadı",
     "link_copied": "Bağlantı panoya kopyalandı",
-    "share_failed_copied": "Paylaşım başarısız oldu ancak bağlantı kopyalandı",
-    "file_deleted": "Dosya silindi"
+    "share_failed_copied": "Paylaşım başarısız oldu ancak bağlantı kopyalandı"
   },
   "transfer_copy": {
     "queue_load_error": "Masaüstü aktarım sırası yüklenemedi.",
@@ -1509,7 +1522,8 @@
     "password": "Parola doğrulanamadı.",
     "verify_bundle": "Parola ifadesini ve paketin elinizdeki kopyasını kontrol edin.",
     "replace_keys": "Pakette bazı anahtarlar eksik. Kasayı değiştirirseniz bu anahtarları kullanan dosyalar okunamayabilir. Devam edilsin mi?",
-    "file_limit": "Dosya Telegram boyut sınırını aşıyor (2 GB, Telegram Premium ile 4 GB). Yüklemeden önce bölün."
+    "file_limit": "Dosya Telegram boyut sınırını aşıyor (2 GB, Telegram Premium ile 4 GB). Yüklemeden önce bölün.",
+    "empty_file": "Bu dosya boş. Telegram boş dosyaları saklayamaz."
   },
   "backups": {
     "title": "Yedekler",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "İki yeri de aynı tutar; bir tarafta yapılan değişiklik diğerine kopyalanır.",
     "deletions_hint": "Silinen dosyalar, bunu açmadıkça diğer taraftan kaldırılmaz.",
     "more_options": "Diğer seçenekler",
-    "started": "Yedekleme başladı"
+    "started": "Yedekleme başladı",
+    "restore": "Telegram'dan geri yükle",
+    "restore_folder": "Dosyaların bu bilgisayarda nereye konacağını seçin",
+    "restore_source": "Geri yüklenecek Telegram klasörünü seçin",
+    "restore_plan": "Neyin kopyalanacağını kontrol edin",
+    "restore_hint": "Boş bir klasör kullanın. Telegram'da hiçbir şey değişmez. Korumalı dosyalar varsa önce kasanın kilidini açın.",
+    "restore_started": "Geri yükleme başladı",
+    "check": "Kontrol et",
+    "check_matching": "Eşleşen dosyalar: {{count}}",
+    "check_only_local": "Yalnızca bu bilgisayarda: {{count}}",
+    "check_only_remote": "Yalnızca Telegram'da: {{count}}",
+    "check_different": "Farklı veya henüz eşitlenmemiş: {{count}}",
+    "check_locked": "Kasa kilitli olduğu için kontrol edilmeyen korumalı dosyalar: {{count}}",
+    "continue_here": "Bu bilgisayardan yedekle",
+    "continued": "Bu klasör artık bu bilgisayardan yedekleniyor"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Cihaz koyuyken stil",
     "cycle": "Stil: {{name}}",
     "accents": "Vurgu paletleri"
+  },
+  "trash": {
+    "title": "Çöp kutusu",
+    "description": "Silinen dosyalar burada 30 gün kalır, ardından Telegram’dan kalıcı olarak kaldırılır. O zamana kadar diğer cihazlarda görünmeye devam eder.",
+    "empty": "Çöp kutusu boş.",
+    "restore": "Geri yükle",
+    "delete_forever": "Kalıcı olarak sil",
+    "empty_trash": "Çöp kutusunu boşalt",
+    "forever_question": "Kalıcı olarak silinecek dosya: {{count}}. Bu işlem geri alınamaz.",
+    "moved": "Çöp kutusuna taşındı: {{count}}",
+    "hint": "Çöp kutusundan 30 gün boyunca geri yüklenebilir."
   }
 }

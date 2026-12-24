@@ -1598,41 +1598,9 @@ impl TransferEngine {
         }
         let should_cancel =
             active && matches!(action, TransferAction::Pause | TransferAction::Cancel);
-        match action {
-            TransferAction::Pause if !job.status.is_terminal() => {
-                job.status = TransferStatus::Paused
-            }
-            TransferAction::Cancel if !job.status.is_terminal() => {
-                job.status = TransferStatus::Cancelled
-            }
-            TransferAction::Resume if job.status == TransferStatus::Paused => {
-                job.status = TransferStatus::Pending;
-                job.network_retries = 0;
-            }
-            TransferAction::Retry
-                if matches!(
-                    job.status,
-                    TransferStatus::Failed
-                        | TransferStatus::Cancelled
-                        | TransferStatus::WaitingForUnlock
-                        | TransferStatus::WaitingForNetwork
-                        | TransferStatus::Cooldown
-                ) =>
-            {
-                job.status = TransferStatus::Pending;
-                job.progress = 0;
-                job.transferred_bytes = 0;
-                // A manual retry gets a fresh automatic retry budget.
-                job.network_retries = 0;
-            }
-            _ => return Ok(job),
+        if !action.apply(&mut job) {
+            return Ok(job);
         }
-        job.error = None;
-        job.error_category = None;
-        job.retry_at = None;
-        job.speed_bytes_per_sec = 0;
-        job.revision = job.revision.saturating_add(1);
-        job.updated_at = now_millis();
         account.validate()?;
         commit_jobs(&self.store, &mut jobs, &[job.clone()]).await?;
         drop(jobs);
@@ -1652,25 +1620,67 @@ impl TransferEngine {
         action: TransferAction,
         expected: Option<&str>,
     ) -> Result<Vec<TransferJob>, String> {
+        let _mutation = self.mutation_lock.lock().await;
         let account = self.account(expected)?;
         let owner = account.owner.to_string();
-        let ids: Vec<_> = self
-            .jobs
-            .read()
-            .await
+        let active: std::collections::HashSet<String> =
+            self.active.lock().await.keys().cloned().collect();
+        // Held until every job is saved: nothing can start in between, and a
+        // failed write changes no job.
+        let mut jobs = self.jobs.write().await;
+        let mut selected: Vec<TransferJob> = jobs
             .values()
             .filter(|job| {
                 job.owner_id.as_deref() == Some(owner.as_str())
                     && job.direction == direction
                     && !job.status.is_terminal()
             })
-            .map(|job| job.id.clone())
+            .cloned()
             .collect();
-        let mut changed = Vec::new();
-        for id in ids {
-            changed.push(self.transition(&id, action, Some(&owner)).await?);
+        let mut updates = Vec::new();
+        let mut finished = Vec::new();
+        let mut stopped = Vec::new();
+        {
+            let pending = self.pending_commits.lock().await;
+            for job in &mut selected {
+                if let Some(result) = pending.get(&job.id) {
+                    // Already finished; only its result is still unsaved.
+                    let revision = job.revision.saturating_add(1);
+                    *job = result.clone();
+                    job.revision = revision;
+                    job.persistence_pending = false;
+                    finished.push(job.id.clone());
+                } else if action.apply(job) {
+                    if active.contains(&job.id)
+                        && matches!(action, TransferAction::Pause | TransferAction::Cancel)
+                    {
+                        stopped.push(job.id.clone());
+                    }
+                } else {
+                    continue;
+                }
+                updates.push(job.clone());
+            }
         }
-        Ok(changed)
+        account.validate()?;
+        if !updates.is_empty() {
+            commit_jobs(&self.store, &mut jobs, &updates).await?;
+        }
+        if !finished.is_empty() {
+            let mut pending = self.pending_commits.lock().await;
+            for id in &finished {
+                pending.remove(id);
+            }
+        }
+        drop(jobs);
+        for job in &updates {
+            self.emit_job(job);
+        }
+        for id in stopped {
+            let _ = commands::cmd_cancel_transfer(id, self.app.state::<TelegramState>()).await;
+        }
+        self.notify.notify_one();
+        Ok(selected)
     }
 
     async fn clear_terminal(
@@ -1992,6 +2002,44 @@ enum TransferAction {
     Cancel,
     Resume,
     Retry,
+}
+
+impl TransferAction {
+    /// Change the job as asked. Returns false when the action does not apply.
+    fn apply(self, job: &mut TransferJob) -> bool {
+        match self {
+            Self::Pause if !job.status.is_terminal() => job.status = TransferStatus::Paused,
+            Self::Cancel if !job.status.is_terminal() => job.status = TransferStatus::Cancelled,
+            Self::Resume if job.status == TransferStatus::Paused => {
+                job.status = TransferStatus::Pending;
+                job.network_retries = 0;
+            }
+            Self::Retry
+                if matches!(
+                    job.status,
+                    TransferStatus::Failed
+                        | TransferStatus::Cancelled
+                        | TransferStatus::WaitingForUnlock
+                        | TransferStatus::WaitingForNetwork
+                        | TransferStatus::Cooldown
+                ) =>
+            {
+                job.status = TransferStatus::Pending;
+                job.progress = 0;
+                job.transferred_bytes = 0;
+                // A manual retry gets a fresh automatic retry budget.
+                job.network_retries = 0;
+            }
+            _ => return false,
+        }
+        job.error = None;
+        job.error_category = None;
+        job.retry_at = None;
+        job.speed_bytes_per_sec = 0;
+        job.revision = job.revision.saturating_add(1);
+        job.updated_at = now_millis();
+        true
+    }
 }
 
 pub(crate) fn apply_failure(job: &mut TransferJob, error: String, now: i64) {

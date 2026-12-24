@@ -1,5 +1,5 @@
 {
-  "maxFindings": 273,
+  "maxFindings": 259,
   "areaBudgets": {
     "encryptionAndAccess": {
       "maxFindings": 0,
@@ -22,7 +22,7 @@
       ]
     },
     "transfersAndLocalServices": {
-      "maxFindings": 90,
+      "maxFindings": 72,
       "patterns": [
         "TransferCenter",
         "ShareDialog",
@@ -49,7 +49,7 @@
       ]
     },
     "other": {
-      "maxFindings": 138,
+      "maxFindings": 118,
       "patterns": []
     }
   },

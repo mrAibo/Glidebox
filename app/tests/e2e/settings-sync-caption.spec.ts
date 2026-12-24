@@ -43,6 +43,6 @@ test('settings sync restores the video filename-caption choice for the next uplo
   await tab('General').click();
   await expect(caption).not.toBeChecked();
   await page.keyboard.press('Escape');
-  await tab('Upload').click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   await expect.poll(async () => (await nativeCalls(page, 'cmd_transfer_enqueue_many')).at(-1)?.args.requests[0].videoFilenameCaption).toBe(false);
 });

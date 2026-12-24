@@ -93,7 +93,18 @@
     "download_folder_to": "Muat turun folder ke…",
     "upload_folder_picker": "Pilih folder untuk dimuat naik",
     "show_in_folder": "Tunjuk dalam folder",
-    "webdav_settings": "Tetapan WebDAV"
+    "webdav_settings": "Tetapan WebDAV",
+    "upload_to": "Muat naik ke: {{folder}}",
+    "empty_folder": "Folder ini kosong",
+    "empty_folder_hint": "Seret fail ke sini atau gunakan butang di bawah untuk memuat naik dari komputer anda.",
+    "load_failed": "Gagal memuatkan fail",
+    "used_this_week": "Digunakan minggu ini:",
+    "syncing_messages": "Mesej disegerakkan: {{count}}",
+    "results_count": "Hasil carian: {{count}}",
+    "results_for": "Hasil untuk “{{query}}”: {{count}}",
+    "zipping": "Membungkus “{{name}}”…",
+    "zip_queued": "“{{name}}” dalam giliran muat naik",
+    "zip_required": "Untuk memuat naik folder, hidupkan pembungkusan folder ke ZIP dalam Tetapan."
   },
   "existing_channel_help": {
     "title": "Gunakan saluran Telegram yang sedia ada",
@@ -860,7 +871,11 @@
     "adopt_matching": "Anggap fail bersaiz sama yang sudah ada di kedua-dua tempat sebagai telah disegerakkan",
     "adopt_matching_help": "Jika tidak, fail yang wujud di kedua-dua belah sebelum penyegerakan pertama disenaraikan sebagai konflik.",
     "fast_scan": "Langkau fail yang tidak berubah semasa mengimbas",
-    "fast_scan_help": "Fail dengan saiz dan masa ubah suai yang sama tidak dibaca semula. Setiap fail tetap disahkan setiap 6 jam."
+    "fast_scan_help": "Fail dengan saiz dan masa ubah suai yang sama tidak dibaca semula. Setiap fail tetap disahkan setiap 6 jam.",
+    "waiting_schedule": "Menunggu waktu yang dipilih",
+    "hours": "Bekerja hanya pada waktu tertentu",
+    "hours_help": "Di luar waktu ini tiada yang baharu bermula. Fail yang sedang disalin akan disiapkan.",
+    "speed_limit": "Had kelajuan sandaran dalam KB/s (0 = tanpa had)"
   },
   "cleanup": {
     "title": "Semak dan bersihkan",
@@ -1170,7 +1185,6 @@
     "delete_files": "Padam fail",
     "delete_files_question": "Padam fail yang dipilih ({{count}})?",
     "delete_all": "Padam semua",
-    "deleted_count": "Fail dipadam: {{count}}",
     "delete_failed_count": "Fail yang tidak dapat dipadam: {{count}}",
     "renamed": "Dinamakan semula kepada \"{{name}}\"",
     "move_one_source": "Pindahkan fail daripada satu folder sumber pada satu masa.",
@@ -1188,8 +1202,7 @@
     "share_failed": "Gagal berkongsi {{name}}: {{error}}",
     "share_links_failed": "Gagal menjana pautan perkongsian",
     "link_copied": "Pautan disalin ke papan klip",
-    "share_failed_copied": "Perkongsian gagal, tetapi pautan telah disalin",
-    "file_deleted": "Fail dipadam"
+    "share_failed_copied": "Perkongsian gagal, tetapi pautan telah disalin"
   },
   "transfer_copy": {
     "queue_load_error": "Baris gilir pemindahan desktop tidak dapat dimuatkan.",
@@ -1509,7 +1522,8 @@
     "password": "Kata laluan tidak dapat disahkan.",
     "verify_bundle": "Semak frasa laluan dan salinan berkas pemulihan anda.",
     "replace_keys": "Berkas ini tidak mengandungi semua kunci. Menggantikan peti besi boleh menyebabkan fail yang menggunakan kunci tersebut tidak dapat dibaca. Teruskan?",
-    "file_limit": "Fail melebihi had saiz Telegram (2 GB, atau 4 GB dengan Telegram Premium). Bahagikannya sebelum dimuat naik."
+    "file_limit": "Fail melebihi had saiz Telegram (2 GB, atau 4 GB dengan Telegram Premium). Bahagikannya sebelum dimuat naik.",
+    "empty_file": "Fail ini kosong. Telegram tidak dapat menyimpan fail kosong."
   },
   "backups": {
     "title": "Sandaran",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "Memastikan kedua-dua tempat sama, supaya perubahan di satu pihak disalin ke pihak lain.",
     "deletions_hint": "Fail yang dipadam tidak akan dibuang dari pihak lain melainkan anda menghidupkannya.",
     "more_options": "Lagi pilihan",
-    "started": "Sandaran dimulakan"
+    "started": "Sandaran dimulakan",
+    "restore": "Pulihkan dari Telegram",
+    "restore_folder": "Pilih tempat meletakkan fail pada komputer ini",
+    "restore_source": "Pilih folder Telegram untuk dipulihkan",
+    "restore_plan": "Semak apa yang akan disalin",
+    "restore_hint": "Gunakan folder kosong. Tiada apa berubah di Telegram. Buka kunci peti dahulu jika ada fail dilindungi.",
+    "restore_started": "Pemulihan dimulakan",
+    "check": "Semak",
+    "check_matching": "Fail sepadan: {{count}}",
+    "check_only_local": "Hanya pada komputer ini: {{count}}",
+    "check_only_remote": "Hanya di Telegram: {{count}}",
+    "check_different": "Berbeza atau belum disegerakkan: {{count}}",
+    "check_locked": "Fail dilindungi tidak disemak kerana peti terkunci: {{count}}",
+    "continue_here": "Sandarkan dari komputer ini",
+    "continued": "Folder ini kini disandarkan dari komputer ini"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Gaya apabila peranti gelap",
     "cycle": "Gaya: {{name}}",
     "accents": "Palet aksen"
+  },
+  "trash": {
+    "title": "Tong sampah",
+    "description": "Fail yang dipadam kekal di sini selama 30 hari, kemudian dibuang terus daripada Telegram. Sehingga itu, fail masih kelihatan pada peranti lain.",
+    "empty": "Tong sampah kosong.",
+    "restore": "Pulihkan",
+    "delete_forever": "Padam selamanya",
+    "empty_trash": "Kosongkan tong sampah",
+    "forever_question": "Fail untuk dipadam selamanya: {{count}}. Tindakan ini tidak boleh dibuat asal.",
+    "moved": "Dialihkan ke tong sampah: {{count}}",
+    "hint": "Pemulihan daripada tong sampah boleh dibuat selama 30 hari."
   }
 }

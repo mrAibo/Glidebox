@@ -155,6 +155,15 @@ pub async fn cmd_upload_file(
     .await
 }
 
+/// Which speed limits an upload is held to.
+fn upload_direction(from_sync: bool) -> crate::traffic::Direction {
+    if from_sync {
+        crate::traffic::Direction::Backup
+    } else {
+        crate::traffic::Direction::Upload
+    }
+}
+
 /// Upload a local file. `sync_path` is set by Folder Sync: the file's path
 /// inside its mapped folder, kept in a protected file's encrypted metadata.
 #[allow(clippy::too_many_arguments)] // The upload command's inputs plus the sync path.
@@ -312,6 +321,9 @@ pub(super) async fn cmd_upload_file_inner(
     let protection_mode = UploadProtectionMode::parse(protection_mode.as_deref())?;
     let video_upload_mode = VideoUploadMode::parse(video_upload_mode.as_deref())?;
     let is_encrypted = protection_mode != UploadProtectionMode::Standard;
+    if plaintext_size == 0 && !is_encrypted {
+        return Err(policy::EMPTY_FILE_MESSAGE.to_string());
+    }
 
     // Refuse before the file is read or encrypted, not after Telegram does.
     let size_limit = policy::telegram_max_file_size(transfer_account.is_premium());
@@ -494,7 +506,7 @@ pub(super) async fn cmd_upload_file_inner(
             crate::traffic::Traffic {
                 network: net_config.inner().clone(),
                 account: transfer_account.clone(),
-                direction: crate::traffic::Direction::Upload,
+                direction: upload_direction(sync_path.is_some()),
             },
         )
         .await?
@@ -516,7 +528,8 @@ pub(super) async fn cmd_upload_file_inner(
 
         let (media, caption) = (
             upload_publication::document(uploaded_file.clone(), None),
-            String::new(),
+            // Folder sync finds a file by the relative path in its caption.
+            sync_path.clone().unwrap_or_default(),
         );
         #[cfg(any(target_os = "android", target_os = "ios"))]
         let (media, caption) = match video_metadata.as_ref() {
@@ -901,7 +914,7 @@ pub(super) async fn cmd_upload_file_encrypted(
             crate::traffic::Traffic {
                 network: net_config.inner().clone(),
                 account: transfer_account.clone(),
-                direction: crate::traffic::Direction::Upload,
+                direction: upload_direction(sync_path.is_some()),
             },
         )
         .await?

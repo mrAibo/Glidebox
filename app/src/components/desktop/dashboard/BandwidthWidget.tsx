@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { BandwidthStats } from '../../../types';
 import { formatBytes } from '../../../utils';
 
@@ -6,6 +7,7 @@ interface BandwidthWidgetProps {
 }
 
 export function BandwidthWidget({ bandwidth }: BandwidthWidgetProps) {
+    const { t } = useTranslation();
     if (!bandwidth) return null;
 
     const totalBytes = bandwidth.up_bytes + bandwidth.down_bytes;
@@ -15,7 +17,7 @@ export function BandwidthWidget({ bandwidth }: BandwidthWidgetProps) {
     return (
         <div className="mt-1.5 space-y-1 text-metadata text-app-text-secondary">
             <div className="flex justify-between">
-                <span>Used this week:</span>
+                <span>{t('common.used_this_week')}</span>
             </div>
             <div className="h-1 w-full overflow-hidden rounded-full bg-app-border">
                 <div

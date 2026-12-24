@@ -93,7 +93,18 @@
     "download_folder_to": "Descargar carpeta en…",
     "upload_folder_picker": "Seleccionar carpeta para subir",
     "show_in_folder": "Mostrar en carpeta",
-    "webdav_settings": "Ajustes de WebDAV"
+    "webdav_settings": "Ajustes de WebDAV",
+    "upload_to": "Subir a: {{folder}}",
+    "empty_folder": "Esta carpeta está vacía",
+    "empty_folder_hint": "Arrastra archivos aquí o usa el botón de abajo para subirlos desde tu ordenador.",
+    "load_failed": "No se pudieron cargar los archivos",
+    "used_this_week": "Usado esta semana:",
+    "syncing_messages": "Mensajes sincronizados: {{count}}",
+    "results_count": "Resultados: {{count}}",
+    "results_for": "Resultados de «{{query}}»: {{count}}",
+    "zipping": "Comprimiendo «{{name}}»…",
+    "zip_queued": "«{{name}}» está en cola para subirse",
+    "zip_required": "Para subir una carpeta, activa en Ajustes la compresión de carpetas en ZIP."
   },
   "existing_channel_help": {
     "title": "Usar un canal de Telegram existente",
@@ -687,7 +698,11 @@
     "adopt_matching": "Tratar como sincronizados los archivos del mismo tamaño que ya están en ambos lados",
     "adopt_matching_help": "De lo contrario, los archivos presentes en ambos lados antes de la primera sincronización aparecen como conflictos.",
     "fast_scan": "Omitir archivos sin cambios al analizar",
-    "fast_scan_help": "Un archivo con el mismo tamaño y hora de modificación no se vuelve a leer. Aun así, todos los archivos se verifican cada 6 horas."
+    "fast_scan_help": "Un archivo con el mismo tamaño y hora de modificación no se vuelve a leer. Aun así, todos los archivos se verifican cada 6 horas.",
+    "waiting_schedule": "Esperando el horario elegido",
+    "hours": "Trabajar solo a ciertas horas",
+    "hours_help": "Fuera de este horario no empieza nada nuevo. El archivo en curso se termina de copiar.",
+    "speed_limit": "Límite de velocidad de las copias en KB/s (0 = sin límite)"
   },
   "playback": {
     "retry": "Reintentar",
@@ -1177,7 +1192,6 @@
     "delete_files": "Eliminar archivos",
     "delete_files_question": "¿Eliminar los archivos seleccionados ({{count}})?",
     "delete_all": "Eliminar todos",
-    "deleted_count": "Archivos eliminados: {{count}}",
     "delete_failed_count": "Archivos que no se pudieron eliminar: {{count}}",
     "renamed": "Nombre cambiado a \"{{name}}\"",
     "move_one_source": "Mueve archivos de una sola carpeta de origen cada vez.",
@@ -1195,8 +1209,7 @@
     "share_failed": "No se pudo compartir {{name}}: {{error}}",
     "share_links_failed": "No se pudo generar ningún enlace para compartir",
     "link_copied": "Enlace copiado al portapapeles",
-    "share_failed_copied": "No se pudo compartir, pero el enlace se ha copiado",
-    "file_deleted": "Archivo eliminado"
+    "share_failed_copied": "No se pudo compartir, pero el enlace se ha copiado"
   },
   "transfer_copy": {
     "queue_load_error": "No se pudo cargar la cola de transferencias de escritorio.",
@@ -1516,7 +1529,8 @@
     "password": "No se pudo verificar la contraseña.",
     "verify_bundle": "Comprueba la frase de contraseña y la copia del paquete.",
     "replace_keys": "Faltan claves en este paquete. Si sustituyes la bóveda, los archivos que usan esas claves podrían quedar ilegibles. ¿Continuar?",
-    "file_limit": "El archivo supera el límite de tamaño de Telegram (2 GB, o 4 GB con Telegram Premium). Divídelo antes de subirlo."
+    "file_limit": "El archivo supera el límite de tamaño de Telegram (2 GB, o 4 GB con Telegram Premium). Divídelo antes de subirlo.",
+    "empty_file": "Este archivo está vacío. Telegram no puede guardar archivos vacíos."
   },
   "backups": {
     "title": "Copias de seguridad",
@@ -1538,7 +1552,21 @@
     "mode_both_desc": "Mantiene ambos lugares iguales: un cambio en un lado se copia al otro.",
     "deletions_hint": "Los archivos eliminados no se borran del otro lado a menos que lo actives.",
     "more_options": "Más opciones",
-    "started": "Copia iniciada"
+    "started": "Copia iniciada",
+    "restore": "Restaurar desde Telegram",
+    "restore_folder": "Elige dónde guardar los archivos en este equipo",
+    "restore_source": "Elige la carpeta de Telegram que quieres restaurar",
+    "restore_plan": "Comprueba lo que se copiará",
+    "restore_hint": "Usa una carpeta vacía. En Telegram no cambia nada. Desbloquea antes la bóveda si hay archivos protegidos.",
+    "restore_started": "Restauración iniciada",
+    "check": "Comprobar",
+    "check_matching": "Archivos coincidentes: {{count}}",
+    "check_only_local": "Solo en este equipo: {{count}}",
+    "check_only_remote": "Solo en Telegram: {{count}}",
+    "check_different": "Diferentes o aún sin sincronizar: {{count}}",
+    "check_locked": "Archivos protegidos sin comprobar porque la bóveda está bloqueada: {{count}}",
+    "continue_here": "Hacer copia desde este equipo",
+    "continued": "Ahora se hace copia de esta carpeta desde este equipo"
   },
   "shell": {
     "auth": {
@@ -1570,5 +1598,16 @@
     "pair_dark": "Estilo con el dispositivo en oscuro",
     "cycle": "Estilo: {{name}}",
     "accents": "Paletas de acento"
+  },
+  "trash": {
+    "title": "Papelera",
+    "description": "Los archivos eliminados permanecen aquí 30 días y después se borran de Telegram para siempre. Hasta entonces, siguen visibles en otros dispositivos.",
+    "empty": "La papelera está vacía.",
+    "restore": "Restaurar",
+    "delete_forever": "Eliminar para siempre",
+    "empty_trash": "Vaciar papelera",
+    "forever_question": "Archivos que se eliminarán para siempre: {{count}}. No se puede deshacer.",
+    "moved": "Movidos a la papelera: {{count}}",
+    "hint": "Puedes restaurarlos desde la papelera durante 30 días."
   }
 }

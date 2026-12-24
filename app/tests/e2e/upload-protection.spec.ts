@@ -6,7 +6,7 @@ import { desktopFixture, nativeCalls } from './desktop-fixture';
 test('protected upload opens vault creation and cancellation never queues a file', async ({ page }) => {
   await desktopFixture(page, { encryptionReady: true, vaultState: 'none', pickedUploadPaths: ['/fixtures/Holiday.mp4'] });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /^Store & protect/ }).click();
   await expect(dialog.getByRole('heading', { name: 'Create Vault', exact: true })).toBeVisible();
@@ -23,7 +23,7 @@ test('a failed protection dialog reload preserves existing transfers and permits
   await desktopFixture(page, { encryptionReady: true, populatedTransfers: true, persistTransfersAcrossReload: true, pickedUploadPaths: ['/fixtures/Holiday.mp4'] });
   await page.route('**/components/shared/UploadProtectionDialog.tsx*', route => route.abort());
   await page.goto('/');
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('alert')).toBeVisible();
   expect(await nativeCalls(page, 'cmd_transfer_enqueue_many')).toHaveLength(0);
@@ -36,10 +36,10 @@ test('a failed protection dialog reload preserves existing transfers and permits
   const listCallsBeforeReload = (await nativeCalls(page, 'cmd_transfer_list')).length;
   await page.unroute('**/components/shared/UploadProtectionDialog.tsx*');
   await dialog.getByRole('button', { name: 'Reload app', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Upload', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as any).__desktopTest.jobs)).toEqual(jobsBeforeReload);
   await expect.poll(async () => (await nativeCalls(page, 'cmd_transfer_list')).length).toBeGreaterThan(listCallsBeforeReload);
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   await expect(dialog.getByRole('button', { name: /^Store Upload normally/ })).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(await nativeCalls(page, 'cmd_transfer_enqueue_many')).toHaveLength(0);

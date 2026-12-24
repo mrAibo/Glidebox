@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { MoreVertical, Check } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { TelegramFile } from '../../../types';
+import { previewFileKey } from '../../../services/previewNavigation';
 import { FileTypeTile } from '../../shared/FileTypeIcon';
 import { useVideoMetadata } from '../../../hooks/useVideoMetadata';
 import { useCachedVariants } from '../../../hooks/useCachedVariants';
@@ -17,16 +18,18 @@ interface FileListItemProps {
     onFileClick: (e: React.MouseEvent, file: TelegramFile) => void;
     handleContextMenu: (e: React.MouseEvent, file: TelegramFile) => void;
     disableDrag?: boolean;
+    onKeyDown: (e: React.KeyboardEvent, file: TelegramFile) => void;
 }
 
 export function FileListItem({
-    file, selectedIds, onFileClick, handleContextMenu, disableDrag = false
+    file, selectedIds, onFileClick, handleContextMenu, disableDrag = false, onKeyDown
 }: FileListItemProps) {
     const { t, i18n } = useTranslation();
     const timestamp = Date.parse(file.created_at || '');
     const dateLabel = Number.isFinite(timestamp) ? new Date(timestamp).toLocaleDateString(i18n.resolvedLanguage, { month: 'short', day: 'numeric', year: 'numeric' }) : (file.created_at || '—');
     const { isFolder } = describeFileActions(file);
-    const fileIds = selectedIds.includes(file.id) ? selectedIds : [file.id];
+    const selected = selectedIds.includes(file.id);
+    const fileIds = selected ? selectedIds : [file.id];
     const {
         attributes,
         listeners,
@@ -70,18 +73,23 @@ export function FileListItem({
     return (
         <div
             ref={setNodeRef}
-            data-file-row
+            data-file-row={previewFileKey(file)}
             onClick={(e) => onFileClick(e, file)}
             onContextMenu={(e) => handleContextMenu(e, file)}
             style={{ opacity: isDragging ? 0.45 : undefined }}
             {...(!isFolder ? attributes : {})}
             {...(!isFolder ? listeners : {})}
-            onKeyDown={event => { if (!isFolder && event.target === event.currentTarget) listeners?.onKeyDown?.(event); }}
+            // The keyboard selects and opens here; moving files is in the menu.
+            onKeyDown={event => { if (event.target === event.currentTarget) onKeyDown(event, file); }}
+            tabIndex={0}
             aria-disabled={undefined}
+            aria-describedby={undefined}
+            aria-roledescription={undefined}
+            aria-description={selected ? t('workspace.selected_count', { count: 1 }) : undefined}
             role="group"
             aria-label={file.name}
             className={`group grid h-[var(--metric-list-row)] cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_2rem] items-center gap-3 rounded-control px-3 transition-colors hover:bg-app-hover sm:grid-cols-[1.75rem_minmax(0,2fr)_6rem_8rem_2rem]
-                ${selectedIds.includes(file.id) ? 'bg-app-selected' : ''}
+                ${selected ? 'bg-app-selected' : ''}
                 ${isFileDragOver ? 'bg-app-selected ring-2 ring-inset ring-app-accent' : ''}
             `}
         >

@@ -11,6 +11,12 @@ export function scheduleRemoval(ownerId: string, keys: string[], retentionDays: 
     return invoke('cmd_cleanup_schedule', { ownerId, keys, retentionDays });
 }
 export function restoreRemoval(ownerId: string, key: string): Promise<Removal> { return invoke('cmd_cleanup_restore', { ownerId, key }); }
+/** Move files of one folder to the trash; files missing from `trashed` stay in place. */
+export function trashFiles(ownerId: string, folderId: number | null, messageIds: number[]): Promise<{ trashed: number[]; error: string | null }> {
+    return invoke('cmd_trash_files', { ownerId, messageIds, folderId });
+}
+/** Delete trashed files now instead of at their deadline. */
+export function purgeRemovals(ownerId: string, keys: string[]): Promise<Removal[]> { return invoke('cmd_trash_purge', { ownerId, keys }); }
 export type CleanupView = 'duplicates' | 'large' | 'old';
 export function cleanupCandidates(files: WorkspaceFile[], view: CleanupView, now = Date.now()): WorkspaceFile[] {
     if (view === 'large') return files.filter(file => file.size >= 100 * 1024 * 1024).sort((a, b) => b.size - a.size);

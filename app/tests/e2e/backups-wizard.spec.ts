@@ -74,3 +74,56 @@ test('the sidebar offers Backups and Free up space, and every storage insight is
   await nav.getByRole('button', { name: 'Pinned', exact: true }).click();
   await expect(nav.getByRole('button', { name: 'Pinned', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('a backup is restored on a new computer, checked, and then continued from there', async ({ page }) => {
+  await desktopFixture(page, { syncStatus: { enabled: true, running: false, activePairs: 1, pendingOps: 0, conflicts: 0, lastError: null, pairs: [{ pairId: 1, phase: 'ready', pendingOps: 0, conflicts: 0, lastError: null, lastCheckedAt: null }] } });
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Backups/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Backups' });
+  await dialog.getByRole('button', { name: 'Restore from Telegram' }).click();
+  await expect(dialog.getByText('Use an empty folder.', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Select a local folder' }).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.getByRole('button', { name: 'Create Folder' })).toHaveCount(0);
+  await dialog.getByLabel('Select Telegram channel').selectOption({ label: 'Photos' });
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  // The direction is not a choice here.
+  await expect(dialog.getByText('Planned changes')).toBeVisible();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Restore from Telegram' }).click();
+  await expect(page.getByText('Restore started')).toBeVisible();
+  const added = await nativeCalls(page, 'cmd_add_sync_pair');
+  expect(added[0].args).toMatchObject({ syncDirection: 'download_only', isActive: true });
+  expect(added[0].args.preferences.propagateDeletions).toBe(false);
+
+  await dialog.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(dialog.getByText('Matching files: 3')).toBeVisible();
+  await dialog.getByText('Only in Telegram: 1').click();
+  await expect(dialog.getByText('photos/lost.jpg')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Back up from this computer' }).click();
+  await expect(page.getByText('This folder is now backed up from this computer')).toBeVisible();
+  const updated = await nativeCalls(page, 'cmd_update_sync_pair');
+  expect(updated[0].args.request).toMatchObject({ pairId: 1, syncDirection: 'upload_only', preferences: { propagateDeletions: false } });
+  await expect(dialog.getByRole('button', { name: 'Back up from this computer' })).toHaveCount(0);
+});
+
+test('backups can be limited to certain hours and to a speed', async ({ page }) => {
+  await desktopFixture(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Backups/ }).click();
+  await page.getByRole('dialog', { name: 'Backups' }).getByRole('button', { name: 'More options' }).click();
+  const form = page.locator('form').filter({ hasText: 'Work only at certain hours' });
+  const save = form.getByRole('button', { name: 'Save' });
+  await expect(save).toBeDisabled();
+  await form.getByRole('checkbox', { name: 'Work only at certain hours' }).check();
+  await form.getByLabel('Start time').fill('23:30');
+  await form.getByLabel('End time').fill('23:30');
+  await expect(save).toBeDisabled();
+  await form.getByLabel('End time').fill('05:15');
+  await form.getByLabel(/^Speed limit for backups/).fill('512');
+  await save.click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  expect((await nativeCalls(page, 'cmd_set_sync_limits')).map(call => call.args.limits)).toEqual([{ window: { startMinute: 1410, endMinute: 315 }, speedLimitKbs: 512 }]);
+  await expect(save).toBeDisabled();
+});

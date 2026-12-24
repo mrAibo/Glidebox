@@ -93,7 +93,18 @@
     "download_folder_to": "폴더 다운로드 위치…",
     "upload_folder_picker": "업로드할 폴더 선택",
     "show_in_folder": "폴더에서 표시",
-    "webdav_settings": "WebDAV 설정"
+    "webdav_settings": "WebDAV 설정",
+    "upload_to": "업로드 위치: {{folder}}",
+    "empty_folder": "이 폴더는 비어 있습니다",
+    "empty_folder_hint": "파일을 여기로 끌어오거나 아래 버튼으로 컴퓨터에서 업로드하세요.",
+    "load_failed": "파일을 불러오지 못했습니다",
+    "used_this_week": "이번 주 사용량:",
+    "syncing_messages": "동기화된 메시지: {{count}}",
+    "results_count": "결과: {{count}}",
+    "results_for": "“{{query}}” 검색 결과: {{count}}",
+    "zipping": "“{{name}}” 압축 중…",
+    "zip_queued": "“{{name}}”이(가) 업로드 대기 중입니다",
+    "zip_required": "폴더를 업로드하려면 설정에서 폴더 ZIP 압축을 켜세요."
   },
   "existing_channel_help": {
     "title": "기존 텔레그램 채널 사용하기",
@@ -683,7 +694,11 @@
     "adopt_matching": "양쪽에 이미 있는 같은 크기의 파일을 동기화된 것으로 처리",
     "adopt_matching_help": "그렇지 않으면 첫 동기화 전에 양쪽에 있던 파일이 충돌로 표시됩니다.",
     "fast_scan": "검사할 때 변경되지 않은 파일 건너뛰기",
-    "fast_scan_help": "크기와 수정 시간이 같은 파일은 다시 읽지 않습니다. 그래도 6시간마다 모든 파일을 확인합니다."
+    "fast_scan_help": "크기와 수정 시간이 같은 파일은 다시 읽지 않습니다. 그래도 6시간마다 모든 파일을 확인합니다.",
+    "waiting_schedule": "선택한 시간을 기다리는 중",
+    "hours": "특정 시간에만 작동",
+    "hours_help": "이 시간 외에는 새 작업을 시작하지 않습니다. 복사 중인 파일은 끝까지 복사합니다.",
+    "speed_limit": "백업 속도 제한(KB/s, 0 = 무제한)"
   },
   "playback": {
     "retry": "다시 시도",
@@ -1170,7 +1185,6 @@
     "delete_files": "파일 삭제",
     "delete_files_question": "선택한 파일({{count}})을 삭제하시겠습니까?",
     "delete_all": "모두 삭제",
-    "deleted_count": "삭제된 파일 수: {{count}}",
     "delete_failed_count": "삭제하지 못한 파일 수: {{count}}",
     "renamed": "이름을 \"{{name}}\"(으)로 변경했습니다",
     "move_one_source": "한 번에 하나의 원본 폴더에서 파일을 이동하세요.",
@@ -1188,8 +1202,7 @@
     "share_failed": "{{name}} 공유 실패: {{error}}",
     "share_links_failed": "공유 링크를 만들지 못했습니다",
     "link_copied": "링크를 클립보드에 복사했습니다",
-    "share_failed_copied": "공유에 실패했지만 링크는 복사되었습니다",
-    "file_deleted": "파일이 삭제되었습니다"
+    "share_failed_copied": "공유에 실패했지만 링크는 복사되었습니다"
   },
   "transfer_copy": {
     "queue_load_error": "데스크톱 전송 대기열을 불러올 수 없습니다.",
@@ -1509,7 +1522,8 @@
     "password": "비밀번호를 확인할 수 없습니다.",
     "verify_bundle": "암호 문구와 보관한 번들 사본을 확인하세요.",
     "replace_keys": "이 번들에는 일부 키가 없습니다. 보관함을 교체하면 해당 키를 사용하는 파일을 읽지 못할 수 있습니다. 계속할까요?",
-    "file_limit": "파일이 Telegram의 크기 제한(2 GB, Telegram Premium은 4 GB)을 초과합니다. 업로드하기 전에 분할하세요."
+    "file_limit": "파일이 Telegram의 크기 제한(2 GB, Telegram Premium은 4 GB)을 초과합니다. 업로드하기 전에 분할하세요.",
+    "empty_file": "빈 파일입니다. Telegram은 빈 파일을 저장할 수 없습니다."
   },
   "backups": {
     "title": "백업",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "두 곳을 같게 유지하여 한쪽의 변경 사항을 다른 쪽에도 복사합니다.",
     "deletions_hint": "켜지 않는 한 삭제한 파일은 반대편에서 삭제되지 않습니다.",
     "more_options": "추가 옵션",
-    "started": "백업을 시작했습니다"
+    "started": "백업을 시작했습니다",
+    "restore": "Telegram에서 복원",
+    "restore_folder": "이 컴퓨터에서 파일을 저장할 위치 선택",
+    "restore_source": "복원할 Telegram 폴더 선택",
+    "restore_plan": "복사될 내용 확인",
+    "restore_hint": "빈 폴더를 사용하세요. Telegram에서는 아무것도 바뀌지 않습니다. 보호된 파일이 있으면 먼저 보관함을 잠금 해제하세요.",
+    "restore_started": "복원을 시작했습니다",
+    "check": "확인",
+    "check_matching": "일치하는 파일: {{count}}",
+    "check_only_local": "이 컴퓨터에만 있음: {{count}}",
+    "check_only_remote": "Telegram에만 있음: {{count}}",
+    "check_different": "다르거나 아직 동기화되지 않음: {{count}}",
+    "check_locked": "보관함이 잠겨 확인하지 못한 보호 파일: {{count}}",
+    "continue_here": "이 컴퓨터에서 백업",
+    "continued": "이제 이 컴퓨터에서 이 폴더를 백업합니다"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "기기가 다크일 때 스타일",
     "cycle": "스타일: {{name}}",
     "accents": "강조 색상 팔레트"
+  },
+  "trash": {
+    "title": "휴지통",
+    "description": "삭제한 파일은 30일 동안 여기에 보관된 뒤 Telegram에서 영구 삭제됩니다. 그때까지 다른 기기에는 계속 표시됩니다.",
+    "empty": "휴지통이 비어 있습니다.",
+    "restore": "복원",
+    "delete_forever": "영구 삭제",
+    "empty_trash": "휴지통 비우기",
+    "forever_question": "영구 삭제할 파일: {{count}}. 되돌릴 수 없습니다.",
+    "moved": "휴지통으로 이동함: {{count}}",
+    "hint": "30일 동안 휴지통에서 복원할 수 있습니다."
   }
 }

@@ -109,7 +109,7 @@ for (const theme of ['dark', 'light'] as const) {
     }
     const trigger = page.getByRole('button', { name: 'Search filters', exact: true });
     const triggerBounds = (await trigger.boundingBox())!;
-    const uploadBounds = (await page.getByRole('button', { name: 'Upload', exact: true }).boundingBox())!;
+    const uploadBounds = (await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().boundingBox())!;
     expect(triggerBounds.x + triggerBounds.width).toBeLessThanOrEqual(uploadBounds.x);
     await trigger.click({ position: { x: triggerBounds.width - 4, y: triggerBounds.height / 2 } });
     await expect(page.getByRole('combobox', { name: 'Search scope', exact: true })).toBeVisible();

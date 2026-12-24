@@ -93,7 +93,18 @@
     "download_folder_to": "フォルダーのダウンロード先…",
     "upload_folder_picker": "アップロードするフォルダーを選択",
     "show_in_folder": "フォルダーで表示",
-    "webdav_settings": "WebDAV設定"
+    "webdav_settings": "WebDAV設定",
+    "upload_to": "アップロード先: {{folder}}",
+    "empty_folder": "このフォルダは空です",
+    "empty_folder_hint": "ここにファイルをドラッグするか、下のボタンでパソコンからアップロードします。",
+    "load_failed": "ファイルを読み込めませんでした",
+    "used_this_week": "今週の使用量:",
+    "syncing_messages": "同期したメッセージ: {{count}}",
+    "results_count": "検索結果: {{count}}",
+    "results_for": "「{{query}}」の検索結果: {{count}}",
+    "zipping": "「{{name}}」を圧縮しています…",
+    "zip_queued": "「{{name}}」をアップロード待ちに追加しました",
+    "zip_required": "フォルダをアップロードするには、設定でフォルダの ZIP 圧縮をオンにしてください。"
   },
   "existing_channel_help": {
     "title": "既存のTelegramチャンネルを使う",
@@ -683,7 +694,11 @@
     "adopt_matching": "両方に既にある同じサイズのファイルを同期済みとして扱う",
     "adopt_matching_help": "オフの場合、最初の同期前から両方にあるファイルは競合として表示されます。",
     "fast_scan": "スキャン時に変更のないファイルをスキップ",
-    "fast_scan_help": "サイズと更新日時が同じファイルは再読み込みしません。6時間ごとにすべてのファイルを検証します。"
+    "fast_scan_help": "サイズと更新日時が同じファイルは再読み込みしません。6時間ごとにすべてのファイルを検証します。",
+    "waiting_schedule": "指定した時間帯を待っています",
+    "hours": "指定した時間帯だけ動作",
+    "hours_help": "時間外は新しい処理を開始しません。コピー中のファイルは最後まで完了します。",
+    "speed_limit": "バックアップの速度制限 (KB/秒、0 = 無制限)"
   },
   "playback": {
     "off": "オフ",
@@ -1170,7 +1185,6 @@
     "delete_files": "ファイルを削除",
     "delete_files_question": "選択したファイル（{{count}}）を削除しますか？",
     "delete_all": "すべて削除",
-    "deleted_count": "削除したファイル数：{{count}}",
     "delete_failed_count": "削除できなかったファイル数：{{count}}",
     "renamed": "\"{{name}}\" に名前を変更しました",
     "move_one_source": "一度に移動するのは同じ元フォルダーのファイルだけにしてください。",
@@ -1188,8 +1202,7 @@
     "share_failed": "{{name}} の共有に失敗しました：{{error}}",
     "share_links_failed": "共有リンクを作成できませんでした",
     "link_copied": "リンクをクリップボードにコピーしました",
-    "share_failed_copied": "共有に失敗しましたが、リンクはコピーされました",
-    "file_deleted": "ファイルを削除しました"
+    "share_failed_copied": "共有に失敗しましたが、リンクはコピーされました"
   },
   "transfer_copy": {
     "queue_load_error": "デスクトップ転送キューを読み込めませんでした。",
@@ -1509,7 +1522,8 @@
     "password": "パスワードを確認できませんでした。",
     "verify_bundle": "パスフレーズと手元に保存したバンドルを確認してください。",
     "replace_keys": "このバンドルには一部の鍵がありません。保管庫を置き換えると、その鍵を使うファイルを読めなくなる可能性があります。続けますか？",
-    "file_limit": "ファイルが Telegram のサイズ上限（2 GB、Telegram Premium では 4 GB）を超えています。アップロード前に分割してください。"
+    "file_limit": "ファイルが Telegram のサイズ上限（2 GB、Telegram Premium では 4 GB）を超えています。アップロード前に分割してください。",
+    "empty_file": "このファイルは空です。Telegram は空のファイルを保存できません。"
   },
   "backups": {
     "title": "バックアップ",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "両方を同じ状態に保ち、どちらかの変更をもう一方にコピーします。",
     "deletions_hint": "オンにしない限り、削除したファイルは反対側から削除されません。",
     "more_options": "その他のオプション",
-    "started": "バックアップを開始しました"
+    "started": "バックアップを開始しました",
+    "restore": "Telegram から復元",
+    "restore_folder": "このコンピューターでの保存先を選択",
+    "restore_source": "復元する Telegram フォルダーを選択",
+    "restore_plan": "コピーされる内容を確認",
+    "restore_hint": "空のフォルダーを使ってください。Telegram 側は変更されません。保護されたファイルがある場合は、先に保管庫のロックを解除してください。",
+    "restore_started": "復元を開始しました",
+    "check": "確認",
+    "check_matching": "一致するファイル: {{count}}",
+    "check_only_local": "このコンピューターのみ: {{count}}",
+    "check_only_remote": "Telegram のみ: {{count}}",
+    "check_different": "異なる、または未同期: {{count}}",
+    "check_locked": "保管庫がロック中のため未確認の保護ファイル: {{count}}",
+    "continue_here": "このコンピューターからバックアップ",
+    "continued": "このフォルダーはこのコンピューターからバックアップされます"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "デバイスがダークのときのスタイル",
     "cycle": "スタイル: {{name}}",
     "accents": "アクセントパレット"
+  },
+  "trash": {
+    "title": "ゴミ箱",
+    "description": "削除したファイルは30日間ここに残り、その後Telegramから完全に削除されます。それまでは他のデバイスに表示されます。",
+    "empty": "ゴミ箱は空です。",
+    "restore": "復元",
+    "delete_forever": "完全に削除",
+    "empty_trash": "ゴミ箱を空にする",
+    "forever_question": "完全に削除するファイル：{{count}}。この操作は取り消せません。",
+    "moved": "ゴミ箱に移動しました：{{count}}",
+    "hint": "30日以内ならゴミ箱から復元できます。"
   }
 }

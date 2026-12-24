@@ -20,6 +20,7 @@ As an additional guard, a plan that would delete more than half of the Synced Tr
 - Encrypted files need room for the authenticated TDENC2 envelope, so a plaintext file just below the 2 GB boundary can also be skipped when its encrypted result would exceed Telegram's cap.
 - Downloads are written beside the destination as `<filename>.td-sync-tmp`. Glidebox verifies and closes the download before atomically renaming it to the requested filename.
 - The `.td-sync-tmp` suffix is reserved. If that path already exists, sync preserves it and pauses that download; inspect and remove or rename the stale temp file before retrying.
+- Empty files are skipped because Telegram cannot store them. With vault encryption they are uploaded.
 - Telegram `FLOOD_WAIT` responses pause the queue for the server-requested interval and retry with exponential backoff.
 - When a mapping uses vault encryption, uploads pause while the vault is locked and resume after the vault is unlocked.
 - Sync transfers run in the same queue as your own transfers. They appear in Transfers with their progress and can be paused or cancelled there; a paused sync transfer holds Folder Sync until it is resumed. An upload larger than 10 MB continues where it stopped after an interruption.
@@ -33,6 +34,17 @@ As an additional guard, a plan that would delete more than half of the Synced Tr
 
 - **Skip unchanged files when scanning** (Settings → Folder Sync, off by default). A file whose size and modified time are unchanged since it was last in sync is not read again. With this on, an idle mapping checks Telegram every 5 minutes instead of every 30 seconds, local changes are still picked up immediately, and every file is verified in full every 6 hours.
 - **Treat same-size files already in both places as synced** (per mapping). When a folder and a Telegram channel already hold the same files before the first sync, each shared path is otherwise reported as a conflict, because local and Telegram copies cannot be compared by content without downloading them. With this on, files at the same path with the same size are recorded as in sync; files that differ in size remain conflicts. Preview the mapping to see the effect before saving.
+
+- **Work only at certain hours** (Settings → Folder Sync). Outside these local hours nothing is read or started; a file already being copied is finished, and the rest waits. The hours may run over midnight. They apply to every mapping, a restore included.
+- **Speed limit for backups** (Settings → Folder Sync). One limit in KB/s shared by all uploads and downloads of Folder Sync. The limits for all transfers still apply on top of it.
+
+## Restore on a new computer
+
+1. If some files are protected, import and unlock your vault first. While it is locked, those files are left out and the mapping says so.
+2. Open **Backups → Restore from Telegram**, choose an empty local folder and the Telegram folder, and review the plan.
+3. When the mapping is up to date, use **Check**. Then choose **Back up from this computer** to continue the backup in the other direction.
+
+**Check** reads every local file again and compares it with the content recorded by the last confirmed transfer, and asks Telegram whether its message is still there and unchanged. It does not download the files again, so it cannot see damage inside Telegram's own copy.
 
 ## Resolve a conflict
 

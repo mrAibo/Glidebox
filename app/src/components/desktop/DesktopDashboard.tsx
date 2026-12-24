@@ -890,6 +890,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 createFolderRequest={createFolderRequest}
                 activeSmartView={activeSmartView}
                 onSmartViewChange={setActiveSmartView}
+                accountId={accountId}
             />
 
             <section aria-label={currentViewName} className="flex min-w-0 flex-1 flex-col">
@@ -905,6 +906,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     onDownloadFolder={handleDownloadFolder}
                     onClearSelection={clearSelection}
                     onUploadClick={handleManualUpload}
+                    uploadDestination={activeSmartView ? currentFolderName : undefined}
                     viewMode={viewMode}
                     setViewMode={setViewMode}
                     cardScale={cardScale}
@@ -925,7 +927,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 {!search.enabled && filteringFiles && (
                     <div className="px-3 pb-0 pt-3">
                         <h2 className="text-ui font-medium text-app-text-secondary">
-                            {displayedFiles.length.toLocaleString()} result{displayedFiles.length === 1 ? '' : 's'}{searchTerm.trim() ? <> for <span className="text-app-accent">"{searchTerm}"</span></> : null}
+                            {searchTerm.trim() ? t('common.results_for', { query: searchTerm, count: displayedFiles.length }) : t('common.results_count', { count: displayedFiles.length })}
                         </h2>
                     </div>
                 )}
@@ -956,6 +958,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     onDownload={(file) => queueDownload(file.id, file.name, sourceFolder(file, activeFolderId), file.size)}
                     onPreview={handlePreview}
                     onManualUpload={handleManualUpload}
+                    uploadDestination={activeSmartView ? currentFolderName : undefined}
                     onFolderUpload={handleFolderUpload}
                     showFolderUpload={settings.zipFolders}
                     onToggleSelection={handleToggleSelection}

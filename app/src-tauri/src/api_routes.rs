@@ -1390,6 +1390,11 @@ async fn api_copy_file(
                     return json_error("ACCOUNT_CHANGED", &error, 409);
                 }
                 api_catalog::invalidate_cached(account.owner);
+                if !source_is_encrypted {
+                    if let Err(error) = verify_forwarded_messages(&[message_id], &forwarded) {
+                        return json_error("COPY_INCOMPLETE", &error, 502);
+                    }
+                }
                 if source_is_encrypted {
                     let new_id = forwarded
                         .first()
@@ -1759,6 +1764,10 @@ async fn api_upload_file(
         let _ = tokio::fs::remove_file(&temp_path).await;
         return json_error("SIZE_MISMATCH", "Upload staging size did not match", 500);
     }
+    if file_size == 0 {
+        let _ = tokio::fs::remove_file(&temp_path).await;
+        return json_error("EMPTY_FILE", "Telegram cannot store empty files", 400);
+    }
 
     let mut reservation =
         match BandwidthReservation::upload(bw_manager.get_ref().clone(), file_size) {
@@ -1975,7 +1984,12 @@ async fn api_delete_folder(
         return error;
     }
     let response = match delete_folder_inner(folder_id, &client, &tg_state.peer_cache).await {
-        Ok(_) => HttpResponse::Ok().json(serde_json::json!({ "success": true })),
+        Ok(_) => {
+            if let Err(error) = crate::workspace::cleanup::forget_folder(&account, folder_id) {
+                log::warn!("The deleted folder's trash could not be cleared: {error}");
+            }
+            HttpResponse::Ok().json(serde_json::json!({ "success": true }))
+        }
         Err(e) => json_error("DELETE_FOLDER_FAILED", &e, 500),
     };
     account_response(&account, response)

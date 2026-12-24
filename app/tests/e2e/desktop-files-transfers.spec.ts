@@ -79,7 +79,7 @@ test('desktop transfer sorting changes display order while preserving live trans
   await sort.selectOption({ label: 'Oldest to newest' });
   await expect.poll(uploadIds).toEqual(['upload-old', 'upload-tie-b', 'upload-tie-a', 'legacy-tie-a', 'legacy-tie-z', 'upload-new', 'upload-incoming', 'upload-invalid', 'upload-legacy']);
 
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   const batchRows = uploads.locator('p[title^="Batch "]');
   await expect(batchRows).toHaveText(picked);
   await page.evaluate(paths => (window as any).__desktopTest.emit('tauri://drag-drop', {
@@ -206,7 +206,7 @@ test('the folder header grows only for visible selection actions and existing vi
   await expect(page.getByRole('group', { name: 'Holiday folder photo.jpg', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to List', exact: true }).click();
   await expect(file).toBeVisible();
-  await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await page.getByRole('button', { name: /^Upload( to [^.]+)?$/ }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: /^Store Upload normally/ }).click();
   await expect.poll(async () => (await nativeCalls(page, 'cmd_transfer_enqueue_many')).length).toBe(1);
   expect((await nativeCalls(page, 'cmd_transfer_enqueue_many'))[0].args.requests[0]).toMatchObject({ filename: 'New file.txt', ownerId: '101', folderId: 9, protectionMode: 'standard' });

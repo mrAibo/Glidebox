@@ -93,7 +93,18 @@
     "download_folder_to": "Unduh folder ke…",
     "upload_folder_picker": "Pilih folder untuk diunggah",
     "show_in_folder": "Tampilkan dalam folder",
-    "webdav_settings": "Pengaturan WebDAV"
+    "webdav_settings": "Pengaturan WebDAV",
+    "upload_to": "Unggah ke: {{folder}}",
+    "empty_folder": "Folder ini kosong",
+    "empty_folder_hint": "Seret file ke sini atau gunakan tombol di bawah untuk mengunggah dari komputer.",
+    "load_failed": "Gagal memuat file",
+    "used_this_week": "Dipakai minggu ini:",
+    "syncing_messages": "Pesan disinkronkan: {{count}}",
+    "results_count": "Hasil: {{count}}",
+    "results_for": "Hasil untuk “{{query}}”: {{count}}",
+    "zipping": "Mengemas “{{name}}”…",
+    "zip_queued": "“{{name}}” masuk antrean unggahan",
+    "zip_required": "Untuk mengunggah folder, aktifkan pengemasan folder ke ZIP di Pengaturan."
   },
   "existing_channel_help": {
     "title": "Gunakan kanal Telegram yang sudah ada",
@@ -860,7 +871,11 @@
     "adopt_matching": "Anggap file berukuran sama yang sudah ada di kedua sisi sebagai tersinkron",
     "adopt_matching_help": "Jika tidak, file yang ada di kedua sisi sebelum sinkronisasi pertama dicantumkan sebagai konflik.",
     "fast_scan": "Lewati file yang tidak berubah saat memindai",
-    "fast_scan_help": "File dengan ukuran dan waktu modifikasi yang sama tidak dibaca lagi. Setiap file tetap diverifikasi setiap 6 jam."
+    "fast_scan_help": "File dengan ukuran dan waktu modifikasi yang sama tidak dibaca lagi. Setiap file tetap diverifikasi setiap 6 jam.",
+    "waiting_schedule": "Menunggu jam yang dipilih",
+    "hours": "Bekerja hanya pada jam tertentu",
+    "hours_help": "Di luar jam ini tidak ada yang baru dimulai. File yang sedang disalin akan diselesaikan.",
+    "speed_limit": "Batas kecepatan cadangan dalam KB/s (0 = tanpa batas)"
   },
   "cleanup": {
     "title": "Tinjau dan bersihkan",
@@ -1170,7 +1185,6 @@
     "delete_files": "Hapus file",
     "delete_files_question": "Hapus file yang dipilih ({{count}})?",
     "delete_all": "Hapus semua",
-    "deleted_count": "File dihapus: {{count}}",
     "delete_failed_count": "File yang gagal dihapus: {{count}}",
     "renamed": "Nama diubah menjadi \"{{name}}\"",
     "move_one_source": "Pindahkan file dari satu folder sumber dalam satu waktu.",
@@ -1188,8 +1202,7 @@
     "share_failed": "Gagal membagikan {{name}}: {{error}}",
     "share_links_failed": "Gagal membuat tautan berbagi",
     "link_copied": "Tautan disalin ke papan klip",
-    "share_failed_copied": "Berbagi gagal, tetapi tautan telah disalin",
-    "file_deleted": "File dihapus"
+    "share_failed_copied": "Berbagi gagal, tetapi tautan telah disalin"
   },
   "transfer_copy": {
     "queue_load_error": "Antrean transfer desktop tidak dapat dimuat.",
@@ -1509,7 +1522,8 @@
     "password": "Kata sandi tidak dapat diverifikasi.",
     "verify_bundle": "Periksa frasa sandi dan salinan bundel Anda.",
     "replace_keys": "Beberapa kunci tidak ada dalam bundel ini. Mengganti brankas dapat membuat berkas yang memakai kunci tersebut tidak bisa dibaca. Lanjutkan?",
-    "file_limit": "Berkas melebihi batas ukuran Telegram (2 GB, atau 4 GB dengan Telegram Premium). Pecah berkas sebelum mengunggah."
+    "file_limit": "Berkas melebihi batas ukuran Telegram (2 GB, atau 4 GB dengan Telegram Premium). Pecah berkas sebelum mengunggah.",
+    "empty_file": "File ini kosong. Telegram tidak dapat menyimpan file kosong."
   },
   "backups": {
     "title": "Cadangan",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "Menjaga kedua tempat tetap sama, sehingga perubahan di satu sisi disalin ke sisi lain.",
     "deletions_hint": "File yang dihapus tidak akan dihapus dari sisi lain kecuali Anda mengaktifkannya.",
     "more_options": "Opsi lainnya",
-    "started": "Cadangan dimulai"
+    "started": "Cadangan dimulai",
+    "restore": "Pulihkan dari Telegram",
+    "restore_folder": "Pilih tempat menyimpan file di komputer ini",
+    "restore_source": "Pilih folder Telegram yang akan dipulihkan",
+    "restore_plan": "Periksa apa yang akan disalin",
+    "restore_hint": "Gunakan folder kosong. Tidak ada yang berubah di Telegram. Buka brankas dulu jika ada file terlindungi.",
+    "restore_started": "Pemulihan dimulai",
+    "check": "Periksa",
+    "check_matching": "File yang cocok: {{count}}",
+    "check_only_local": "Hanya di komputer ini: {{count}}",
+    "check_only_remote": "Hanya di Telegram: {{count}}",
+    "check_different": "Berbeda atau belum disinkronkan: {{count}}",
+    "check_locked": "File terlindungi tidak diperiksa karena brankas terkunci: {{count}}",
+    "continue_here": "Cadangkan dari komputer ini",
+    "continued": "Folder ini sekarang dicadangkan dari komputer ini"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Gaya saat perangkat gelap",
     "cycle": "Gaya: {{name}}",
     "accents": "Palet aksen"
+  },
+  "trash": {
+    "title": "Sampah",
+    "description": "File yang dihapus tetap di sini selama 30 hari, lalu dihapus permanen dari Telegram. Sampai saat itu, file masih terlihat di perangkat lain.",
+    "empty": "Sampah kosong.",
+    "restore": "Pulihkan",
+    "delete_forever": "Hapus permanen",
+    "empty_trash": "Kosongkan sampah",
+    "forever_question": "File yang akan dihapus permanen: {{count}}. Tindakan ini tidak dapat dibatalkan.",
+    "moved": "Dipindahkan ke sampah: {{count}}",
+    "hint": "Pemulihan dari sampah dapat dilakukan selama 30 hari."
   }
 }

@@ -497,7 +497,7 @@ export function useFileUpload(
                     keepTemporaryFileForResume = Boolean(item.tempZipPath || item.androidStaged);
                     const displayPath = item.url || item.path;
                     setUploadQueue(q => q.map(i => i.id === item.id ? { ...i, status: 'error', error: errMsg } : i));
-                    toast.error(t('transfer_copy.upload_failed', { name: displayPath.split('/').pop(), error: transferError({ error: errMsg }, t) }));
+                    toast.error(t('transfer_copy.upload_failed', { name: displayPath.split(/[\\/]/).pop(), error: transferError({ error: errMsg }, t) }));
                 }
             } else if (cancelledRef.current.has(item.id)) {
                 cancelledRef.current.delete(item.id);
@@ -705,10 +705,10 @@ export function useFileUpload(
         requireCurrent();
         if (!folderPath) return;
 
-        const folderName = folderPath.split('/').pop() || folderPath.split('\\').pop() || 'folder';
+        const folderName = folderPath.split(/[\\/]/).filter(Boolean).pop() || 'folder';
 
         if (settings.zipFolders) {
-            toast.info(`Zipping "${folderName}"...`);
+            toast.info(t('common.zipping', { name: folderName }));
             try {
                 const zipPath = await invoke<string>('cmd_zip_folder', { folderPath });
                 if (!isCurrent()) {
@@ -747,14 +747,14 @@ export function useFileUpload(
                     return;
                 }
                 await enqueueUploadItems([item]);
-                toast.success(`Queued "${folderName}.zip" for upload`);
+                toast.success(t('common.zip_queued', { name: `${folderName}.zip` }));
             } catch (e) {
                 if (!isCurrent()) return;
                 console.error('[Upload] Zip error:', e);
                 toast.error(userFacingError(e, t));
             }
         } else {
-            toast.info(`Folder upload without zipping is not supported. Enable "Zip folders before upload" in Settings.`);
+            toast.info(t('common.zip_required'));
         }
     };
 

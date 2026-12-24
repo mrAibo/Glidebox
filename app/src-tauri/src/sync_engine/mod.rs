@@ -1,3 +1,4 @@
+pub mod check;
 pub mod config;
 pub mod executor;
 mod orphans;
@@ -44,6 +45,9 @@ use tokio::{
 /// mapping must not hang on a large transfer.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 /// Interval between reconciliations that no local change triggered.
+/// What a waiting mapping waits for.
+const WAIT_TELEGRAM: &str = "telegram";
+const WAIT_SCHEDULE: &str = "schedule";
 const FULL_SCANNER_POLL: Duration = Duration::from_secs(30);
 /// With the incremental scanner an idle mapping re-reads its Telegram folder
 /// this often; local changes still reconcile immediately through the watcher.
@@ -55,21 +59,17 @@ const FULL_VERIFICATION_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 /// cannot yet tell a later edit within the same second apart.
 const RACY_MTIME_WINDOW_SECS: i64 = 2;
 
-/// The transfer the executor is waiting on, so shutdown can cancel it.
-#[derive(Debug, Clone)]
-pub(crate) struct ActiveSyncTransfer {
-    pub transfer_id: String,
-    /// Reserved staging file of an in-flight download.
-    pub temporary: Option<PathBuf>,
-}
+/// The transfers the executor is waiting on, so shutdown can cancel them. Each
+/// id maps to the reserved staging file of an in-flight download.
+type ActiveTransfers = Arc<Mutex<HashMap<String, Option<PathBuf>>>>;
 
-/// Clears the engine's active transfer when the operation ends for any reason.
-pub(crate) struct ActiveTransferGuard(Arc<Mutex<Option<ActiveSyncTransfer>>>);
+/// Forgets an active transfer when its operation ends for any reason.
+pub(crate) struct ActiveTransferGuard(ActiveTransfers, String);
 
 impl Drop for ActiveTransferGuard {
     fn drop(&mut self) {
         if let Ok(mut active) = self.0.lock() {
-            *active = None;
+            active.remove(&self.1);
         }
     }
 }
@@ -84,7 +84,7 @@ pub struct SyncEngine {
     pub(crate) operation_lock: AsyncMutex<()>,
     pub(crate) reconfigure_lock: AsyncMutex<()>,
     pub(crate) preview_receipts: Mutex<HashMap<String, preview::PreviewReceipt>>,
-    active_transfer: Arc<Mutex<Option<ActiveSyncTransfer>>>,
+    active_transfers: ActiveTransfers,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -125,7 +125,7 @@ impl SyncEngine {
             operation_lock: AsyncMutex::new(()),
             reconfigure_lock: AsyncMutex::new(()),
             preview_receipts: Mutex::new(HashMap::new()),
-            active_transfer: Arc::new(Mutex::new(None)),
+            active_transfers: ActiveTransfers::default(),
         }
     }
 
@@ -135,38 +135,37 @@ impl SyncEngine {
         transfer_id: String,
         temporary: Option<PathBuf>,
     ) -> ActiveTransferGuard {
-        if let Ok(mut active) = self.active_transfer.lock() {
-            *active = Some(ActiveSyncTransfer {
-                transfer_id,
-                temporary,
-            });
+        if let Ok(mut active) = self.active_transfers.lock() {
+            active.insert(transfer_id.clone(), temporary);
         }
-        ActiveTransferGuard(self.active_transfer.clone())
+        ActiveTransferGuard(self.active_transfers.clone(), transfer_id)
     }
 
-    fn current_transfer(&self) -> Option<ActiveSyncTransfer> {
-        self.active_transfer
-            .lock()
-            .ok()
-            .and_then(|active| active.clone())
-    }
-
-    /// Asks the in-flight upload or download to stop at its next chunk. The
+    /// Asks the in-flight uploads or download to stop at their next chunk. The
     /// transfer commands remove their own staging files when cancelled.
-    async fn cancel_active_transfer(&self) -> Option<String> {
-        let active = self.current_transfer()?;
-        let telegram = self.app_handle.try_state::<TelegramState>()?;
-        telegram
-            .cancelled_transfers
-            .write()
-            .await
-            .insert(active.transfer_id.clone());
-        Some(active.transfer_id)
+    async fn cancel_active_transfers(&self) -> Vec<String> {
+        let active: Vec<String> = self
+            .active_transfers
+            .lock()
+            .map(|active| active.keys().cloned().collect())
+            .unwrap_or_default();
+        if let Some(telegram) = self.app_handle.try_state::<TelegramState>() {
+            telegram
+                .cancelled_transfers
+                .write()
+                .await
+                .extend(active.iter().cloned());
+        }
+        active
     }
 
     pub async fn start(&self) -> Result<(), String> {
         let settings = load_settings(self.db.clone()).await?;
         let pairs = load_pairs(self.db.clone(), false).await?;
+        self.app_handle
+            .state::<Arc<crate::vpn_optimizer::NetworkConfig>>()
+            .pacer
+            .set_backup_limit(settings.limits.speed_limit_kbs);
         if !settings.enabled {
             let status = self.status.clone();
             let app = self.app_handle.clone();
@@ -229,7 +228,7 @@ impl SyncEngine {
     /// finished are already journaled and are completed on the next start.
     pub async fn shutdown_and_wait(&self) -> Result<(), String> {
         self.shutdown();
-        let cancelled_transfer = self.cancel_active_transfer().await;
+        let cancelled_transfers = self.cancel_active_transfers().await;
         let task = self
             .task
             .lock()
@@ -253,15 +252,12 @@ impl SyncEngine {
                 }
             }
         }
-        if let Some(transfer_id) = cancelled_transfer {
-            // The request is single-use; do not leave it behind for an
-            // unrelated transfer if the operation had already finished.
-            if let Some(telegram) = self.app_handle.try_state::<TelegramState>() {
-                telegram
-                    .cancelled_transfers
-                    .write()
-                    .await
-                    .remove(&transfer_id);
+        // The requests are single-use; do not leave them behind for an
+        // unrelated transfer if the operation had already finished.
+        if let Some(telegram) = self.app_handle.try_state::<TelegramState>() {
+            let mut cancelled = telegram.cancelled_transfers.write().await;
+            for transfer_id in &cancelled_transfers {
+                cancelled.remove(transfer_id);
             }
         }
         self.running.store(false, Ordering::SeqCst);
@@ -271,11 +267,11 @@ impl SyncEngine {
     /// Clean up after an operation that had to be abandoned mid-flight.
     async fn discard_abandoned_transfer(&self) {
         let abandoned = self
-            .active_transfer
+            .active_transfers
             .lock()
-            .ok()
-            .and_then(|mut active| active.take());
-        if let Some(temporary) = abandoned.and_then(|transfer| transfer.temporary) {
+            .map(|mut active| std::mem::take(&mut *active))
+            .unwrap_or_default();
+        for temporary in abandoned.into_values().flatten() {
             // Only the engine's own reserved staging name is ever removed.
             if temporary
                 .file_name()
@@ -346,10 +342,21 @@ async fn set_pair_status(
     emit_status(app, status).await;
 }
 
+/// Whether Folder Sync may work at this time of the day.
+fn window_open(app: &tauri::AppHandle, settings: &config::SyncSettings) -> bool {
+    settings.limits.window.is_none()
+        || settings.limits.open_at(
+            app.state::<Arc<crate::vpn_optimizer::NetworkConfig>>()
+                .pacer
+                .now(),
+        )
+}
+
 async fn set_waiting_status(
     app: &tauri::AppHandle,
     status: &Arc<RwLock<SyncStatus>>,
     pairs: &[SyncPair],
+    reason: &'static str,
     error: Option<&str>,
 ) {
     let mut current = status.write().await;
@@ -367,7 +374,7 @@ async fn set_waiting_status(
                 "paused"
             }
             .into();
-            entry.wait_reason = (pair.is_active && error.is_none()).then_some("telegram");
+            entry.wait_reason = (pair.is_active && error.is_none()).then_some(reason);
             entry.last_error = if pair.is_active {
                 error.map(str::to_owned)
             } else {
@@ -459,9 +466,10 @@ async fn engine_loop(
     let incremental = settings.uses_incremental_scanner();
     let mut last_reconcile: Option<Instant> = None;
     let mut last_full_verification: Option<Instant> = None;
+    let mut closed = false;
 
     loop {
-        let (triggered, retry, readiness_changed) = tokio::select! {
+        let (mut triggered, retry, readiness_changed) = tokio::select! {
             changed = shutdown.changed() => { if changed.is_err() || *shutdown.borrow() { break }; continue },
             _ = interval.tick() => (false, false, false),
             event = trigger_rx.recv() => { if event.is_none() { break }; (true, false, false) },
@@ -471,6 +479,17 @@ async fn engine_loop(
         if *shutdown.borrow() {
             break;
         }
+        // Outside the chosen hours nothing is read or sent. The timer looks
+        // again; the first pass afterwards counts as triggered.
+        if !window_open(&app, &settings) {
+            retry_at = tokio::time::Instant::now() + poll;
+            if !closed {
+                closed = true;
+                set_waiting_status(&app, &status, &pairs, WAIT_SCHEDULE, None).await;
+            }
+            continue;
+        }
+        triggered |= std::mem::take(&mut closed);
         // Readiness changes and its targeted retry are forced triggers. Only
         // ordinary idle ticks retain the incremental scanner's five-minute gate.
         if incremental
@@ -515,6 +534,7 @@ async fn engine_loop(
                 &app,
                 &status,
                 &pairs,
+                WAIT_TELEGRAM,
                 if active {
                     readiness_error.as_deref()
                 } else {
@@ -577,11 +597,13 @@ async fn engine_loop(
             if readiness.snapshot().owner.is_none() {
                 waiting = true;
                 retry_at = tokio::time::Instant::now() + readiness::RETRY_MIN;
-                set_waiting_status(&app, &status, &pairs, None).await;
+                set_waiting_status(&app, &status, &pairs, WAIT_TELEGRAM, None).await;
                 break;
             }
             match reconcile_pair(&app, &db, pair, &settings, shutdown.clone(), scan_mode).await {
                 Ok((pair_pending, pair_conflicts, pair_error)) => {
+                    // Work left without an error: the chosen hours ended.
+                    let interrupted = pair_pending > 0 && pair_error.is_none();
                     set_pair_status(
                         &app,
                         &status,
@@ -589,6 +611,8 @@ async fn engine_loop(
                             pair_id: pair.id,
                             phase: if pair_error.is_some() || pair_conflicts > 0 {
                                 "paused"
+                            } else if interrupted {
+                                "waiting"
                             } else {
                                 "ready"
                             }
@@ -597,7 +621,7 @@ async fn engine_loop(
                             conflicts: pair_conflicts,
                             last_error: pair_error.clone(),
                             last_checked_at: Some(crate::app_time::unix_seconds()),
-                            wait_reason: None,
+                            wait_reason: interrupted.then_some(WAIT_SCHEDULE),
                         },
                     )
                     .await;
@@ -611,7 +635,7 @@ async fn engine_loop(
                     if readiness.snapshot().owner.is_none() {
                         waiting = true;
                         retry_at = tokio::time::Instant::now() + readiness::RETRY_MIN;
-                        set_waiting_status(&app, &status, &pairs, None).await;
+                        set_waiting_status(&app, &status, &pairs, WAIT_TELEGRAM, None).await;
                         break;
                     }
                     set_pair_status(
@@ -889,18 +913,28 @@ fn is_safe_relative(path: &str) -> bool {
             .all(|component| !component.is_empty() && component != "." && component != "..")
 }
 
+struct RemoteScan {
+    tree: FileTree,
+    /// Protected files left out because the vault is locked.
+    locked: usize,
+}
+
+fn locked_files_message(count: usize) -> String {
+    format!("VAULT_LOCKED: Protected files are left out until the vault is unlocked: {count}")
+}
+
 async fn scan_remote(
     app: &tauri::AppHandle,
     pair: &SyncPair,
     synced: &SyncedTree,
     mut shutdown: tokio::sync::watch::Receiver<bool>,
     account: &crate::workspace::AccountGuard,
-) -> Result<FileTree, String> {
+) -> Result<RemoteScan, String> {
     let mut attempt = 0u32;
     loop {
         account.validate()?;
         match scan_remote_once(app, pair, synced, account, &shutdown).await {
-            Ok(tree) => return Ok(tree),
+            Ok(scan) => return Ok(scan),
             Err(error) => {
                 let Some(server_wait) = flood_wait_seconds(&error) else {
                     return Err(error);
@@ -1253,7 +1287,7 @@ async fn scan_remote_once(
     synced: &SyncedTree,
     account: &crate::workspace::AccountGuard,
     shutdown: &tokio::sync::watch::Receiver<bool>,
-) -> Result<FileTree, String> {
+) -> Result<RemoteScan, String> {
     #[cfg(feature = "native-e2e")]
     if let Some(fixture) = app.try_state::<Arc<native_fixture::NativeSyncFixture>>() {
         if *shutdown.borrow() {
@@ -1267,9 +1301,15 @@ async fn scan_remote_once(
             for file in &files {
                 insert_remote_file(&mut tree, file, &known_paths, &pair.preferences, &orphans)?;
             }
-            return Ok(tree);
+            // The fixture has no envelopes: an unknown protected file is locked.
+            let locked = files
+                .iter()
+                .filter(|file| is_protected(file) && !known_paths.contains_key(&file.message_id))
+                .count();
+            return Ok(RemoteScan { tree, locked });
         }
-        return fixture.scan(pair, account).await;
+        let tree = fixture.scan(pair, account).await?;
+        return Ok(RemoteScan { tree, locked: 0 });
     }
     let telegram = app.state::<TelegramState>();
     let client = telegram.client.lock().await.clone().ok_or(
@@ -1281,6 +1321,7 @@ async fn scan_remote_once(
     let orphans = orphans::ids(&app.state::<DbConnection>(), pair.id).await?;
     let mut protected = ProtectedPathResolver::new(app, account, &client, pair.channel_id).await?;
     let mut unidentified = 0usize;
+    let mut locked = 0usize;
     let mut messages = client.iter_messages(&peer);
     let mut tree = FileTree::new();
     let mut scanned_files = 0usize;
@@ -1312,7 +1353,7 @@ async fn scan_remote_once(
                 // With the vault locked nothing protected can be uploaded or
                 // opened by this mapping either; the file stays out of the
                 // tree, as it always has.
-                ProtectedPlacement::Locked => {}
+                ProtectedPlacement::Locked => locked += 1,
                 ProtectedPlacement::Deferred => unidentified += 1,
             }
         }
@@ -1326,7 +1367,7 @@ async fn scan_remote_once(
             "{unidentified} protected file(s) in this Telegram folder are still being identified; sync continues automatically"
         ));
     }
-    Ok(tree)
+    Ok(RemoteScan { tree, locked })
 }
 
 /// Read back the messages this cycle uploaded, so their fingerprints can be
@@ -1811,6 +1852,17 @@ fn actionable_operations(operations: &[SyncOperation]) -> usize {
         .count()
 }
 
+/// Telegram cannot store empty files. The plan leaves them out, so a mapping
+/// with a `.gitkeep` is not reported as failed; the file stays in the local
+/// tree and is never mistaken for a deletion. Returns how many were left out.
+pub(crate) fn drop_empty_uploads(operations: &mut Vec<SyncOperation>) -> usize {
+    let before = operations.len();
+    operations.retain(|operation| {
+        !matches!(operation, SyncOperation::Upload { local, .. } if local.file_size == 0)
+    });
+    before - operations.len()
+}
+
 /// Existing unchanged entries need no transfer or database write. Keeping
 /// them out of the executor avoids one log row per file every poll cycle.
 pub(crate) fn drop_settled_skips(prepared: &mut PreparedReconciliation) {
@@ -2011,7 +2063,10 @@ async fn reconcile_pair(
     orphans::retry(app, db, pair, &account).await?;
     retry_pending_cleanup(app, db, pair, &account).await?;
     let synced = load_synced_tree(db, pair.id).await?;
-    let remote = scan_remote(app, pair, &synced, shutdown.clone(), &account).await?;
+    let RemoteScan {
+        tree: remote,
+        locked,
+    } = scan_remote(app, pair, &synced, shutdown.clone(), &account).await?;
     account.validate()?;
     let mut prepared = prepare_reconciliation(db, pair, scan_mode, synced, remote)
         .await
@@ -2048,12 +2103,24 @@ async fn reconcile_pair(
         .iter()
         .any(|operation| matches!(operation, SyncOperation::Upload { .. }))
     {
-        if let Err(reason) = executor::upload_protection_mode(app, settings) {
-            return Ok((
-                actionable_operations(&prepared.operations),
-                conflicts,
-                Some(reason),
-            ));
+        match executor::upload_protection_mode(app, settings) {
+            Err(reason) => {
+                return Ok((
+                    actionable_operations(&prepared.operations),
+                    conflicts,
+                    Some(reason),
+                ));
+            }
+            Ok(None) => {
+                let skipped = drop_empty_uploads(&mut prepared.operations);
+                if skipped > 0 {
+                    log::debug!(
+                        "Folder sync pair {} skipped {skipped} empty file(s)",
+                        pair.id
+                    );
+                }
+            }
+            Ok(Some(_)) => {}
         }
     }
     drop_settled_skips(&mut prepared);
@@ -2074,16 +2141,24 @@ async fn reconcile_pair(
         .await;
     }
     let operations = std::mem::take(&mut prepared.operations);
+    let planned = operations.len();
     let results = executor::execute(app, db, pair, settings, operations, &account).await;
     account.validate()?;
-    let pending = results
-        .iter()
-        .filter(|result| !result.success && result.action != "conflict")
-        .count();
+    // Operations without a result were not started: the chosen hours ended.
+    let pending = planned - results.len()
+        + results
+            .iter()
+            .filter(|result| !result.success && result.action != "conflict")
+            .count();
     let execution_error = results
         .iter()
         .find(|result| !result.success && result.action != "conflict")
-        .and_then(|result| result.detail.clone());
+        .and_then(|result| result.detail.clone())
+        // "Up to date" would be untrue while files are known to be missing.
+        .or_else(|| {
+            (locked > 0 && pair.sync_direction == "download_only")
+                .then(|| locked_files_message(locked))
+        });
 
     // Our uploads publish replacements as new messages. Journal superseded
     // messages before cleanup so a transient error or restart can retry them.

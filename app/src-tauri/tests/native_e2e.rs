@@ -12890,6 +12890,361 @@ fn audit_sync_orphan_file_removed_during_upload_leaves_no_untracked_copy() {
     }
 }
 
+/// Telegram cannot store an empty file. It is left out of the pass instead of
+/// failing it, and emptying a synced file never deletes its Telegram copy.
+#[test]
+fn audit_sync_skips_empty_files_and_keeps_the_last_uploaded_content() {
+    let fixture = Fixture::new();
+    let folder = sync_folder(&fixture);
+    let file = folder.join("notes.txt");
+    std::fs::write(&file, "content").unwrap();
+    std::fs::write(folder.join(".gitkeep"), "").unwrap();
+    settle(&file);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel"}));
+    for content in ["content", ""] {
+        std::fs::write(&file, content).unwrap();
+        let pass = audit_sync_orphan_pass(&mut app, pair);
+        assert!(pass["error"].is_null(), "{pass}");
+        assert!(pass["executionError"].is_null(), "{pass}");
+        assert_eq!(pass["pending"], 0, "{pass}");
+        let channel = audit_sync_orphan_channel(&mut app);
+        assert_eq!(channel.len(), 1, "{channel:?}");
+        assert_eq!(channel[0].2, "notes.txt");
+    }
+    app.stop();
+}
+
+/// Uploads of one pass overlap, but never more than three at a time, and every
+/// file still ends up at its own path.
+#[test]
+fn audit_sync_uploads_three_files_at_a_time() {
+    let fixture = Fixture::new();
+    let folder = sync_folder(&fixture);
+    for index in 0..8 {
+        let file = folder.join(format!("f{index}.txt"));
+        std::fs::write(&file, format!("content {index}")).unwrap();
+        settle(&file);
+    }
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel","uploadDelayMs":100}));
+    let pass = audit_sync_orphan_pass(&mut app, pair);
+    assert!(pass["executionError"].is_null(), "{pass}");
+    assert_eq!(
+        app.ok(json!({"command":"sync_channel","peakUploads":true})),
+        3
+    );
+    let mut paths: Vec<_> = audit_sync_orphan_channel(&mut app)
+        .into_iter()
+        .map(|(_, _, path)| path)
+        .collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        (0..8).map(|i| format!("f{i}.txt")).collect::<Vec<_>>()
+    );
+    // Nothing is left to do, and nothing is uploaded twice.
+    let second = audit_sync_orphan_pass(&mut app, pair);
+    assert_eq!(second["pending"], 0, "{second}");
+    assert_eq!(audit_sync_orphan_channel(&mut app).len(), 8);
+    app.stop();
+}
+
+/// The files of a backup come back on another computer, and the check tells
+/// matching, damaged and missing files apart without changing anything.
+#[test]
+fn audit_backup_is_restored_on_a_new_computer_and_checked() {
+    let old = Fixture::new();
+    let source = sync_folder(&old);
+    std::fs::create_dir_all(source.join("photos/2024")).unwrap();
+    for (name, content) in [("a.txt", "alpha"), ("photos/2024/b.txt", "bravo")] {
+        std::fs::write(source.join(name), content).unwrap();
+        settle(&source.join(name));
+    }
+    let mut app = Backend::start(&old.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let backup = app
+        .ok(json!({"command":"sync_seed_pair","folder":"library","direction":"upload_only"}))
+        ["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel"}));
+    audit_sync_orphan_pass(&mut app, backup);
+    let check =
+        |app: &mut Backend, pair: i64| app.ok(json!({"command":"sync_check","pairId":pair}));
+    assert_eq!(check(&mut app, backup)["matching"], 2);
+
+    // The new computer: another folder without any records, same Telegram folder.
+    app.ok(json!({"command":"sync_forget_pair","pairId":backup}));
+    let restore = app
+        .ok(json!({"command":"sync_seed_pair","folder":"restored","direction":"download_only"}))
+        ["pairId"]
+        .as_i64()
+        .unwrap();
+    let before = check(&mut app, restore);
+    assert_eq!(before["onlyRemote"]["count"], 2, "{before}");
+    let pass = audit_sync_orphan_pass(&mut app, restore);
+    assert!(pass["executionError"].is_null(), "{pass}");
+    assert_eq!(old.read("restored/a.txt"), b"alpha");
+    assert_eq!(old.read("restored/photos/2024/b.txt"), b"bravo");
+    let clean = check(&mut app, restore);
+    assert_eq!(clean["matching"], 2, "{clean}");
+    assert_eq!(clean["different"]["count"], 0, "{clean}");
+    assert_eq!(clean["locked"], 0, "{clean}");
+
+    // Same size, other content; a file deleted here; a file only here.
+    std::fs::write(old.path("restored/a.txt"), "alphA").unwrap();
+    std::fs::remove_file(old.path("restored/photos/2024/b.txt")).unwrap();
+    std::fs::write(old.path("restored/new.txt"), "new").unwrap();
+    let damaged = check(&mut app, restore);
+    assert_eq!(damaged["matching"], 0, "{damaged}");
+    assert_eq!(damaged["different"]["paths"], json!(["a.txt"]), "{damaged}");
+    assert_eq!(
+        damaged["onlyRemote"]["paths"],
+        json!(["photos/2024/b.txt"]),
+        "{damaged}"
+    );
+    assert_eq!(
+        damaged["onlyLocal"]["paths"],
+        json!(["new.txt"]),
+        "{damaged}"
+    );
+    assert_eq!(old.read("restored/a.txt"), b"alphA");
+    app.stop();
+}
+
+/// Protected files are left out while the vault is locked. A restore says so
+/// instead of reporting that everything is up to date.
+#[test]
+fn audit_restore_reports_protected_files_behind_a_locked_vault() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let pair = app
+        .ok(json!({"command":"sync_seed_pair","folder":"restored","direction":"download_only"}))
+        ["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel","addProtected":true}));
+    let pass = audit_sync_orphan_pass(&mut app, pair);
+    assert!(
+        pass["executionError"]
+            .as_str()
+            .is_some_and(|error| error.starts_with("VAULT_LOCKED:")),
+        "{pass}"
+    );
+    assert_eq!(
+        app.ok(json!({"command":"sync_check","pairId":pair}))["locked"],
+        1
+    );
+    app.stop();
+}
+
+/// Outside the chosen hours nothing is started; the work waits for them. The
+/// hours may run over midnight.
+#[test]
+fn audit_backup_works_only_in_the_chosen_hours() {
+    let fixture = Fixture::new();
+    let file = sync_folder(&fixture).join("a.txt");
+    std::fs::write(&file, "alpha").unwrap();
+    settle(&file);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    let pair = app.ok(json!({"command":"sync_seed_pair","folder":"library"}))["pairId"]
+        .as_i64()
+        .unwrap();
+    app.ok(json!({"command":"sync_channel"}));
+    app.ok(json!({"command":"sync_set_limits","limits":{"window":{"startMinute":1320,"endMinute":360},"speedLimitKbs":0}}));
+    for time in ["2026-01-05 06:00", "2026-01-05 21:59"] {
+        app.ok(json!({"command":"traffic_clock","time":time}));
+        let pass = audit_sync_orphan_pass(&mut app, pair);
+        assert_eq!(pass["pending"], 1, "{time}: {pass}");
+        assert!(pass["executionError"].is_null(), "{time}: {pass}");
+        assert!(audit_sync_orphan_channel(&mut app).is_empty(), "{time}");
+    }
+    app.ok(json!({"command":"traffic_clock","time":"2026-01-06 05:59"}));
+    assert_eq!(audit_sync_orphan_pass(&mut app, pair)["pending"], 0);
+    assert_eq!(audit_sync_orphan_channel(&mut app).len(), 1);
+    app.stop();
+}
+
+/// The running engine waits for the chosen hours before it reads anything.
+#[test]
+fn audit_backup_engine_waits_for_the_chosen_hours() {
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"sync_seed","owner":"101"}));
+    app.ok(json!({"command":"sync_set_limits","limits":{"window":{"startMinute":60,"endMinute":120},"speedLimitKbs":0}}));
+    app.ok(json!({"command":"traffic_clock","time":"2026-01-05 12:00"}));
+    app.ok(json!({"command":"sync_start","readyOwner":101}));
+    let closed = app.ok(json!({"command":"sync_status","waitFor":"schedule"}));
+    assert_eq!(closed["scans"], 0, "{closed}");
+    app.ok(json!({"command":"traffic_clock","time":"2026-01-06 01:30"}));
+    app.ok(json!({"command":"sync_wake"}));
+    let open = app.ok(json!({"command":"sync_status","waitFor":"ready"}));
+    assert!(open["scans"].as_u64().unwrap() >= 2, "{open}");
+    app.ok(json!({"command":"sync_stop"}));
+    app.stop();
+}
+
+/// The backup speed limit slows backups only.
+#[test]
+fn audit_backup_speed_limit_leaves_other_uploads_alone() {
+    let fixture = Fixture::new();
+    fixture.write("source.bin", [7; 128 * 1024]);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    app.ok(json!({"command":"database"}));
+    app.ok(json!({"command":"sync_set_limits","limits":{"window":null,"speedLimitKbs":64}}));
+    app.ok(json!({"command":"sync_start"}));
+    let mut copy = |backup: bool, to: &str| {
+        let started = Instant::now();
+        app.ok(json!({"command":"reader_copy_start","source":"source.bin","destination":to,"copies":1,"backup":backup}));
+        app.ok_before(
+            json!({"command":"reader_copy_finish"}),
+            Duration::from_secs(20),
+        );
+        started.elapsed()
+    };
+    let plain = copy(false, "plain");
+    let backup = copy(true, "backup");
+    assert!(plain < Duration::from_millis(1_500), "{plain:?}");
+    assert!(backup >= Duration::from_millis(1_900), "{backup:?}");
+    app.stop();
+}
+
+/// An empty file is refused before anything is sent to Telegram.
+#[test]
+fn audit_empty_file_upload_is_refused_with_its_own_reason() {
+    let (fixture, mut app) = audit_download_backend();
+    fixture.write("empty.bin", b"");
+    audit_telegram(&mut app, json!({}));
+    let reply = audit_transfer(
+        &mut app,
+        "upload",
+        "empty-1",
+        json!({"path":"empty.bin","protection":"standard"}),
+    );
+    assert!(
+        reply["error"]
+            .as_str()
+            .is_some_and(|error| error.contains("[EMPTY_FILE]")),
+        "{reply}"
+    );
+    app.stop();
+}
+
+/// "Pause all" is one saved change: when it cannot be saved, no transfer is
+/// left paused on its own.
+#[test]
+fn audit_pause_all_changes_every_transfer_or_none() {
+    let (fixture, mut app) = audit_import_backend();
+    let call = |app: &mut Backend, call: &str| {
+        app.ok(json!({"command":"transfer_ipc","call":call,"owner":101}))
+    };
+    let statuses = |app: &mut Backend| -> Vec<String> {
+        let reply = call(app, "queue");
+        let jobs: Value = serde_json::from_str(reply["ok"].as_str().unwrap()).unwrap();
+        jobs.as_array()
+            .unwrap()
+            .iter()
+            .map(|job| job["status"].as_str().unwrap().to_string())
+            .collect()
+    };
+    for index in 0..20 {
+        let reply = app.ok(json!({
+            "command":"transfer_ipc","call":"enqueue","owner":101,
+            "enqueue":{
+                "id":format!("job-{index}"),"ownerId":"101","direction":"upload",
+                "kind":"url_upload","url":"http://files.audit.test/a.bin","filename":"a.bin",
+            },
+        }));
+        assert_eq!(reply["ok"], "1", "{reply}");
+    }
+    let database = sqlite::open(fixture.path("transfers.db")).unwrap();
+    database
+        .execute(
+            "CREATE TRIGGER refuse BEFORE UPDATE ON transfer_jobs WHEN NEW.id = 'job-7' \
+             BEGIN SELECT RAISE(ABORT, 'fixture disk failure'); END",
+        )
+        .unwrap();
+    let refused = call(&mut app, "pause_all");
+    assert!(refused["error"].is_string(), "{refused}");
+    assert_eq!(statuses(&mut app), vec!["pending"; 20]);
+
+    database.execute("DROP TRIGGER refuse").unwrap();
+    drop(database);
+    for (command, status) in [
+        ("pause_all", "paused"),
+        ("resume_all", "pending"),
+        ("cancel_all", "cancelled"),
+    ] {
+        let reply = call(&mut app, command);
+        assert!(reply["ok"].is_string(), "{reply}");
+        assert_eq!(statuses(&mut app), vec![status; 20], "{command}");
+    }
+    app.stop();
+}
+
+/// A file over the Telegram limit is refused from its declared size, and an
+/// empty one before Telegram is contacted. Neither leaves a staging file.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn audit_webdav_refuses_oversized_and_empty_files() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let fixture = Fixture::new();
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"database"}));
+    app.ok(json!({"command":"seed_account","owner":101}));
+    let token = "a".repeat(64);
+    let url = app.ok(json!({"command":"start_webdav","token":token,"writeEnabled":true}))["url"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let address = url.strip_prefix("http://").unwrap();
+    for (length, status) in [(2_000_000_001_u64, "413"), (0, "403")] {
+        let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+        stream
+            .write_all(
+                format!(
+                    "PUT /dav/{token}/Saved%20Messages/a.bin HTTP/1.1\r\nHost: {address}\r\nContent-Length: {length}\r\n\r\n"
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+        let mut head = vec![0; 12];
+        tokio::time::timeout(Duration::from_secs(20), stream.read_exact(&mut head))
+            .await
+            .expect("the server must answer without waiting for the body")
+            .unwrap();
+        assert_eq!(&String::from_utf8(head).unwrap()[9..], status, "{length}");
+    }
+    let staging = fixture.path("webdav-staging");
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::fs::read_dir(&staging).unwrap().next().is_some() {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "staging was left behind"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    app.stop();
+}
+
 /// One damaged queue record must not keep the application from starting, and
 /// is kept in the database for inspection.
 #[test]
@@ -13510,5 +13865,81 @@ fn audit_integrity_hash_belongs_to_the_account_that_uploaded() {
     assert_eq!(audit_verify(&mut app, 102, message, "owner-2"), "unknown");
     app.ok(json!({"command":"seed_account","owner":101}));
     assert_eq!(audit_verify(&mut app, 101, message, "owner-3"), "match");
+    app.stop();
+}
+
+#[test]
+fn trashed_files_leave_every_listing_and_are_deleted_only_after_their_deadline() {
+    const DAY: i64 = 86_400_000;
+    let fixture = Fixture::new();
+    let remote = |ids: &[i32]| {
+        fixture.write(
+            "remote.json",
+            serde_json::to_vec(&json!({"highwater":9,"rows":ids.iter().map(|id|json!({"id":id,"name":format!("File {id}")})).collect::<Vec<_>>()})).unwrap(),
+        )
+    };
+    remote(&[1, 2, 3, 4]);
+    let mut app = Backend::start(&fixture.0);
+    app.ok(json!({"command":"seed_account","owner":101}));
+    let listed = |app: &mut Backend| {
+        let listing = app.ok(json!({"command":"inventory_list","owner":"101","folder":7,"source":"remote.json","poll":true}));
+        let mut ids: Vec<_> = listing["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["id"].as_i64().unwrap())
+            .collect();
+        ids.sort_unstable();
+        ids
+    };
+    let process = |app: &mut Backend, now: i64, remote: Value, fail: bool| {
+        app.ok(json!({"command":"trash_process","owner":"101","folder":7,"now":now,"remote":remote,"fail":fail}))
+    };
+    let status = |result: &Value, key: &str| {
+        result["removals"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row[0] == key)
+            .unwrap_or_else(|| panic!("no removal for {key}: {result}"))[1]
+            .clone()
+    };
+    assert_eq!(listed(&mut app), [1, 2, 3, 4]);
+
+    // Telegram still holds the files, yet no listing shows them, also after a restart.
+    app.ok(json!({"command":"trash_files","owner":"101","folder":7,"ids":[1,2,3],"now":0}));
+    assert_eq!(listed(&mut app), [4]);
+    app.stop();
+    let mut app = Backend::start(&fixture.0);
+    assert_eq!(listed(&mut app), [4]);
+    // The same message number in another folder is another file.
+    let other = app.ok(json!({"command":"inventory_list","owner":"101","folder":70,"source":"remote.json","poll":true}));
+    assert_eq!(other["rows"].as_array().unwrap().len(), 4);
+
+    let remote_files =
+        json!({"7:1":"fingerprint 1","7:2":"fingerprint 2","7:3":"edited elsewhere"});
+    let early = process(&mut app, 30 * DAY - 1, remote_files.clone(), false);
+    assert_eq!(early["requested"], json!([]));
+    app.ok(json!({"command":"trash_restore","owner":"101","key":"7:1"}));
+    assert_eq!(listed(&mut app), [1, 4]);
+
+    // A failed request leaves the file claimed; a changed file is kept and shown again.
+    let failed = process(&mut app, 30 * DAY, remote_files.clone(), true);
+    assert_eq!(failed["requested"], json!([2]));
+    assert_eq!(status(&failed, "7:2"), "deleting");
+    assert_eq!(status(&failed, "7:3"), "failed");
+    assert_eq!(listed(&mut app), [1, 3, 4]);
+    let done = process(&mut app, 30 * DAY, remote_files, false);
+    assert_eq!(done["requested"], json!([2]));
+    assert_eq!(status(&done, "7:2"), "deleted");
+
+    // "Delete forever" does not wait for the deadline; a deleted folder clears its trash.
+    app.ok(json!({"command":"trash_files","owner":"101","folder":7,"ids":[4],"now":40 * DAY}));
+    app.ok(json!({"command":"trash_expire","owner":"101","key":"7:4","now":40 * DAY}));
+    let purged = process(&mut app, 40 * DAY, json!({"7:4":"fingerprint 4"}), false);
+    assert_eq!(purged["requested"], json!([4]));
+    app.ok(json!({"command":"trash_forget_folder","owner":"101","folder":7}));
+    let cleared = process(&mut app, 40 * DAY, json!({}), false);
+    assert_eq!(cleared["removals"], json!([]));
     app.stop();
 }

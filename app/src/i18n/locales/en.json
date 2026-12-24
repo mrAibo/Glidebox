@@ -93,7 +93,18 @@
     "download_folder_to": "Download Folder To…",
     "upload_folder_picker": "Select Folder to Upload",
     "show_in_folder": "Show in folder",
-    "webdav_settings": "WebDAV settings"
+    "webdav_settings": "WebDAV settings",
+    "upload_to": "Upload to {{folder}}",
+    "empty_folder": "This folder is empty",
+    "empty_folder_hint": "Drag files here, or use the button below to upload from your computer.",
+    "load_failed": "Error loading files",
+    "used_this_week": "Used this week:",
+    "syncing_messages": "Messages synced: {{count}}",
+    "results_count": "Results: {{count}}",
+    "results_for": "Results for “{{query}}”: {{count}}",
+    "zipping": "Packing “{{name}}”…",
+    "zip_queued": "“{{name}}” is queued for upload",
+    "zip_required": "To upload a folder, turn on “Zip folders before upload” in Settings."
   },
   "existing_channel_help": {
     "title": "Use an existing Telegram channel",
@@ -721,7 +732,11 @@
     "adopt_matching": "Treat same-size files already in both places as synced",
     "adopt_matching_help": "Otherwise, files that exist on both sides before the first sync are listed as conflicts.",
     "fast_scan": "Skip unchanged files when scanning",
-    "fast_scan_help": "A file with the same size and modified time is not read again. Every file is still verified every 6 hours."
+    "fast_scan_help": "A file with the same size and modified time is not read again. Every file is still verified every 6 hours.",
+    "waiting_schedule": "Waiting for the chosen hours",
+    "hours": "Work only at certain hours",
+    "hours_help": "Outside these hours nothing new starts. A file already being copied is finished.",
+    "speed_limit": "Speed limit for backups in KB/s (0 = unlimited)"
   },
   "sync": {
     "status": {
@@ -1170,7 +1185,6 @@
     "delete_files": "Delete Files",
     "delete_files_question": "Delete selected files ({{count}})?",
     "delete_all": "Delete All",
-    "deleted_count": "Files deleted: {{count}}",
     "delete_failed_count": "Files that could not be deleted: {{count}}",
     "renamed": "Renamed to \"{{name}}\"",
     "move_one_source": "Move files from one source folder at a time.",
@@ -1188,8 +1202,7 @@
     "share_failed": "Failed to share {{name}}: {{error}}",
     "share_links_failed": "Failed to generate any share links",
     "link_copied": "Link copied to clipboard",
-    "share_failed_copied": "Share failed, but link has been copied",
-    "file_deleted": "File deleted"
+    "share_failed_copied": "Share failed, but link has been copied"
   },
   "transfer_copy": {
     "queue_load_error": "The desktop transfer queue could not be loaded.",
@@ -1509,7 +1522,8 @@
     "password": "That two-step verification password is incorrect. Check it and try again.",
     "verify_bundle": "Check the passphrase and your copy of the bundle.",
     "replace_keys": "This bundle lacks keys used by your vault. Replacing the vault can make files using those keys unreadable. Continue?",
-    "file_limit": "This file exceeds the Telegram size limit (2 GB, or 4 GB with Telegram Premium). Split it before uploading."
+    "file_limit": "This file exceeds the Telegram size limit (2 GB, or 4 GB with Telegram Premium). Split it before uploading.",
+    "empty_file": "This file is empty. Telegram cannot store empty files."
   },
   "backups": {
     "title": "Backups",
@@ -1531,7 +1545,21 @@
     "mode_both_desc": "Keeps both places the same, so a change on either side is copied to the other.",
     "deletions_hint": "Deleted files are never removed from the other side unless you turn this on.",
     "more_options": "More options",
-    "started": "Backup started"
+    "started": "Backup started",
+    "restore": "Restore from Telegram",
+    "restore_folder": "Choose where to put the files on this computer",
+    "restore_source": "Choose the Telegram folder to restore",
+    "restore_plan": "Check what will be copied",
+    "restore_hint": "Use an empty folder. Nothing in Telegram is changed. Unlock the vault first if some files are protected.",
+    "restore_started": "Restore started",
+    "check": "Check",
+    "check_matching": "Matching files: {{count}}",
+    "check_only_local": "Only on this computer: {{count}}",
+    "check_only_remote": "Only in Telegram: {{count}}",
+    "check_different": "Different or not yet synced: {{count}}",
+    "check_locked": "Protected files not checked because the vault is locked: {{count}}",
+    "continue_here": "Back up from this computer",
+    "continued": "This folder is now backed up from this computer"
   },
   "shell": {
     "auth": {
@@ -1563,5 +1591,16 @@
     "pair_dark": "Style when the device is dark",
     "cycle": "Style: {{name}}",
     "accents": "Accent palettes"
+  },
+  "trash": {
+    "title": "Trash",
+    "description": "Deleted files stay here for 30 days, then they are removed from Telegram for good. Until then, other devices still show them.",
+    "empty": "The trash is empty.",
+    "restore": "Restore",
+    "delete_forever": "Delete forever",
+    "empty_trash": "Empty trash",
+    "forever_question": "Files to delete forever: {{count}}. This cannot be undone.",
+    "moved": "Moved to trash: {{count}}",
+    "hint": "You can restore it from the trash for 30 days."
   }
 }

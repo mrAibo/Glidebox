@@ -440,12 +440,12 @@ The API returns standardized JSON error formats on failure:
 
 | Status | Codes | Meaning |
 | :--- | :--- | :--- |
-| `400` | `INVALID_QUERY`, `INVALID_BODY`, `INVALID_TIMESTAMP`, `INVALID_FOLDER_ID`, `INVALID_FILE_ID`, `INVALID_FILE_IDS`, `INVALID_ACTION`, `PEER_ERROR` | The request could not be understood |
+| `400` | `INVALID_QUERY`, `INVALID_BODY`, `INVALID_TIMESTAMP`, `INVALID_FOLDER_ID`, `INVALID_FILE_ID`, `INVALID_FILE_IDS`, `INVALID_ACTION`, `TARGET_FOLDER_REQUIRED`, `EMPTY_FILE`, `PEER_ERROR` | The request could not be understood |
 | `401` | `UNAUTHORIZED`, `NO_KEY_CONFIGURED` | Missing or wrong API key |
 | `404` | `NOT_FOUND`, `MESSAGE_NOT_FOUND`, `ARCHIVE_FILE_MISSING` | No such file or route |
 | `409` | `ACCOUNT_CHANGED`, `ENCRYPTED_ROUTE_UNAVAILABLE`, `ENCRYPTED_UPDATE_UNAVAILABLE`, `ENCRYPTED_BULK_ACTION_UNAVAILABLE` | The account changed, or the operation is not available for an encrypted file |
 | `413` | `FILE_TOO_LARGE`, `ARCHIVE_TOO_LARGE` | Over a size limit |
-| `502` | `FETCH_ERROR`, `ARCHIVE_DOWNLOAD_FAILED`, `ARCHIVE_DOWNLOAD_INCOMPLETE`, `MOVE_COPY_INCOMPLETE` | Telegram did not return a complete result; nothing partial is reported as complete |
+| `502` | `FETCH_ERROR`, `ARCHIVE_DOWNLOAD_FAILED`, `ARCHIVE_DOWNLOAD_INCOMPLETE`, `MOVE_COPY_INCOMPLETE`, `COPY_INCOMPLETE` | Telegram did not return a complete result; nothing partial is reported as complete |
 | `503` | `NOT_CONNECTED`, `ACCOUNT_UNAVAILABLE`, `ENCRYPTION_STATE_UNKNOWN` | The app is not connected or not signed in |
 
 ---
